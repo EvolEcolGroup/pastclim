@@ -154,7 +154,7 @@ rebased again, look for the commit subject instead.
   - **Test:** "update_dataset_list installs a newer list" (fake download of a
     list with version 99.0.0)
 
-- [ ] **F12. `get_time_bp_steps()` / `get_resolution()` ignore an updated dataset list**
+- [x] AVP **F12. `get_time_bp_steps()` / `get_resolution()` ignore an updated dataset list**
   ([`0406d5d`](https://github.com/EvolEcolGroup/pastclim/commit/0406d5d))
   - **Problem:** both looked up file names in the list bundled with the
     package rather than in `getOption("pastclim.dataset_list")`, which every
