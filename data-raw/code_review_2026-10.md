@@ -165,7 +165,7 @@ rebased again, look for the commit subject instead.
   - **Test:** "get_time_bp_steps and get_resolution use the current dataset
     list"
 
-- [ ] **F13. Wrong file names for monthly WorldClim future variables**
+- [X] **F13. Wrong file names for monthly WorldClim future variables**
   ([`52bb4c4`](https://github.com/EvolEcolGroup/pastclim/commit/52bb4c4))
   - **Problem:** the band names were built from the last two characters of
     the variable (the month) instead of its prefix, so `precipitation_06`
