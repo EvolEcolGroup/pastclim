@@ -27,7 +27,7 @@ download_paleoclim <- function(dataset, bio_var, filename = NULL) {
   # and now download the files
   paleoclim_path <- file.path(paleoclim_dir, basename(download_url))
   # this server does not allow to resume downloads
-  download_res <- curl::multi_download(download_url,
+  download_res <- curl::multi_download(download_url, # nolint we create download_res just in case
     destfiles = paleoclim_path
   )
   if (any(!download_res$success)) {
