@@ -193,13 +193,14 @@ rebased again, look for the commit subject instead.
     incomplete fake archives)
   - **Comment:** it works, but the test is a bit convoluted.
  
-- [ ] **F15. PaleoClim download failures are ignored**
+- [ ] AVP **F15. PaleoClim download failures are ignored**
   ([`702b928`](https://github.com/EvolEcolGroup/pastclim/commit/702b928))
   - **Problem:** the result of `curl::multi_download()` was never checked, so
     a failed download surfaced later as an obscure GDAL error.
   - **Fix:** stop with a clear message, as the other download functions do.
   - **File:** `R/download_paleoclim.R`
   - **Test:** "download_paleoclim stops if the download fails"
+  - **Comment:** this needs to be checked again, especially the test, see commit 5bd12cc
 
 - [x] JH **F16. `download_dataset()` names the wrong variables in its error**
   ([`2c1855b`](https://github.com/EvolEcolGroup/pastclim/commit/2c1855b))
