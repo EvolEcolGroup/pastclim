@@ -33,11 +33,16 @@ update_dataset_list <- function(on_cran = FALSE) {
     if (!dir.exists(config_dir)) {
       dir.create(config_dir, recursive = TRUE)
     }
-    file.copy(
+    copied <- file.copy(
       from = downloaded_table,
       to = file.path(config_dir, "dataset_list_included.csv"),
       overwrite = TRUE
     )
+    # stop if the new list could not be saved
+    if (!copied) {
+      stop("A newer dataset list was found, but it could not be saved to ",
+           config_dir, ".")
+    }
     # update the list used in this session
     options(pastclim.dataset_list = load_dataset_list(on_cran = on_cran))
     message("The dataset list was updated.")

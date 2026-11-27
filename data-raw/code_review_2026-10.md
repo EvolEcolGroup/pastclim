@@ -141,7 +141,7 @@ rebased again, look for the commit subject instead.
 
 ### Datasets and downloads
 
-- [ ] **F11. `update_dataset_list()` never installs or uses a newer list**
+- [ ] TODO **F11. `update_dataset_list()` never installs or uses a newer list**
   ([`faa2980`](https://github.com/EvolEcolGroup/pastclim/commit/faa2980))
   - **Problem:** when a newer list was found, a data.frame (not a file path)
     was passed to `file.copy()`, which failed. The reloaded list was then
@@ -153,6 +153,8 @@ rebased again, look for the commit subject instead.
   - **File:** `R/update_dataset_list.R`
   - **Test:** "update_dataset_list installs a newer list" (fake download of a
     list with version 99.0.0)
+ - **Comment:** added a check: check the return value of file.copy(),
+   as it does not fail if copy is not successfull (line 36-45)
 
 - [x] AVP **F12. `get_time_bp_steps()` / `get_resolution()` ignore an updated dataset list**
   ([`0406d5d`](https://github.com/EvolEcolGroup/pastclim/commit/0406d5d))
@@ -217,7 +219,7 @@ rebased again, look for the commit subject instead.
   - **File:** `R/download_etopo_subset.R`
   - **Test:** new file `test_download_etopo_subset.R`
 
-- [ ] **F18. `get_vars_for_dataset(details = TRUE)` leaves the nc file open**
+- [X] MC **F18. `get_vars_for_dataset(details = TRUE)` leaves the nc file open**
   ([`28f52b3`](https://github.com/EvolEcolGroup/pastclim/commit/28f52b3))
   - **Problem:** for custom datasets, the `details` branch never called
     `nc_close()`, leaking a file handle on every call (and keeping the file
