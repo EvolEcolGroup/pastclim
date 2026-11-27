@@ -179,7 +179,7 @@ rebased again, look for the commit subject instead.
     (new file; checks that the vrts can be read with the right band and
     times)
 
-- [ ] **F14. The check for missing files in WorldClim present archives never fails**
+- [x] AVP **F14. The check for missing files in WorldClim present archives never fails**
   ([`fd6af52`](https://github.com/EvolEcolGroup/pastclim/commit/fd6af52))
   - **Problem:** a misplaced bracket made it
     `all(seq_len(length(band_vector) %in% ids))`, which is always TRUE. An
@@ -189,7 +189,8 @@ rebased again, look for the commit subject instead.
   - **File:** `R/download_worldclim_present.R`
   - **Tests:** new file `test_download_worldclim_present.R` (complete and
     incomplete fake archives)
-
+  - **Comment:** it works, but the test is a bit convoluted.
+ 
 - [ ] **F15. PaleoClim download failures are ignored**
   ([`702b928`](https://github.com/EvolEcolGroup/pastclim/commit/702b928))
   - **Problem:** the result of `curl::multi_download()` was never checked, so
