@@ -211,7 +211,7 @@ rebased again, look for the commit subject instead.
   - **File:** `R/download_dataset.R`
   - **Test:** added to "download_dataset"
 
-- [ ] **F17. `download_etopo_subset()` resolution check crashes**
+- [X] **F17. `download_etopo_subset()` resolution check crashes**
   ([`befaf67`](https://github.com/EvolEcolGroup/pastclim/commit/befaf67))
   - **Problem:** `!all.equal(a, b)` errors with "invalid argument type" when
     the values differ, because `all.equal()` returns a string.
@@ -235,14 +235,14 @@ rebased again, look for the commit subject instead.
 These bugs were found on `main` and are already fixed by the rewrite of
 `location_slice_from_region_series()` on `dev`. The commits only add tests.
 
-- [ ] **T1. `buffer = TRUE` keeps names, coordinates and times**
+- [X] OP **T1. `buffer = TRUE` keeps names, coordinates and times**
   ([`4ac41ec`](https://github.com/EvolEcolGroup/pastclim/commit/4ac41ec))
   - On `main`, whole rows were reset to NA before the buffer means were
     computed.
   - **Test:** "buffer keeps coordinates, names and times" (`time_bp` and
     `time_ce` input)
 
-- [ ] **T2. `biome` stays categorical, and the numeric variables stay numeric, with `nn_interpol` / `buffer`**
+- [X] OP **T2. `biome` stays categorical, and the numeric variables stay numeric, with `nn_interpol` / `buffer`**
   ([`aecaba3`](https://github.com/EvolEcolGroup/pastclim/commit/aecaba3))
   - On `main`, interpolating with `biome` turned all the climate variables
     into character columns.
@@ -291,8 +291,9 @@ These bugs were found on `main` and are already fixed by the rewrite of
   is built from cell centres (`min(lon)`, `max(lon)`, ...).
   `download_etopo_subset()` resamples to the template afterwards, which hides
   this.
-- [ ] **Q4. `get_biome_classes()` only handles Beyer2020, Example and
+- [X] **Q4. `get_biome_classes()` only handles Beyer2020, Example and
   Krapp2021**, and fails with an unhelpful error for other datasets.
+  **Comment**: added test to pick `check_var_downloaded()` error. 
 - [ ] **Q5. `get_ice_mask()` has no `time_ce` argument**, unlike
   `get_land_mask()`.
 - [ ] **Q6. The resolution-matching (`disagg`) step in `delta_downscale()`
