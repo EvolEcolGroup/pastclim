@@ -2,6 +2,16 @@
 
 ## pastclim (development version)
 
+- speed up
+  [`bioclim_vars()`](https://evolecolgroup.github.io/pastclim/dev/reference/bioclim_vars-methods.md),
+  [`koeppen_geiger()`](https://evolecolgroup.github.io/pastclim/dev/reference/koeppen_geiger-methods.md),
+  [`location_slice_from_region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice_from_region_series.md)
+  (`nn_interpol`/`buffer`),
+  [`region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/region_series.md)
+  (crop before mask),
+  [`distance_from_sea()`](https://evolecolgroup.github.io/pastclim/dev/reference/distance_from_sea.md),
+  [`make_land_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_land_mask.md),
+  and virtual CHELSA VRT setup
 - pastclim now requires terra \>= 1.8-93: with earlier versions,
   extracting categorical variables (e.g. `biome`) with `layer` in
   [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)

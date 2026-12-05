@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9008</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9009</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
-<ul><li>pastclim now requires terra &gt;= 1.8-93: with earlier versions, extracting categorical variables (e.g. <code>biome</code>) with <code>layer</code> in <code><a href="../reference/location_slice.html">location_slice()</a></code> and <code><a href="../reference/location_series.html">location_series()</a></code> returns incorrect results.</li>
+<ul><li>speed up <code><a href="../reference/bioclim_vars-methods.html">bioclim_vars()</a></code>, <code><a href="../reference/koeppen_geiger-methods.html">koeppen_geiger()</a></code>, <code><a href="../reference/location_slice_from_region_series.html">location_slice_from_region_series()</a></code> (<code>nn_interpol</code>/<code>buffer</code>), <code><a href="../reference/region_series.html">region_series()</a></code> (crop before mask), <code><a href="../reference/distance_from_sea.html">distance_from_sea()</a></code>, <code><a href="../reference/make_land_mask.html">make_land_mask()</a></code>, and virtual CHELSA VRT setup</li>
+<li>pastclim now requires terra &gt;= 1.8-93: with earlier versions, extracting categorical variables (e.g. <code>biome</code>) with <code>layer</code> in <code><a href="../reference/location_slice.html">location_slice()</a></code> and <code><a href="../reference/location_series.html">location_series()</a></code> returns incorrect results.</li>
 <li>
 <code><a href="../reference/download_worldclim_future.html">download_worldclim_future()</a></code>: download files sequentially at all resolutions (including <code>10m</code>) so <code>geodata.ucdavis.edu</code> does not time out concurrent requests, and fix VRT file naming for monthly variables (<a href="https://github.com/EvolEcolGroup/pastclim/issues/93" class="external-link">#93</a>)</li>
 <li>
