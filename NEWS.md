@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `get_land_mask()`: for `Barreto2023`, `WorldClim`, and `paleoclim`, derive the land mask from any already-downloaded variable (preferring `bio01`, then non-ratio climate variables) instead of requiring `bio01`, and give clearer errors and documentation when no suitable variable has been downloaded (#78)
 * `location_slice()`, `location_series()`, and `location_slice_from_region_series()`: `buffer = TRUE` now includes the focal cell together with its neighbours (and documentation clarifies how `buffer` vs `nn_interpol` work); ties in modal `biome` are now broken at random
 * fix half-cell extent shift in `bathy_to_spatraster()` so raster cell centres match `bathy` coordinates
 * remove dead `disagg()` branch in `delta_downscale()`
