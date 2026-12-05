@@ -75,7 +75,8 @@ test_that("delta_downscale accepts partial and reversed range limits", {
   expect_equal(terra::values(x_lower), pmax(x_down, 110))
   # two missing limits (as from range() with NAs) leave the values unchanged
   x_none <- delta_downscale(
-    x = inputs$x, delta_rast = delta_rast, range_limits = c(NA, NA)
+    x = inputs$x, delta_rast = delta_rast,
+    range_limits = c(NA_real_, NA_real_)
   )
   expect_equal(terra::values(x_none), x_down)
   # reversed limits set every value to the upper limit
