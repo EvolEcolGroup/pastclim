@@ -37,8 +37,12 @@ get_ice_mask <- function(time_bp = NULL, time_ce = NULL, dataset) {
       dataset = dataset
     )
     ice_mask <- climate_series["biome"]
-    ice_mask[ice_mask != 28] <- NA
-    ice_mask[ice_mask == 28] <- 1
+    # set land ice (28) to 1 and any other value to NA, in a single pass over
+    # the raster; missing cells stay missing (NaN, as they were in the input)
+    ice_mask <- terra::classify(ice_mask,
+      rcl = rbind(c(28, 1), c(NA, NaN)),
+      others = NA
+    )
     # sort out categories
     # we pass a list so that each level if turned into a categorical variable
     levels(ice_mask) <-
