@@ -2,6 +2,17 @@
 
 ## pastclim (development version)
 
+- [`download_worldclim_future()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_worldclim_future.md):
+  download files sequentially at all resolutions (including `10m`) so
+  `geodata.ucdavis.edu` does not time out concurrent requests, and fix
+  VRT file naming for monthly variables
+  ([\#93](https://github.com/EvolEcolGroup/pastclim/issues/93))
+- [`download_worldclim_present()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_worldclim_present.md):
+  fix the check for missing files in downloaded zip archives
+- [`clean_data_path()`](https://evolecolgroup.github.io/pastclim/dev/reference/clean_data_path.md):
+  keep `worldclim_2.1` and `paleoclim_1.0` cache directories instead of
+  flagging them as obsolete
+  ([\#93](https://github.com/EvolEcolGroup/pastclim/issues/93))
 - fix download paths for `HYDE_3.3_baseline` by pointing them to a
   Zenodo mirror
 - fix Zenodo URLs and shifted metadata columns for `Barreto2023` monthly

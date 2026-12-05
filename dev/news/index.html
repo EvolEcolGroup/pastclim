@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9006</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,13 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
-<ul><li>fix download paths for <code>HYDE_3.3_baseline</code> by pointing them to a Zenodo mirror</li>
+<ul><li>
+<code><a href="../reference/download_worldclim_future.html">download_worldclim_future()</a></code>: download files sequentially at all resolutions (including <code>10m</code>) so <code>geodata.ucdavis.edu</code> does not time out concurrent requests, and fix VRT file naming for monthly variables (<a href="https://github.com/EvolEcolGroup/pastclim/issues/93" class="external-link">#93</a>)</li>
+<li>
+<code><a href="../reference/download_worldclim_present.html">download_worldclim_present()</a></code>: fix the check for missing files in downloaded zip archives</li>
+<li>
+<code><a href="../reference/clean_data_path.html">clean_data_path()</a></code>: keep <code>worldclim_2.1</code> and <code>paleoclim_1.0</code> cache directories instead of flagging them as obsolete (<a href="https://github.com/EvolEcolGroup/pastclim/issues/93" class="external-link">#93</a>)</li>
+<li>fix download paths for <code>HYDE_3.3_baseline</code> by pointing them to a Zenodo mirror</li>
 <li>fix Zenodo URLs and shifted metadata columns for <code>Barreto2023</code> monthly and <code>bio*_sd</code> variables</li>
 <li>improve the speed of <code><a href="../reference/location_series.html">location_series()</a></code>.</li>
 <li>fix for missing time step in CHELSA-TraCE21k (-1300 BP is missing for min and max temperature</li>
