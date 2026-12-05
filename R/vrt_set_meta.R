@@ -57,3 +57,41 @@ vrt_set_meta <- function(vrt_path, description, time_vector, time_bp = TRUE) {
   xml2::write_xml(x, vrt_path)
   return(TRUE)
 }
+
+#' Build a multi-band VRT from a single-band template probe
+#'
+#' Probes only the first source file with GDAL `buildvrt` and clones its
+#' `VRTRasterBand` XML node for the remaining sources. All sources must share
+#' identical grid, SRS, data type, and block properties (as holds across time
+#' slices of a single CHELSA variable). This avoids opening hundreds of remote
+#' `/vsicurl/` headers sequentially over HTTP.
+#'
+#' @param source_urls character vector of source file paths or `/vsicurl/` URLs
+#' @param destination path to the output `.vrt` file
+#' @returns `destination` invisibly
+#'
+#' @keywords internal
+build_vrt_from_template <- function(source_urls, destination) {
+  if (file.exists(destination)) {
+    file.remove(destination)
+  }
+  # let GDAL probe only the first file to get authoritative SRS/GeoTransform/etc
+  sf::gdal_utils(
+    util = "buildvrt",
+    source = source_urls[1L],
+    destination = destination,
+    options = c("-separate")
+  )
+  if (length(source_urls) > 1L) {
+    x <- xml2::read_xml(destination)
+    template_band <- xml2::xml_find_first(x, "./VRTRasterBand")
+    for (i in 2:length(source_urls)) {
+      new_band <- xml2::xml_add_child(x, template_band)
+      xml2::xml_set_attr(new_band, "band", as.character(i))
+      src_node <- xml2::xml_find_first(new_band, ".//SourceFilename")
+      xml2::xml_text(src_node) <- source_urls[i]
+    }
+    xml2::write_xml(x, destination)
+  }
+  invisible(destination)
+}
