@@ -2,6 +2,10 @@
 
 ## pastclim (development version)
 
+- fix download paths for `HYDE_3.3_baseline` by pointing them to a
+  Zenodo mirror
+- fix Zenodo URLs and shifted metadata columns for `Barreto2023` monthly
+  and `bio*_sd` variables
 - improve the speed of
   [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md).
 - fix for missing time step in CHELSA-TraCE21k (-1300 BP is missing for

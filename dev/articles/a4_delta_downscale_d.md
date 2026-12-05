@@ -47,7 +47,6 @@ start by extracting monthly temperature for northern Europe for both
 datasets:
 
     #> Loading required package: terra
-    #> terra 1.9.50
 
 ``` r
 

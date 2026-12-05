@@ -32,5 +32,5 @@ download_etopo(path = NULL, resolution = 1, force = FALSE)
 ## Value
 
 a dataframe produced by
-[`curl::multi_download()`](https://jeroen.r-universe.dev/curl/reference/multi_download.html)
+[`curl::multi_download()`](https://rdrr.io/pkg/curl/man/multi_download.html)
 with information about the download (including error codes)

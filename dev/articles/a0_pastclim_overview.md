@@ -84,7 +84,6 @@ A list of all datasets available can be obtained by typing:
 
 library(pastclim)
 #> Loading required package: terra
-#> terra 1.9.50
 get_available_datasets()
 #> Barreto2023, Beyer2020, CHELSA_trace21k_1.0_0.5m_vsi, Example, HYDE_3.3_baseline, Krapp2021, paleoclim_1.0_10m, paleoclim_1.0_2.5m, paleoclim_1.0_5m
 #> for present day reconstructions, use "WorldClim_2.1_RESm" or "CHELSA_2.4_RESm" where RES is an available resolution.
@@ -617,7 +616,7 @@ Each of these sub-dataset is a `SpatRaster`, with time steps as layers:
 climate_region$bio01
 #> class       : SpatRaster
 #> size        : 150, 360, 4  (nrow, ncol, nlyr)
-#> dimensions  : lon, lat, time (360, 150, 5}
+#> dimensions  : lon, lat, time (360, 150, 5)
 #> resolution  : 1, 1  (x, y)
 #> extent      : -180, 180, -60, 90  (xmin, xmax, ymin, ymax)
 #> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
