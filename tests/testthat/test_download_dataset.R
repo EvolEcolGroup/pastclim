@@ -31,6 +31,54 @@ test_that("download_dataset", {
   expect_error(download_dataset("Example"), NA)
 })
 
+test_that("download_worldclim_future names monthly VRTs correctly", {
+  # build a tiny 12-band GeoTIFF locally to mock curl::curl_download offline
+  mock_tif <- function(url, destfile, quiet = FALSE, ...) {
+    r <- terra::rast(nrows = 2, ncols = 2, nlyrs = 12, vals = seq_len(48))
+    terra::writeRaster(r, destfile, overwrite = TRUE)
+    destfile
+  }
+  testthat::local_mocked_bindings(
+    curl_download = mock_tif,
+    .package = "curl"
+  )
+  ds <- "WorldClim_2.1_HadGEM3-GC31-LL_ssp245_10m"
+  expect_true(download_dataset(ds, bio_variables = "temperature_min_01"))
+  expected_vrt <- file.path(
+    get_data_path(),
+    paste0(ds, "_temperature_min_01_v2.0.0.vrt")
+  )
+  expect_true(file.exists(expected_vrt))
+  expect_true(file.exists(
+    file.path(get_data_path(), paste0(ds, "_temperature_min_12_v2.0.0.vrt"))
+  ))
+  # misnamed VRTs (e.g. _0101_) must not be created
+  expect_false(file.exists(
+    file.path(get_data_path(), paste0(ds, "_0101_v2.0.0.vrt"))
+  ))
+})
+
+test_that("download_worldclim_present detects incomplete zip archives", {
+  # mock download and unzip to simulate a zip with only 2 of 19 bioclim files
+  testthat::local_mocked_bindings(
+    curl_download = function(url, destfile, quiet = FALSE, ...) {
+      writeLines("dummy", destfile)
+      destfile
+    },
+    .package = "curl"
+  )
+  testthat::local_mocked_bindings(
+    unzip = function(zipfile, list = FALSE, ...) {
+      data.frame(Name = c("wc2.1_10m_bio_1.tif", "wc2.1_10m_bio_2.tif"))
+    },
+    .package = "utils"
+  )
+  expect_error(
+    download_dataset("WorldClim_2.1_10m", bio_variables = "bio01"),
+    "some files are missing from the downloaded archive"
+  )
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)

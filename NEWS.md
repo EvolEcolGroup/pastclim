@@ -1,4 +1,7 @@
 # pastclim (development version)
+* `download_worldclim_future()`: download files sequentially at all resolutions (including `10m`) so `geodata.ucdavis.edu` does not time out concurrent requests, and fix VRT file naming for monthly variables (#93)
+* `download_worldclim_present()`: fix the check for missing files in downloaded zip archives
+* `clean_data_path()`: keep `worldclim_2.1` and `paleoclim_1.0` cache directories instead of flagging them as obsolete (#93)
 * fix download paths for `HYDE_3.3_baseline` by pointing them to a Zenodo mirror
 * fix Zenodo URLs and shifted metadata columns for `Barreto2023` monthly and `bio*_sd` variables
 * improve the speed of `location_series()`.

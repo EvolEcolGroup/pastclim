@@ -27,6 +27,20 @@ test_that("clean data path", {
   expect_true(clean_data_path(ask = FALSE))
   # now it's gone
   expect_false(file_to_add %in% list.files(get_data_path()))
+
+  # dataset cache directories (worldclim_2.1, paleoclim_1.0, chelsa_2.1)
+  # must not be flagged as obsolete
+  cache_dirs <- c("worldclim_2.1", "paleoclim_1.0", "chelsa_2.1")
+  for (d in cache_dirs) {
+    dir.create(file.path(get_data_path(), d))
+  }
+  expect_message(
+    clean_data_path(ask = FALSE),
+    "Everything is"
+  )
+  for (d in cache_dirs) {
+    expect_true(dir.exists(file.path(get_data_path(), d)))
+  }
 })
 
 ################################################################################
