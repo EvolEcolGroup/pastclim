@@ -25,6 +25,17 @@ testthat::test_that("get land mask", {
   # full series
   this_mask <- get_land_mask(dataset = "Example")
   expect_true(all(time_bp(this_mask) == get_time_bp_steps(dataset = "Example")))
+  # land (1) is any biome other than water (negative or NA) and ice (28)
+  biome <- terra::values(
+    region_series(bio_variables = "biome", dataset = "Example")[[1]]
+  )
+  mask_values <- as.vector(terra::values(this_mask))
+  # missing cells can be NaN or NA
+  mask_values[is.na(mask_values)] <- NA_real_
+  expect_identical(
+    mask_values,
+    as.vector(ifelse(biome >= 0 & biome != 28, 1, NA_real_))
+  )
   # incorrect dataset
   expect_error(get_land_mask(dataset = "blah"), "this function only works")
 })
