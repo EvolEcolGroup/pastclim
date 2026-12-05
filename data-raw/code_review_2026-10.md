@@ -141,7 +141,7 @@ rebased again, look for the commit subject instead.
 
 ### Datasets and downloads
 
-- [ ] TODO **F11. `update_dataset_list()` never installs or uses a newer list**
+- [x] TODO **F11. `update_dataset_list()` never installs or uses a newer list**
   ([`faa2980`](https://github.com/EvolEcolGroup/pastclim/commit/faa2980))
   - **Problem:** when a newer list was found, a data.frame (not a file path)
     was passed to `file.copy()`, which failed. The reloaded list was then
@@ -193,7 +193,7 @@ rebased again, look for the commit subject instead.
     incomplete fake archives)
   - **Comment:** it works, but the test is a bit convoluted.
  
-- [ ] AVP **F15. PaleoClim download failures are ignored**
+- [x] AVP **F15. PaleoClim download failures are ignored**
   ([`702b928`](https://github.com/EvolEcolGroup/pastclim/commit/702b928))
   - **Problem:** the result of `curl::multi_download()` was never checked, so
     a failed download surfaced later as an obscure GDAL error.
@@ -252,7 +252,7 @@ These bugs were found on `main` and are already fixed by the rewrite of
 
 ## Package requirements
 
-- [ ] **R1. terra >= 1.8-93**
+- [x] **R1. terra >= 1.8-93**
   ([`95a718f`](https://github.com/EvolEcolGroup/pastclim/commit/95a718f))
   - `DESCRIPTION` said `terra (>= 1.7.18)`, but the location functions on
     `dev` rely on `terra::extract()` with `layer` on a SpatRasterDataset,
@@ -271,7 +271,7 @@ These bugs were found on `main` and are already fixed by the rewrite of
     and passes them with 1.8-93. The full test suite was run with 1.8-93 and
     1.9-50.
 
-- [ ] **R2. testthat >= 3.1.7 in Suggests**
+- [x] **R2. testthat >= 3.1.7 in Suggests**
   ([`f869bc6`](https://github.com/EvolEcolGroup/pastclim/commit/f869bc6))
   - The download tests use `testthat::local_mocked_bindings()`, which first
     appeared in testthat 3.1.7. The same commit adds the NEWS entries for the
@@ -294,8 +294,9 @@ These bugs were found on `main` and are already fixed by the rewrite of
 - [X] **Q4. `get_biome_classes()` only handles Beyer2020, Example and
   Krapp2021**, and fails with an unhelpful error for other datasets.
   **Comment**: added test to pick `check_var_downloaded()` error. 
-- [ ] **Q5. `get_ice_mask()` has no `time_ce` argument**, unlike
-  `get_land_mask()`.
+- [x] **Q5. `get_ice_mask()` has no `time_ce` argument**, unlike
+  `get_land_mask()`. Implemented `time_ce` support in `get_ice_mask()`
+  matching `get_land_mask()`.
 - [ ] **Q6. The resolution-matching (`disagg`) step in `delta_downscale()`
   never runs**, because `x` has already been resampled to the grid of
   `delta_rast`.
