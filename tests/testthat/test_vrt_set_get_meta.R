@@ -90,3 +90,20 @@ test_that("build_vrt_from_template matches gdalbuildvrt output", {
     unname(terra::values(terra::rast(vrt_ref)))
   )
 })
+
+test_that("vrt_set_meta applies optional band offset", {
+  tif_files <- list.files(
+    system.file("extdata/CHELSA_bio01", package = "pastclim"),
+    full.names = TRUE
+  )
+  vrt_base <- file.path(tempdir(), "test_off_base.vrt")
+  vrt_off <- file.path(tempdir(), "test_off_shifted.vrt")
+  on.exit(unlink(c(vrt_base, vrt_off)), add = TRUE)
+  build_vrt_from_template(source_urls = tif_files, destination = vrt_base)
+  build_vrt_from_template(source_urls = tif_files, destination = vrt_off)
+  expect_true(vrt_set_meta(vrt_base, "tas", c(0, -10, -1000)))
+  expect_true(vrt_set_meta(vrt_off, "tas", c(0, -10, -1000), offset = -273.15))
+  v_base <- unname(terra::values(terra::rast(vrt_base)))
+  v_off <- unname(terra::values(terra::rast(vrt_off)))
+  expect_equal(v_off, v_base - 273.15, tolerance = 1e-6)
+})
