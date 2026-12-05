@@ -53,10 +53,13 @@ neighbours can be changed with the argument \code{directions}. \code{nn_interpol
 defaults to TRUE.}
 
 \item{buffer}{boolean determining whether the variable will be returned as
-the mean of a buffer around the focal cell. If set to TRUE, it overrides
-\code{nn_interpol} (which provides the same estimates as \code{buffer} but only for
-locations that are in cells with an NA). The buffer size is determined by
-the argument \code{directions}. \code{buffer} defaults to FALSE.}
+the mean (or modal category for \code{biome}) of a buffer that includes the
+focal cell and its neighbours, applied to all locations (including those
+with valid data in the focal cell). If set to TRUE, it overrides
+\code{nn_interpol} (which only interpolates from neighbours when the focal cell
+is NA, giving the same estimate as \code{buffer} for those NA cells). The
+neighbours included in the buffer are determined by the argument
+\code{directions}. \code{buffer} defaults to FALSE.}
 
 \item{directions}{character or matrix to indicate the directions in which
 cells are considered connected when using \code{nn_interpol} or \code{buffer}. The

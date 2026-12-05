@@ -27,10 +27,13 @@
 #'   neighbours can be changed with the argument `directions`. `nn_interpol`
 #'   defaults to TRUE.
 #' @param buffer boolean determining whether the variable will be returned as
-#'   the mean of a buffer around the focal cell. If set to TRUE, it overrides
-#'   `nn_interpol` (which provides the same estimates as `buffer` but only for
-#'   locations that are in cells with an NA). The buffer size is determined by
-#'   the argument `directions`. `buffer` defaults to FALSE.
+#'   the mean (or modal category for `biome`) of a buffer that includes the
+#'   focal cell and its neighbours, applied to all locations (including those
+#'   with valid data in the focal cell). If set to TRUE, it overrides
+#'   `nn_interpol` (which only interpolates from neighbours when the focal cell
+#'   is NA, giving the same estimate as `buffer` for those NA cells). The
+#'   neighbours included in the buffer are determined by the argument
+#'   `directions`. `buffer` defaults to FALSE.
 #' @param directions character or matrix to indicate the directions in which
 #'   cells are considered connected when using `nn_interpol` or `buffer`. The
 #'   following character values are allowed: "rook" or "4" for the horizontal
@@ -166,7 +169,8 @@ location_slice_from_region_series <- # nolint
           climate_brick[[1]],
           rast_id_to_move,
           directions = directions,
-          pairs = FALSE
+          pairs = FALSE,
+          include = buffer
         )
         n_move <- nrow(neighbours_mat)
         n_nb <- ncol(neighbours_mat)
@@ -268,16 +272,25 @@ location_slice_from_region_series <- # nolint
 
 #' Mode
 #'
-#' Find the mode of vector x (note that, if multiple values have the same
-#' frequency, this function simply picks the first occurring one)
+#' Find the mode of vector x. If multiple values tie for the highest frequency,
+#' one of the tied values is chosen at random.
 #'
 #' @param x a vector
-#' @returns the mode
+#' @returns the mode (or `NA` if all elements are `NA`)
 #'
 #' @keywords internal
 
 mode <- function(x) {
   x <- x[!is.na(x)]
+  if (length(x) == 0L) {
+    return(NA)
+  }
   ux <- unique(x)
-  ux[which.max(tabulate(match(x, ux)))]
+  counts <- tabulate(match(x, ux))
+  modes <- ux[counts == max(counts)]
+  if (length(modes) > 1L) {
+    sample(modes, 1L)
+  } else {
+    modes
+  }
 }

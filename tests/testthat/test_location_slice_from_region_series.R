@@ -170,6 +170,60 @@ test_that("nn_interpol with biome keeps numeric variables numeric", {
   expect_equal(this_climate$bio01, this_climate_no_biome$bio01)
 })
 
+test_that("buffer includes the focal cell", {
+  # 3x3 raster: focal centre cell = 100, all 8 neighbours = 1
+  r_full <- terra::rast(
+    nrows = 3, ncols = 3, xmin = 0, xmax = 3, ymin = 0, ymax = 3, crs = "lonlat"
+  )
+  terra::values(r_full) <- c(1, 1, 1, 1, 100, 1, 1, 1, 1)
+  time_bp(r_full) <- 0
+  # isolated land cell surrounded by NA
+  r_island <- terra::rast(r_full)
+  terra::values(r_island) <- c(NA, NA, NA, NA, 42, NA, NA, NA, NA)
+  time_bp(r_island) <- 0
+  # NA focal cell surrounded by valid neighbours
+  r_water <- terra::rast(r_full)
+  terra::values(r_water) <- c(2, 2, 2, 2, NA, 2, 2, 2, 2)
+  time_bp(r_water) <- 0
+
+  centre <- data.frame(longitude = 1.5, latitude = 1.5, time_bp = 0)
+
+  sds_full <- terra::sds(r_full)
+  names(sds_full) <- "bio01"
+  res_full <- location_slice_from_region_series(
+    x = centre, region_series = sds_full, buffer = TRUE, directions = 8
+  )
+  expect_equal(res_full$bio01, mean(c(100, rep(1, 8))))
+
+  sds_island <- terra::sds(r_island)
+  names(sds_island) <- "bio01"
+  res_island <- location_slice_from_region_series(
+    x = centre, region_series = sds_island, buffer = TRUE, directions = 8
+  )
+  expect_equal(res_island$bio01, 42)
+
+  sds_water <- terra::sds(r_water)
+  names(sds_water) <- "bio01"
+  res_water_buf <- location_slice_from_region_series(
+    x = centre, region_series = sds_water, buffer = TRUE, directions = 8
+  )
+  res_water_nn <- location_slice_from_region_series(
+    x = centre, region_series = sds_water, nn_interpol = TRUE,
+    buffer = FALSE, directions = 8
+  )
+  expect_equal(res_water_buf$bio01, 2)
+  expect_equal(res_water_buf$bio01, res_water_nn$bio01)
+})
+
+test_that("mode breaks ties at random", {
+  expect_equal(mode(c(1, 2, 2, NA)), 2)
+  expect_true(is.na(mode(c(NA, NA))))
+  set.seed(42)
+  draws <- replicate(50, mode(c(1, 2)))
+  expect_true(all(draws %in% c(1, 2)))
+  expect_true(1 %in% draws && 2 %in% draws)
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)

@@ -61,19 +61,8 @@ delta_downscale <- function(x, delta_rast, x_landmask_high = NULL,
     }
   }
 
-  # downscale x with bilinear if needed
-  disagg_fact <- round(terra::res(delta_rast) / terra::res(x))
-  if (!all(disagg_fact == 1)) {
-    x_high <- disagg(x,
-      fact = round(terra::res(x) / terra::res(delta_rast)),
-      method = "bilinear"
-    )
-  } else {
-    x_high <- x
-  }
-
-  # apply the delta_rast to x
-  x_high <- x_high + delta_rast
+  # apply the delta_rast to x (already resampled onto delta_rast's grid above)
+  x_high <- x + delta_rast
 
   ## Now loop over each layer of x_high, and run idw_gap to match the high
   ## resolution mask
