@@ -8,3 +8,29 @@ test_that("download_etopo_subset requires square cells", {
     "rast_template should have identical vertical and horizontal resolution"
   )
 })
+
+test_that("bathy_to_spatraster aligns cell centres to bathy coordinates", {
+  lon <- c(0, 1, 2, 3)
+  lat <- c(10, 12, 14)
+  b <- matrix(
+    seq_len(length(lon) * length(lat)),
+    nrow = length(lon),
+    ncol = length(lat),
+    dimnames = list(as.character(lon), as.character(lat))
+  )
+  class(b) <- "bathy"
+
+  r <- bathy_to_spatraster(b)
+  expect_s4_class(r, "SpatRaster")
+  expect_equal(terra::res(r), c(1, 2))
+  expect_equal(
+    as.vector(terra::ext(r)),
+    c(xmin = -0.5, xmax = 3.5, ymin = 9, ymax = 15)
+  )
+  expect_equal(terra::xFromCol(r, seq_along(lon)), lon)
+  expect_equal(rev(terra::yFromRow(r, seq_along(lat))), lat)
+
+  # verify each cell centre extracts the matching bathy value
+  pts <- expand.grid(lon = lon, lat = lat)
+  expect_equal(terra::extract(r, as.matrix(pts))[, 1], as.vector(b))
+})
