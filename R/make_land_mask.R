@@ -55,11 +55,16 @@ make_land_mask <- function(relief_rast, time_bp, sea_level = "Spratt2016") {
     sea_patches <- patches(relief_bin, directions = 8)
     # use C++ terra::freq() instead of pulling all values into R memory
     patch_freq <- terra::freq(sea_patches)
-    patch_to_get <- patch_freq$value[which.max(patch_freq$count)]
-    # everything outside the main ocean patch (including NAs) is land (1)
-    mask_i <- terra::ifel(
-      is.na(sea_patches) | sea_patches != patch_to_get, 1, NA
-    )
+    if (nrow(patch_freq) == 0L) {
+      # no cells at or below sea level: entire grid is land
+      mask_i <- terra::init(relief_rast, 1)
+    } else {
+      patch_to_get <- patch_freq$value[which.max(patch_freq$count)]
+      # everything outside the main ocean patch (including NAs) is land (1)
+      mask_i <- terra::ifel(
+        is.na(sea_patches) | sea_patches != patch_to_get, 1, NA
+      )
+    }
     names(mask_i) <- "mask"
     masks_list[[i]] <- mask_i
   }
