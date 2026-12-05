@@ -162,75 +162,81 @@ location_slice_from_region_series <- # nolint
           climate_brick[[1]],
           as.matrix(coords_df[loc_id_to_move, ])
         )
-        neighbours_list <- terra::adjacent(
+        neighbours_mat <- terra::adjacent(
           climate_brick[[1]],
           rast_id_to_move,
           directions = directions,
           pairs = FALSE
         )
-        # convert from matrix (one row per location) to data.frame where first
-        # column is focal location, second column is id of each neighbour
-        neighbours_list <- data.frame(
-          focal_id = rep(as.numeric(rownames(neighbours_list)),
-            each = ncol(neighbours_list)
-          ),
-          neighbour_id = as.vector(t(neighbours_list)),
-          layer = rep(time_indeces[loc_id_to_move],
-            each = ncol(neighbours_list)
-          ),
-          unique_id = rep(seq_len(nrow(neighbours_list)),
-            each = ncol(neighbours_list)
-          )
-        )
+        n_move <- nrow(neighbours_mat)
+        n_nb <- ncol(neighbours_mat)
+        # flatten neighbours in row-major order (n_nb consecutive entries per
+        # focal location)
+        neighbour_ids <- as.vector(t(neighbours_mat))
+        neighbour_layers <- rep(time_indeces[loc_id_to_move], each = n_nb)
         # there is a BUG terra does not seem to cope with using layer when
         # extracting from sds if y is cellID, y has to be a data.frame
         neighbours_coords <- as.data.frame(terra::xyFromCell(
           climate_brick[[1]],
-          neighbours_list$neighbour_id
+          neighbour_ids
         ))
         # extract the climate for all neighbours
         neighbours_values <-
           terra::extract(
             x = climate_brick,
             y = neighbours_coords,
-            layer = neighbours_list$layer
+            layer = neighbour_layers
           )
 
-        # for each variable, compute the mean across neighbours
-        # and replace the values in locations_data
+        # for each variable, compute the mean (or mode for biome) across
+        # neighbours using vectorized matrix ops instead of tapply()
         for (i_var in bio_variables) {
+          val_mat <- matrix(
+            neighbours_values[[i_var]]$value,
+            nrow = n_move,
+            ncol = n_nb,
+            byrow = TRUE
+          )
           if (i_var == "biome") {
-            # for factors, compute the mode across neighbours
-            neighbours_mode <- tapply(
-              neighbours_values[[i_var]]$value,
-              neighbours_list$unique_id,
-              mode
-            )
-            locations_data[loc_id_to_move, i_var] <-
-              neighbours_mode
+            # fast path when all non-NA neighbours share the same biome
+            first_val <- val_mat[, 1L]
+            if (n_nb > 1L) {
+              for (j in 2:n_nb) {
+                fill <- is.na(first_val) & !is.na(val_mat[, j])
+                if (any(fill)) {
+                  first_val[fill] <- val_mat[fill, j]
+                }
+              }
+            }
+            all_same <- rep(TRUE, n_move)
+            for (j in seq_len(n_nb)) {
+              all_same <- all_same &
+                (is.na(val_mat[, j]) | val_mat[, j] == first_val)
+            }
+            mixed <- which(!all_same)
+            if (length(mixed) > 0L) {
+              first_val[mixed] <- apply(
+                val_mat[mixed, , drop = FALSE], 1L, mode
+              )
+            }
+            locations_data[loc_id_to_move, i_var] <- first_val
           } else {
-            neighbours_mean <- tapply(
-              neighbours_values[[i_var]]$value,
-              neighbours_list$unique_id,
-              mean,
-              na.rm = TRUE
-            )
-            locations_data[loc_id_to_move, i_var] <-
-              neighbours_mean
+            neighbours_mean <- rowMeans(val_mat, na.rm = TRUE)
+            neighbours_mean[is.nan(neighbours_mean)] <- NA_real_
+            locations_data[loc_id_to_move, i_var] <- neighbours_mean
           }
         }
       }
     }
 
-
-    # is.nan has no method for a data.frame
-    # nolint start
-    is.nan.data.frame <- function(x) {
-      do.call(cbind, lapply(x, is.nan))
+    # replace any NaN in numeric climate columns with NA
+    for (i_var in bio_variables) {
+      col_vals <- locations_data[[i_var]]
+      if (is.numeric(col_vals) && any(is.nan(col_vals))) {
+        col_vals[is.nan(col_vals)] <- NA
+        locations_data[[i_var]] <- col_vals
+      }
     }
-    # nolint end
-
-    locations_data[is.nan(locations_data)] <- NA
 
     locations_data <- locations_data[order(orig_id), ]
 

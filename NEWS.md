@@ -1,4 +1,5 @@
 # pastclim (development version)
+* speed up `bioclim_vars()`, `koeppen_geiger()`, `location_slice_from_region_series()` (`nn_interpol`/`buffer`), `region_series()` (crop before mask), `distance_from_sea()`, `make_land_mask()`, and virtual CHELSA VRT setup
 * pastclim now requires terra >= 1.8-93: with earlier versions, extracting
   categorical variables (e.g. `biome`) with `layer` in `location_slice()`
   and `location_series()` returns incorrect results.

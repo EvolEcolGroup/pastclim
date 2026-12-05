@@ -26,32 +26,31 @@ distance_from_sea <- function(time_bp = NULL, time_ce = NULL, dataset) {
     time_bp = time_bp,
     time_steps = times
   )
-  for (i in seq_along(time_index)) {
-    this_time <- times[time_index[i]]
-    this_land_mask <- get_land_mask(
-      time_bp = this_time,
-      dataset = dataset
-    )
+  selected_times <- times[time_index]
+  # load biome once for all requested time steps instead of twice per step
+  biome_series <- region_series(
+    time_bp = selected_times,
+    bio_variables = "biome",
+    dataset = dataset
+  )[["biome"]]
+  # derive land mask (excluding ocean <0 and ice == 28) and coastline mask
+  biome_num <- as.numeric(biome_series)
+  land_masks <- terra::ifel(biome_num >= 0 & biome_num != 28, 1, NA)
+  coastlines_bin <- make_binary_mask(biome_num)
 
-    coastlines_with_ice <- region_slice(
-      time_bp = this_time,
-      bio_variables = "biome",
-      dataset = dataset
-    )
-    coastlines_bin <- make_binary_mask(coastlines_with_ice)
-    distances_rast <- distance(coastlines_bin, target = 1, unit = "km")
-
-    distances_rast <- terra::mask(distances_rast, this_land_mask)
+  n_steps <- terra::nlyr(biome_series)
+  distances_list <- vector("list", n_steps)
+  for (i in seq_len(n_steps)) {
+    distances_rast <- distance(coastlines_bin[[i]], target = 1, unit = "km")
+    distances_rast <- terra::mask(distances_rast, land_masks[[i]])
+    time_bp(distances_rast) <- selected_times[i]
     names(distances_rast) <- paste("distance_from_sea",
-      time_bp(distances_rast),
+      selected_times[i],
       sep = "_"
     )
-    if (i == 1) {
-      distances_all <- distances_rast
-    } else {
-      distances_all <- c(distances_all, distances_rast)
-    }
+    distances_list[[i]] <- distances_rast
   }
+  distances_all <- terra::rast(distances_list)
   varnames(distances_all) <- "distance_from_sea"
   return(distances_all)
 }

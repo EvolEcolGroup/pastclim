@@ -79,7 +79,7 @@ download_chelsa_trace21k <- function(dataset, bio_var, filename = NULL,
   }
 
   if (virtual) {
-    if (!all(unlist(lapply(download_url, url_is_valid)))) {
+    if (!all(urls_are_valid(download_url))) {
       stop(
         "invalid URL for variable ", bio_var,
         "; either the server can not be reached at the moment, or ",
@@ -111,16 +111,8 @@ download_chelsa_trace21k <- function(dataset, bio_var, filename = NULL,
   #                                  options=c("-separate"), overwrite=TRUE, return_filename=TRUE)
   # nolint end
   vrt_path <- filename
-
-  if (file.exists(filename)) {
-    file.remove(filename)
-  }
-  sf::gdal_utils(
-    util = "buildvrt",
-    source = chelsa_url,
-    destination = filename,
-    options = c("-separate")
-  )
+  # probe the first file with GDAL and clone the band XML for remaining slices
+  build_vrt_from_template(source_urls = chelsa_url, destination = filename)
 
   # edit the vrt metadata
   edit_res <- vrt_set_meta(

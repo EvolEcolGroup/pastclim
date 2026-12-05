@@ -75,9 +75,16 @@ methods::setMethod(
       stop("prec and tavg need to have the same number of rows")
     }
 
-    # we get the indeces of the lines which have data
+    # we get the indices of the lines which have data
     valid_rows <- which(!is.na(prec[, 1] + tavg[, 1]))
     tot_n_rows <- nrow(prec)
+    if (length(valid_rows) == 0L) {
+      out_df <- data.frame(id = rep(NA_real_, tot_n_rows))
+      if (broad) {
+        out_df$broad <- rep(NA_real_, tot_n_rows)
+      }
+      return(out_df)
+    }
     prec <- prec[valid_rows, , drop = FALSE]
     tavg <- tavg[valid_rows, , drop = FALSE]
 
@@ -85,31 +92,51 @@ methods::setMethod(
       stop("tavg should be in degrees celsius, but the current input is Kelvin")
     }
 
-    T_ONDJFM <- apply(tavg[, c(10, 11, 12, 1, 2, 3), drop = FALSE], 1, mean)
-    T_AMJJAS <- apply(tavg[, c(4, 5, 6, 7, 8, 9), drop = FALSE], 1, mean)
+    # fast column-wise row min/max
+    row_pmax <- function(m) {
+      res <- m[, 1L]
+      for (j in 2:ncol(m)) {
+        res <- pmax(res, m[, j])
+      }
+      res
+    }
+    row_pmin <- function(m) {
+      res <- m[, 1L]
+      for (j in 2:ncol(m)) {
+        res <- pmin(res, m[, j])
+      }
+      res
+    }
+
+    ondjfm_cols <- c(10L, 11L, 12L, 1L, 2L, 3L)
+    amjjas_cols <- c(4L, 5L, 6L, 7L, 8L, 9L)
+
+    T_ONDJFM <- rowMeans(tavg[, ondjfm_cols, drop = FALSE])
+    T_AMJJAS <- rowMeans(tavg[, amjjas_cols, drop = FALSE])
     tmp <- T_AMJJAS > T_ONDJFM
-    SUM_SEL <- array(FALSE, dim = dim(tavg))
-    SUM_SEL[, c(10, 11, 12, 1, 2, 3)] <- !tmp
-    SUM_SEL[, c(4, 5, 6, 7, 8, 9)] <- tmp
-    Pw <- apply(prec * (1 - SUM_SEL), 1, sum)
-    Ps <- apply(prec * SUM_SEL, 1, sum)
-    Pdry <- apply(prec, 1, min)
 
-    tmp <- SUM_SEL
-    tmp[tmp == 0] <- NA
-    Psdry <- apply(prec * tmp, 1, min, na.rm = TRUE)
-    Pswet <- apply(prec * tmp, 1, max, na.rm = TRUE)
+    p_ondjfm <- prec[, ondjfm_cols, drop = FALSE]
+    p_amjjas <- prec[, amjjas_cols, drop = FALSE]
+    sum_ondjfm <- rowSums(p_ondjfm)
+    sum_amjjas <- rowSums(p_amjjas)
+    min_ondjfm <- row_pmin(p_ondjfm)
+    min_amjjas <- row_pmin(p_amjjas)
+    max_ondjfm <- row_pmax(p_ondjfm)
+    max_amjjas <- row_pmax(p_amjjas)
 
-    tmp <- 1 - SUM_SEL
-    tmp[tmp == 0] <- NA
-    Pwdry <- apply(prec * tmp, 1, min, na.rm = TRUE)
-    Pwwet <- apply(prec * tmp, 1, max, na.rm = TRUE)
+    Pw <- ifelse(tmp, sum_ondjfm, sum_amjjas)
+    Ps <- ifelse(tmp, sum_amjjas, sum_ondjfm)
+    Pdry <- pmin(min_ondjfm, min_amjjas)
+    Psdry <- ifelse(tmp, min_amjjas, min_ondjfm)
+    Pswet <- ifelse(tmp, max_amjjas, max_ondjfm)
+    Pwdry <- ifelse(tmp, min_ondjfm, min_amjjas)
+    Pwwet <- ifelse(tmp, max_ondjfm, max_amjjas)
 
-    MAT <- apply(tavg, 1, mean)
-    MAP <- apply(prec, 1, sum)
-    Tmon10 <- apply(tavg > 10, 1, sum)
-    Thot <- apply(tavg, 1, max)
-    Tcold <- apply(tavg, 1, min)
+    MAT <- rowMeans(tavg)
+    MAP <- sum_ondjfm + sum_amjjas
+    Tmon10 <- rowSums(tavg > 10)
+    Thot <- row_pmax(tavg)
+    Tcold <- row_pmin(tavg)
 
     Pthresh <- 2 * MAT + 14
     Pthresh[Pw * 2.333 > Ps] <- 2 * MAT[Pw * 2.333 > Ps]
@@ -171,19 +198,23 @@ methods::setMethod(
     EF <- E & Thot <= 0
 
     class <- rep(0, nrow(tavg))
+    env <- environment()
+    kg_tbl <- pastclim::koeppen_classes
+    kg_codes <- kg_tbl[, 3]
+    kg_ids <- kg_tbl[, 1]
 
-    for (cc in seq_len(nrow(pastclim::koeppen_classes))) {
-      class[eval(parse(text = pastclim::koeppen_classes[cc, 3]))] <-
-        pastclim::koeppen_classes[cc, 1]
+    for (cc in seq_len(nrow(kg_tbl))) {
+      class[get(kg_codes[cc], envir = env, inherits = FALSE)] <- kg_ids[cc]
     }
 
     kg_classification <- data.frame(id = class)
 
     if (broad) {
+      kg_broad_ids <- kg_tbl[, 2]
       broad_class <- rep(0, nrow(tavg))
-      for (cc in seq_len(nrow(pastclim::koeppen_classes))) {
-        broad_class[eval(parse(text = pastclim::koeppen_classes[cc, 3]))] <-
-          pastclim::koeppen_classes[cc, 2]
+      for (cc in seq_len(nrow(kg_tbl))) {
+        broad_class[get(kg_codes[cc], envir = env, inherits = FALSE)] <-
+          kg_broad_ids[cc]
       }
       kg_classification$broad <- broad_class
     }
@@ -267,8 +298,10 @@ methods::setMethod(
       stop("prec and tavg should have the same time steps")
     }
     time_slices <- time_bp(prec[[1]])
-    # loop over the time slices
-    for (i in seq_along(time_slices)) {
+    # loop over the time slices and collect into a pre-allocated list
+    n_slices <- length(time_slices)
+    slices_list <- vector("list", n_slices)
+    for (i in seq_len(n_slices)) {
       prec_slice <- slice_region_series(prec, time_bp = time_slices[i])
       tavg_slice <- slice_region_series(tavg, time_bp = time_slices[i])
       koeppen_slice <- koeppen_geiger(prec_slice, tavg_slice,
@@ -277,14 +310,12 @@ methods::setMethod(
       )
       # set times in years BP
       time_bp(koeppen_slice) <- rep(time_slices[i], terra::nlyr(koeppen_slice))
-      if (i == 1) {
-        biovars_list <- split(koeppen_slice, f = terra::nlyr(koeppen_slice))
-      } else {
-        for (x in 1:(terra::nlyr(koeppen_slice))) {
-          biovars_list[[x]] <- c(biovars_list[[x]], koeppen_slice[[x]])
-        }
-      }
+      slices_list[[i]] <- koeppen_slice
     }
+    n_vars <- terra::nlyr(koeppen_slice)
+    biovars_list <- lapply(seq_len(n_vars), function(v) {
+      terra::rast(lapply(slices_list, function(s) s[[v]]))
+    })
     # return the variables as a SpatRasterDataset
     koeppen_sds <- terra::sds(biovars_list)
     names(koeppen_sds) <- names(koeppen_slice)

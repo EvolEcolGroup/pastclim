@@ -62,3 +62,31 @@ test_that("setting and getting vrt meta", {
   )
   expect_false(vrt_res)
 })
+
+test_that("build_vrt_from_template matches gdalbuildvrt output", {
+  tif_files <- list.files(
+    system.file("extdata/CHELSA_bio01", package = "pastclim"),
+    full.names = TRUE
+  )
+  vrt_ref <- file.path(tempdir(), "test_ref.vrt")
+  vrt_tpl <- file.path(tempdir(), "test_tpl.vrt")
+  on.exit(unlink(c(vrt_ref, vrt_tpl)), add = TRUE)
+  if (file.exists(vrt_ref)) {
+    file.remove(vrt_ref)
+  }
+  sf::gdal_utils(
+    util = "buildvrt",
+    source = tif_files,
+    destination = vrt_ref,
+    options = c("-separate")
+  )
+  build_vrt_from_template(source_urls = tif_files, destination = vrt_tpl)
+  expect_identical(
+    as.character(xml2::read_xml(vrt_tpl)),
+    as.character(xml2::read_xml(vrt_ref))
+  )
+  expect_equal(
+    unname(terra::values(terra::rast(vrt_tpl))),
+    unname(terra::values(terra::rast(vrt_ref)))
+  )
+})

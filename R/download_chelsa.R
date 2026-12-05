@@ -45,7 +45,7 @@ download_chelsa <- function(dataset, bio_var, filename) {
 
 
   if (virtual) {
-    if (!all(unlist(lapply(download_url, url_is_valid)))) {
+    if (!all(urls_are_valid(download_url))) {
       stop(
         "invalid URL for variable ", bio_var,
         "; either the server can not be reached at the moment, or ",
@@ -79,15 +79,7 @@ download_chelsa <- function(dataset, bio_var, filename) {
   # nolint end
   #############################################
   # workaround
-  if (file.exists(filename)) {
-    file.remove(filename)
-  }
-  sf::gdal_utils(
-    util = "buildvrt",
-    source = chelsa_url,
-    destination = filename,
-    options = c("-separate")
-  )
+  build_vrt_from_template(source_urls = chelsa_url, destination = filename)
 
   vrt_path <- filename
   #############################
