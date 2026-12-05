@@ -78,8 +78,12 @@ delta_downscale <- function(x, delta_rast, x_landmask_high = NULL,
     }
   }
   if (!is.null(range_limits)) {
-    x_high[x_high < range_limits[1]] <- range_limits[1]
-    x_high[x_high > range_limits[2]] <- range_limits[2]
+    # set values outside the range to the nearest limit, in a single pass
+    # over the raster
+    x_high <- terra::clamp(x_high,
+      lower = range_limits[1],
+      upper = range_limits[2], values = TRUE
+    )
   }
   return(x_high)
 }

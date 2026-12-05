@@ -1,4 +1,5 @@
 # pastclim (development version)
+* speed up `delta_downscale()` with `range_limits`
 * speed up `get_land_mask()` and `get_ice_mask()` for `Example`, `Beyer2020` and `Krapp2021`
 * `df_from_region_series()` is much faster for long series (9x for the 72 time steps of `Beyer2020`); its rows are now numbered from 1, rather than named after mangled cell numbers
 * `location_slice()` and `location_series()` find the closest time step of many dates much faster, and stop with a clear error for `NA` dates
