@@ -7,7 +7,8 @@
 # time is in BP or (if FALSE) CE ' @returns TRUE if the file was updated
 # correctly, FALSE if the update failed ' ' @keywords internal # Edit the vrt
 # metadata
-vrt_set_meta <- function(vrt_path, description, time_vector, time_bp = TRUE) {
+vrt_set_meta <- function(vrt_path, description, time_vector, time_bp = TRUE,
+                         offset = NULL) {
   # read vrt file
   x <- xml2::read_xml(vrt_path)
   # TODO ideally we should check that we don't already have metadata to avoid
@@ -52,6 +53,17 @@ vrt_set_meta <- function(vrt_path, description, time_vector, time_bp = TRUE) {
       key = "time",
       time_vector[i_node]
     )
+    # apply an optional band offset (e.g. -273.15 to convert Kelvin COGs to C)
+    if (!is.null(offset)) {
+      off_node <- xml2::xml_find_first(band_nodes[[i_node]], xpath = "Offset")
+      if (inherits(off_node, "xml_missing")) {
+        xml2::xml_add_child(band_nodes[[i_node]], "Offset",
+          as.character(offset)
+        )
+      } else if (isTRUE(as.numeric(xml2::xml_text(off_node)) == 0)) {
+        xml2::xml_text(off_node) <- as.character(offset)
+      }
+    }
   }
   # overwrite vrt file with the new version
   xml2::write_xml(x, vrt_path)

@@ -84,10 +84,15 @@ download_chelsa <- function(dataset, bio_var, filename) {
   vrt_path <- filename
   #############################
 
+  # chelsa02 monthly temperature COGs (tas/tasmin/tasmax) are stored in Kelvin
+  # (offset 0); apply -273.15 in the VRT so terra reads them in degrees Celsius
+  band_offset <- if (grepl("^temperature", bio_var)) -273.15 else NULL
+
   # edit the vrt metadata
   edit_res <- vrt_set_meta(
     vrt_path = vrt_path, description = bio_var,
-    time_vector = time_vector, time_bp = FALSE
+    time_vector = time_vector, time_bp = FALSE,
+    offset = band_offset
   )
   if (!edit_res) {
     file.remove(vrt_path)

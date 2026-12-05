@@ -10,26 +10,30 @@
 filenames_chelsa_present <- function(dataset, bio_var) {
   var_index <- substr(bio_var, nchar(bio_var) - 1, nchar(bio_var))
 
-  if ("bio" == substr(bio_var, 1, 3)) {
-    var_prefix <- "bio"
-    var_index <- paste0(var_prefix, as.numeric(var_index)) # strip leading 0
-  } else if (length(grep(pattern = "npp", bio_var))) {
-    var_prefix <- "bio"
-    var_index <- "npp"
-  } else if (length(grep(pattern = "temperature_min", bio_var))) {
+  # chelsa02 hosts 512x512 tiled Cloud-Optimized GeoTIFFs (COGs)
+  chelsa_root <- "https://os.unil.cloud.switch.ch/chelsa02/chelsa/global/"
+  if (substr(bio_var, 1, 3) == "bio") {
+    # bio01..bio19 keep zero-padding on chelsa02
+    var_name <- paste0("bio", var_index)
+    return(paste0(
+      chelsa_root, "bioclim/", var_name, "/1981-2010/CHELSA_",
+      var_name, "_1981-2010_V.2.1.tif"
+    ))
+  } else if (grepl("npp", bio_var)) {
+    return(paste0(
+      chelsa_root, "bioclim/npp/1981-2010/CHELSA_npp_1981-2010_V.2.1.tif"
+    ))
+  } else if (grepl("temperature_min", bio_var)) {
     var_prefix <- "tasmin"
-    var_index <- paste0(var_prefix, "_", var_index)
-  } else if (length(grep(pattern = "temperature_max", bio_var))) {
+  } else if (grepl("temperature_max", bio_var)) {
     var_prefix <- "tasmax"
-    var_index <- paste0(var_prefix, "_", var_index)
-  } else if (length(grep(pattern = "temperature_", bio_var))) {
+  } else if (grepl("temperature_", bio_var)) {
     var_prefix <- "tas"
-    var_index <- paste0(var_prefix, "_", var_index)
-  } else if ("pre" == substr(bio_var, 1, 3)) {
+  } else if (substr(bio_var, 1, 3) == "pre") {
     var_prefix <- "pr"
-    var_index <- paste0(var_prefix, "_", var_index)
   }
-  # compose download paths
-  chelsa_root <- "https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/" # nolint
-  paste0(chelsa_root, var_prefix, "/CHELSA_", var_index, "_1981-2010_V.2.1.tif")
+  paste0(
+    chelsa_root, "climatologies/", var_prefix, "/1981-2010/CHELSA_",
+    var_prefix, "_", var_index, "_1981-2010_V.2.1.tif"
+  )
 }
