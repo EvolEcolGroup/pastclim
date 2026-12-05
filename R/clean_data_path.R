@@ -17,12 +17,15 @@ clean_data_path <- function(ask = TRUE) {
   # remove some exceptions (we should check if the dataset list is still
   # current or whether it has become obsolete)
   files_now <- files_now[!files_now %in% c("pastclim_dataset_list.csv")]
-  # keep worldclim datasets
+  # keep worldclim datasets (both legacy wc* files and worldclim_2.1 directory)
   files_now <- files_now[!substr(files_now, 1, 2) == "wc"]
+  files_now <- files_now[!substr(files_now, 1, 9) == "worldclim"]
   # keep etopo datasets
   files_now <- files_now[!substr(files_now, 1, 5) == "etopo"]
   # keep chelsa datasets
   files_now <- files_now[!substr(files_now, 1, 6) == "chelsa"]
+  # keep paleoclim datasets
+  files_now <- files_now[!substr(files_now, 1, 9) == "paleoclim"]
 
 
   possible_files <- unique(getOption("pastclim.dataset_list")$file_name)
