@@ -1,4 +1,7 @@
 # pastclim (development version)
+* pastclim now requires terra >= 1.8-93: with earlier versions, extracting
+  categorical variables (e.g. `biome`) with `layer` in `location_slice()`
+  and `location_series()` returns incorrect results.
 * `download_worldclim_future()`: download files sequentially at all resolutions (including `10m`) so `geodata.ucdavis.edu` does not time out concurrent requests, and fix VRT file naming for monthly variables (#93)
 * `download_worldclim_present()`: fix the check for missing files in downloaded zip archives
 * `clean_data_path()`: keep `worldclim_2.1` and `paleoclim_1.0` cache directories instead of flagging them as obsolete (#93)
@@ -14,6 +17,16 @@
 * `httr` is now imported rather than suggested: it is used to check the
   urls of the virtual (`_vsi`) CHELSA datasets, which stopped with an error
   asking to install `httr` when it was missing.
+* Fix `location_slice()` interpolating valid locations when other columns of `x` contained NAs.
+* Fix `location_slice_from_region_series()` with a vector of cell numbers.
+* Fix `sample_region_series()` for region series with a single time step.
+* Fix `koeppen_geiger()` failing when only one cell (or a block with a single land cell) had data, and pass `broad` and `class_names` through for region series.
+* Fix `delta_downscale()` without a high resolution landmask, and interpolate gaps in all time steps rather than only the first.
+* Fix `update_dataset_list()`, which failed to install and use a newer dataset list.
+* Stop with a clear error when PaleoClim downloads fail.
+* `get_ice_mask()` now accepts `time_ce` as an alternative to `time_bp`, matching `get_land_mask()`.
+* `get_time_bp_steps()` and `get_resolution()` now use the current (possibly updated) dataset list.
+* Other minor fixes to input checks and error messages.
 
 # pastclim 2.2.0
 * Add functions to perform delta downscale of climate data.

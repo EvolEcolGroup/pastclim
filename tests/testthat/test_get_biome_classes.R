@@ -17,5 +17,15 @@ testthat::test_that("get biome classes", {
 })
 
 ################################################################################
+
+testthat::test_that("check not supported biome in dataset", {
+  # check that an error is thrown for a dataset without biome classes
+  expect_error(
+    get_biome_classes("Barreto2023"),
+    "biome not available for Barreto2023"
+  )
+})
+
+################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)

@@ -12,6 +12,9 @@
 #' range of values, or left to NULL to retrieve all time steps.
 #' To check which slices are available, you can use
 #' [get_time_bp_steps()].
+#' @param time_ce time in years CE as an alternative to `time_bp`. Only one of
+#'   `time_bp` or `time_ce` should be used. For available time slices in years
+#'   CE, use [get_time_ce_steps()].
 #' @param dataset string defining dataset to be downloaded (a list of possible
 #' values can be obtained with [list_available_datasets()]). This function
 #' will not work on custom datasets.
@@ -20,7 +23,8 @@
 #' @import terra
 #' @export
 
-get_ice_mask <- function(time_bp = NULL, dataset) {
+get_ice_mask <- function(time_bp = NULL, time_ce = NULL, dataset) {
+  time_bp <- check_time_vars(time_bp = time_bp, time_ce = time_ce)
   if (!dataset %in% list_available_datasets()) {
     stop(
       "this function only works on the defaults datasets in pastclim\n",
@@ -49,7 +53,11 @@ get_ice_mask <- function(time_bp = NULL, dataset) {
       )
     ), terra::nlyr(ice_mask))
 
-    names(ice_mask) <- paste("ice_mask", time_bp(ice_mask), sep = "_")
+    if (is.null(time_ce)) {
+      names(ice_mask) <- paste("ice_mask", time_bp(ice_mask), sep = "_")
+    } else {
+      names(ice_mask) <- paste("ice_mask", time(ice_mask), sep = "_")
+    }
     varnames(ice_mask) <- "ice_mask"
     return(ice_mask)
   } else {

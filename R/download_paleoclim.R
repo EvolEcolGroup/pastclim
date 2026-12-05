@@ -30,6 +30,9 @@ download_paleoclim <- function(dataset, bio_var, filename = NULL) {
   download_res <- curl::multi_download(download_url, # nolint we create download_res just in case
     destfiles = paleoclim_path
   )
+  if (any(!download_res$success)) {
+    stop("something went wrong downloading the data; try again")
+  }
 
   # create band description and time axis
   #  time_period_codes <- c("LH", "MH", "EH", "YDS", "BA", "HS1", "LIG") # nolint

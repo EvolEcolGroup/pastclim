@@ -31,6 +31,7 @@ download_worldclim_future <- function(dataset, bio_var, filename = NULL) {
   if (grepl("bio", bio_var)) {
     band_vector <- paste0("bio", sprintf("%02d", 1:19))
   } else {
+    # remove the month (e.g. "precipitation_01" -> "precipitation_")
     var_prefix <- substr(bio_var, 1, nchar(bio_var) - 2)
     band_vector <- paste0(var_prefix, sprintf("%02d", 1:12))
   }
