@@ -2,6 +2,10 @@
 
 ## pastclim (development version)
 
+- migrate CHELSA 2.1 present and future URLs to the 512x512 tiled
+  Cloud-Optimized GeoTIFFs on `chelsa02` (faster `/vsicurl/` crops and
+  extractions, and fixes 10x future `npp` scaling; monthly temperatures
+  converted from Kelvin to degrees Celsius via VRT offset)
 - speed up
   [`bioclim_vars()`](https://evolecolgroup.github.io/pastclim/dev/reference/bioclim_vars-methods.md),
   [`koeppen_geiger()`](https://evolecolgroup.github.io/pastclim/dev/reference/koeppen_geiger-methods.md),
