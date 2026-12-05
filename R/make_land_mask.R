@@ -47,31 +47,23 @@ make_land_mask <- function(relief_rast, time_bp, sea_level = "Spratt2016") {
   if (length(time_bp) != length(sea_level)) {
     stop("time_bp and sea_level should have the same number of elements")
   }
-  land_mask <- NULL
-  for (i in seq_along(time_bp)) {
-    # create binary relief map for areas above and below the relevant sea level
-    relief_bin <- relief_rast
-    relief_bin[relief_bin > sea_level[i]] <- NA
-    relief_bin[!is.na(relief_bin)] <- 1
+  n_steps <- length(time_bp)
+  masks_list <- vector("list", n_steps)
+  for (i in seq_len(n_steps)) {
+    # single-pass binary relief map for cells at or below sea level
+    relief_bin <- terra::ifel(relief_rast <= sea_level[i], 1, NA)
     sea_patches <- patches(relief_bin, directions = 8)
-    # get mode of a vector (removing any NAs)
-    modal_vector <- function(x) {
-      x <- x[!is.na(x)]
-      ux <- unique(x)
-      ux[which.max(tabulate(match(x, ux)))]
-    }
-    patch_to_get <- modal_vector(values(sea_patches))
-    sea_patches[is.na(sea_patches)] <- -1
-    sea_patches[sea_patches != patch_to_get] <- -1
-    sea_patches[sea_patches > 0] <- NA
-    sea_patches <- -sea_patches
-    names(sea_patches) <- "mask"
-    if (is.null(land_mask)) {
-      land_mask <- sea_patches
-    } else {
-      add(land_mask) <- sea_patches
-    }
+    # use C++ terra::freq() instead of pulling all values into R memory
+    patch_freq <- terra::freq(sea_patches)
+    patch_to_get <- patch_freq$value[which.max(patch_freq$count)]
+    # everything outside the main ocean patch (including NAs) is land (1)
+    mask_i <- terra::ifel(
+      is.na(sea_patches) | sea_patches != patch_to_get, 1, NA
+    )
+    names(mask_i) <- "mask"
+    masks_list[[i]] <- mask_i
   }
+  land_mask <- terra::rast(masks_list)
   terra::time(land_mask, tstep = "years") <- (time_bp + 1950)
   return(land_mask)
 }
