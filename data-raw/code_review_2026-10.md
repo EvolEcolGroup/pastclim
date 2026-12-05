@@ -279,24 +279,24 @@ These bugs were found on `main` and are already fixed by the rewrite of
 
 ## Issues found but not changed (decisions for the maintainers)
 
-- [ ] **Q1. `buffer` excludes the focal cell.** `terra::adjacent()` is
-  called with its default `include = FALSE`, so the buffer mean covers only
-  the neighbours. The docs ("the mean of a buffer around the focal cell")
-  could be read either way, and the existing tests are written around the
-  current behaviour.
-- [ ] **Q2. Ties in the modal biome are broken arbitrarily.** When the
-  neighbours are split evenly between biomes, `mode()` returns the first one
-  in cell order.
-- [ ] **Q3. `bathy_to_spatraster()` is shifted by half a cell.** The extent
-  is built from cell centres (`min(lon)`, `max(lon)`, ...).
-  `download_etopo_subset()` resamples to the template afterwards, which hides
-  this.
+- [x] **Q1. `buffer` excludes the focal cell.** `terra::adjacent()` now uses
+  `include = buffer`, so `buffer = TRUE` averages the focal cell together with
+  its neighbours (and returns the focal cell value on an isolated single-cell
+  island instead of `NA`), while `nn_interpol` still uses neighbours only for
+  `NA` cells. Clarified `@param buffer` in `location_slice()`,
+  `location_series()`, and `location_slice_from_region_series()`.
+- [x] **Q2. Ties in the modal biome are broken arbitrarily.** `mode()` now
+  breaks ties uniformly at random with `sample()`, and returns `NA` when all
+  inputs are `NA`.
+- [x] **Q3. `bathy_to_spatraster()` is shifted by half a cell.** Expanded the
+  raster extent by half a cell spacing (`dx / 2`, `dy / 2`) on each side so
+  cell centres match the `bathy` coordinates exactly, with explicit WGS84 CRS.
 - [X] **Q4. `get_biome_classes()` only handles Beyer2020, Example and
   Krapp2021**, and fails with an unhelpful error for other datasets.
   **Comment**: added test to pick `check_var_downloaded()` error. 
 - [x] **Q5. `get_ice_mask()` has no `time_ce` argument**, unlike
   `get_land_mask()`. Implemented `time_ce` support in `get_ice_mask()`
   matching `get_land_mask()`.
-- [ ] **Q6. The resolution-matching (`disagg`) step in `delta_downscale()`
-  never runs**, because `x` has already been resampled to the grid of
-  `delta_rast`.
+- [x] **Q6. The resolution-matching (`disagg`) step in `delta_downscale()`
+  never runs.** Removed the unreachable `disagg()` block since `x` is already
+  resampled onto `delta_rast`'s grid.
