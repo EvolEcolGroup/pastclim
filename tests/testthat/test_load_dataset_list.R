@@ -25,6 +25,19 @@ test_that("load_dataset_list", {
   expect_true(load_dataset_list(on_cran = TRUE)$dataset_list_v[1] == "99.0.0")
 })
 
+test_that("dataset_list_included urls and download_function are well-formed", {
+  tbl <- pastclim:::dataset_list_included
+  # every non-empty download_path must start with http:// or https://
+  non_empty_urls <- tbl$download_path[tbl$download_path != ""]
+  expect_true(all(grepl("^https?://", non_empty_urls)))
+  # every non-empty download_function must name a download_* helper
+  non_empty_fns <- tbl$download_function[tbl$download_function != ""]
+  expect_true(all(grepl("^download_", non_empty_fns)))
+  # for Barreto2023, each url must point to the matching file_name
+  barreto <- tbl[tbl$dataset == "Barreto2023", ]
+  expect_equal(basename(barreto$download_path), barreto$file_name)
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)
