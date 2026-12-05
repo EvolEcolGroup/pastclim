@@ -2,6 +2,14 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-05 (laptopX1gen14): Fix `get_land_mask()` for single-variable downloads (#78)
+
+- **Done:** Updated `get_land_mask()` for `Barreto2023`, `WorldClim`, and `paleoclim` to derive the land mask from any already-downloaded variable (via `choose_land_mask_var()`, preferring `bio01` then non-ratio climate vars) instead of requiring `bio01`, improved missing-variable error messages and `?get_land_mask` docs, and added offline unit tests.
+- **Where:** `dev` (`c403419`), PR #100 (merged, version `2.2.0.9012`); closed issue #78.
+- **Result:** All 11 CI checks green; `1479` tests pass (`0` fail, `0` warn, `0` lints).
+- **Decisions:** Pure-R fix using any downloaded variable (Option 1), without creating a standalone Zenodo landmask NetCDF (Andrea).
+- **Notes changed:** `progress.md`, `handover.md`, `summary.md`.
+
 ## 2026-12-05 (laptopX1gen14): HYDE/WorldClim fixes, code review, perf pass, and CHELSA02 COG migration
 
 - **Done:** Migrated `HYDE_3.3_baseline` to Zenodo mirror and fixed `Barreto2023` URLs/metadata; fixed WorldClim future sequential downloads (`10m` included), monthly VRT naming, and `clean_data_path()` caches; merged the October 2026 code review plus all open decisions (`Q1`, `Q2`, `Q3`, `Q5`, `Q6`); implemented pure-R/`terra` speedups (incl. cherry-picking `region_slice` crop-before-mask) and migrated CHELSA 2.1 URLs to 512×512 tiled COGs on `chelsa02` with VRT `-273.15` °C offset.

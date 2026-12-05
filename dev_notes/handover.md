@@ -8,7 +8,7 @@ in `README.md`.
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9011`, `b936c10`) | `main` | yes | — |
+| `dev` | active development branch (`2.2.0.9012`, `c403419`) | `main` | yes | — |
 | `dataset_list` | hosts updated `dataset_list_included.csv` for `update_dataset_list()` — **keep** | — | yes | — |
 | `region_slice` | Michela's crop-before-mask change (already cherry-picked in PR #97) | `dev` | yes | cherry-picked (#97) |
 | `chelsa_links` | Michela's `chelsa01` URL test (returns 404 on both Switch hosts; TraCE21k stays on `chelsav1`) | `dev` | yes | obsolete (do not merge) |
@@ -25,13 +25,13 @@ The next steps of `summary.md`, in the same order and with the same labels.
 - **Check:** `git ls-remote --heads origin`.
 - **Done when:** Stale branches are deleted or explicitly kept.
 
-### 2. **P2** [claude] Triage remaining open GitHub issues (#77, #78)
+### 2. **P2** [claude] Triage remaining open GitHub issue (#77)
 
-- **Branch:** create a feature branch per issue from `dev`.
-- **Read first:** `gh api repos/EvolEcolGroup/pastclim/issues/77` and `.../issues/78`.
-- **Do:** Investigate #78 (`get_land_mask()` without full dataset) and #77 (CI too many file requests, possibly mitigated by #96/#98), then propose fixes to Andrea.
+- **Branch:** create a feature branch from `dev` if code changes are needed.
+- **Read first:** `gh api repos/EvolEcolGroup/pastclim/issues/77`.
+- **Do:** Investigate #77 (CI too many file requests, possibly mitigated by #96/#98), then propose a fix or close with findings.
 - **Check:** `devtools::test()`, `lintr::lint_package()`.
-- **Done when:** Both issues are resolved or updated with clear findings.
+- **Done when:** #77 is resolved or updated with clear findings.
 
 ### 3. **P3** [decide] Prepare next CRAN release from `dev`?
 
