@@ -17,3 +17,4 @@ ci_dependencies
 revdep
 ^\.positai$
 ^\.claude$
+^dev_notes$

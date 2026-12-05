@@ -1,0 +1,11 @@
+# pastclim: developer notes
+
+## Living documents
+
+- `summary.md` — current status and prioritised next steps (synced with `dramanica/claude_jobs#29`).
+- `handover.md` — branches, detailed next tasks, and backlog for the next session.
+- `progress.md` — chronological log of milestones (newest first).
+
+## Reports
+
+- `code_review_2026-10.md` — October 2026 code review checklist (all fixes F1–F18, tests T1–T2, requirements R1–R2, and decisions Q1–Q6 resolved and merged into `dev`).

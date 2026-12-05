@@ -1,0 +1,11 @@
+# pastclim: progress log
+
+<!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
+
+## 2026-12-05 (laptopX1gen14): HYDE/WorldClim fixes, code review, perf pass, and CHELSA02 COG migration
+
+- **Done:** Migrated `HYDE_3.3_baseline` to Zenodo mirror and fixed `Barreto2023` URLs/metadata; fixed WorldClim future sequential downloads (`10m` included), monthly VRT naming, and `clean_data_path()` caches; merged the October 2026 code review plus all open decisions (`Q1`, `Q2`, `Q3`, `Q5`, `Q6`); implemented pure-R/`terra` speedups (incl. cherry-picking `region_slice` crop-before-mask) and migrated CHELSA 2.1 URLs to 512×512 tiled COGs on `chelsa02` with VRT `-273.15` °C offset.
+- **Where:** `dev` (`0372095`..`b936c10`), PRs #94, #95, #92, #97, #98, #99 (all merged into `dev`, version `2.2.0.9011`); closed issues #91 and #93.
+- **Result:** Full test suite passes (`1470` pass, `0` fail, `0` warn, `0` lints); up to 45–65× faster `bioclim_vars()`, ~50× faster TraCE21k VSI VRT setup, and up to 6.95× faster CHELSA 2.1 `/vsicurl/` crops on `laptopX1gen14` (indicative).
+- **Decisions:** Pure R/`terra` only (no C++ rewrites without permission); Q1 `buffer = TRUE` includes focal cell + clarified docs; Q2 random tie-breaking in `mode()`; Q3 fix half-cell extent shift in `bathy_to_spatraster()`; Q5 `time_ce` in `get_ice_mask()`; Q6 remove dead `disagg()` block in `delta_downscale()`; kept `region_slice` and `chelsa_links` remote branches pending cleanup decision (Andrea).
+- **Notes changed:** moved `code_review_2026-10.md` to `dev_notes/`; created `README.md`, `progress.md`, `handover.md`, `summary.md`.
