@@ -40,3 +40,13 @@ get_land_mask(time_bp = NULL, time_ce = NULL, dataset)
 a binary
 [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 with the land mask as 1s
+
+## Details
+
+For `Example`, `Beyer2020`, and `Krapp2021`, the land mask is derived
+from the `biome` variable (excluding water and land ice, `biome == 28`),
+so `biome` must be downloaded. For `WorldClim`, `paleoclim`, and
+`Barreto2023` datasets, the land mask is derived from the non-`NA` cells
+of any downloaded variable (preferring `bio01`, then other non-ratio
+climate variables if available), so at least one variable of the dataset
+must be downloaded.

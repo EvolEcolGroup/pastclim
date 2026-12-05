@@ -9,7 +9,7 @@ time points."><meta property="og:image" content="https://evolecolgroup.github.io
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9011</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9012</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,6 +81,15 @@ will not work on custom datasets.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>a binary <code><a href="https://rspatial.github.io/terra/reference/SpatRaster-class.html" class="external-link">terra::SpatRaster</a></code> with the land mask as 1s</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>For <code>Example</code>, <code>Beyer2020</code>, and <code>Krapp2021</code>, the land mask is derived from
+the <code>biome</code> variable (excluding water and land ice, <code>biome == 28</code>), so
+<code>biome</code> must be downloaded. For <code>WorldClim</code>, <code>paleoclim</code>, and <code>Barreto2023</code>
+datasets, the land mask is derived from the non-<code>NA</code> cells of any downloaded
+variable (preferring <code>bio01</code>, then other non-ratio climate variables if
+available), so at least one variable of the dataset must be downloaded.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

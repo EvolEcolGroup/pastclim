@@ -2,6 +2,13 @@
 
 ## pastclim (development version)
 
+- [`get_land_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_land_mask.md):
+  for `Barreto2023`, `WorldClim`, and `paleoclim`, derive the land mask
+  from any already-downloaded variable (preferring `bio01`, then
+  non-ratio climate variables) instead of requiring `bio01`, and give
+  clearer errors and documentation when no suitable variable has been
+  downloaded
+  ([\#78](https://github.com/EvolEcolGroup/pastclim/issues/78))
 - [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md),
   [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md),
   and

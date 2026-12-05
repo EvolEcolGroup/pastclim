@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9011</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9012</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,8 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
 <ul><li>
+<code><a href="../reference/get_land_mask.html">get_land_mask()</a></code>: for <code>Barreto2023</code>, <code>WorldClim</code>, and <code>paleoclim</code>, derive the land mask from any already-downloaded variable (preferring <code>bio01</code>, then non-ratio climate variables) instead of requiring <code>bio01</code>, and give clearer errors and documentation when no suitable variable has been downloaded (<a href="https://github.com/EvolEcolGroup/pastclim/issues/78" class="external-link">#78</a>)</li>
+<li>
 <code><a href="../reference/location_slice.html">location_slice()</a></code>, <code><a href="../reference/location_series.html">location_series()</a></code>, and <code><a href="../reference/location_slice_from_region_series.html">location_slice_from_region_series()</a></code>: <code>buffer = TRUE</code> now includes the focal cell together with its neighbours (and documentation clarifies how <code>buffer</code> vs <code>nn_interpol</code> work); ties in modal <code>biome</code> are now broken at random</li>
 <li>fix half-cell extent shift in <code><a href="../reference/bathy_to_spatraster.html">bathy_to_spatraster()</a></code> so raster cell centres match <code>bathy</code> coordinates</li>
 <li>remove dead <code><a href="https://rspatial.github.io/terra/reference/disaggregate.html" class="external-link">disagg()</a></code> branch in <code><a href="../reference/delta_downscale.html">delta_downscale()</a></code>
