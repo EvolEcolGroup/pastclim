@@ -6,7 +6,7 @@ specific time points.
 ## Usage
 
 ``` r
-get_ice_mask(time_bp = NULL, dataset)
+get_ice_mask(time_bp = NULL, time_ce = NULL, dataset)
 ```
 
 ## Arguments
@@ -20,6 +20,13 @@ get_ice_mask(time_bp = NULL, dataset)
   to NULL to retrieve all time steps. To check which slices are
   available, you can use
   [`get_time_bp_steps()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_time_bp_steps.md).
+
+- time_ce:
+
+  time in years CE as an alternative to `time_bp`. Only one of `time_bp`
+  or `time_ce` should be used. For available time slices in years CE,
+  use
+  [`get_time_ce_steps()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_time_bp_steps.md).
 
 - dataset:
 

@@ -2,6 +2,12 @@
 
 ## pastclim (development version)
 
+- pastclim now requires terra \>= 1.8-93: with earlier versions,
+  extracting categorical variables (e.g. `biome`) with `layer` in
+  [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  and
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  returns incorrect results.
 - [`download_worldclim_future()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_worldclim_future.md):
   download files sequentially at all resolutions (including `10m`) so
   `geodata.ucdavis.edu` does not time out concurrent requests, and fix
@@ -28,6 +34,35 @@
 - `httr` is now imported rather than suggested: it is used to check the
   urls of the virtual (`_vsi`) CHELSA datasets, which stopped with an
   error asking to install `httr` when it was missing.
+- Fix
+  [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  interpolating valid locations when other columns of `x` contained NAs.
+- Fix
+  [`location_slice_from_region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice_from_region_series.md)
+  with a vector of cell numbers.
+- Fix
+  [`sample_region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/sample_region_series.md)
+  for region series with a single time step.
+- Fix
+  [`koeppen_geiger()`](https://evolecolgroup.github.io/pastclim/dev/reference/koeppen_geiger-methods.md)
+  failing when only one cell (or a block with a single land cell) had
+  data, and pass `broad` and `class_names` through for region series.
+- Fix
+  [`delta_downscale()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_downscale.md)
+  without a high resolution landmask, and interpolate gaps in all time
+  steps rather than only the first.
+- Fix
+  [`update_dataset_list()`](https://evolecolgroup.github.io/pastclim/dev/reference/update_dataset_list.md),
+  which failed to install and use a newer dataset list.
+- Stop with a clear error when PaleoClim downloads fail.
+- [`get_ice_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_ice_mask.md)
+  now accepts `time_ce` as an alternative to `time_bp`, matching
+  [`get_land_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_land_mask.md).
+- [`get_time_bp_steps()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_time_bp_steps.md)
+  and
+  [`get_resolution()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_resolution.md)
+  now use the current (possibly updated) dataset list.
+- Other minor fixes to input checks and error messages.
 
 ## pastclim 2.2.0
 
