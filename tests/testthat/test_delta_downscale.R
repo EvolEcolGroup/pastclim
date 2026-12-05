@@ -53,3 +53,34 @@ test_that("delta_downscale works without a high resolution landmask", {
   expect_true(min(terra::values(x_down_lim), na.rm = TRUE) >= 110)
   expect_true(max(terra::values(x_down_lim), na.rm = TRUE) <= 150)
 })
+
+test_that("delta_downscale accepts partial and reversed range limits", {
+  inputs <- make_delta_inputs()
+  delta_rast <- delta_compute(
+    x = inputs$x, ref_time = 0, obs = inputs$obs,
+    max_land = inputs$landmask_high[[1]]
+  )
+  x_down <- terra::values(
+    delta_downscale(x = inputs$x, delta_rast = delta_rast)
+  )
+  # a missing limit leaves that side unbounded
+  x_upper <- delta_downscale(
+    x = inputs$x, delta_rast = delta_rast, range_limits = c(NA, 150)
+  )
+  expect_equal(terra::values(x_upper), pmin(x_down, 150))
+  # a single value is a lower limit
+  x_lower <- delta_downscale(
+    x = inputs$x, delta_rast = delta_rast, range_limits = 110
+  )
+  expect_equal(terra::values(x_lower), pmax(x_down, 110))
+  # two missing limits (as from range() with NAs) leave the values unchanged
+  x_none <- delta_downscale(
+    x = inputs$x, delta_rast = delta_rast, range_limits = c(NA, NA)
+  )
+  expect_equal(terra::values(x_none), x_down)
+  # reversed limits set every value to the upper limit
+  x_rev <- delta_downscale(
+    x = inputs$x, delta_rast = delta_rast, range_limits = c(150, 110)
+  )
+  expect_equal(terra::values(x_rev), ifelse(is.na(x_down), NA, 110))
+})
