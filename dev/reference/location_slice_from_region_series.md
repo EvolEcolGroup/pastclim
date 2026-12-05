@@ -66,10 +66,13 @@ location_slice_from_region_series(
 - buffer:
 
   boolean determining whether the variable will be returned as the mean
-  of a buffer around the focal cell. If set to TRUE, it overrides
-  `nn_interpol` (which provides the same estimates as `buffer` but only
-  for locations that are in cells with an NA). The buffer size is
-  determined by the argument `directions`. `buffer` defaults to FALSE.
+  (or modal category for `biome`) of a buffer that includes the focal
+  cell and its neighbours, applied to all locations (including those
+  with valid data in the focal cell). If set to TRUE, it overrides
+  `nn_interpol` (which only interpolates from neighbours when the focal
+  cell is NA, giving the same estimate as `buffer` for those NA cells).
+  The neighbours included in the buffer are determined by the argument
+  `directions`. `buffer` defaults to FALSE.
 
 - directions:
 

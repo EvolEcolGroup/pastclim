@@ -2,6 +2,20 @@
 
 ## pastclim (development version)
 
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md),
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md),
+  and
+  [`location_slice_from_region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice_from_region_series.md):
+  `buffer = TRUE` now includes the focal cell together with its
+  neighbours (and documentation clarifies how `buffer` vs `nn_interpol`
+  work); ties in modal `biome` are now broken at random
+- fix half-cell extent shift in
+  [`bathy_to_spatraster()`](https://evolecolgroup.github.io/pastclim/dev/reference/bathy_to_spatraster.md)
+  so raster cell centres match `bathy` coordinates
+- remove dead
+  [`disagg()`](https://rspatial.github.io/terra/reference/disaggregate.html)
+  branch in
+  [`delta_downscale()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_downscale.md)
 - migrate CHELSA 2.1 present and future URLs to the 512x512 tiled
   Cloud-Optimized GeoTIFFs on `chelsa02` (faster `/vsicurl/` crops and
   extractions, and fixes 10x future `npp` scaling; monthly temperatures

@@ -22,6 +22,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/bathy_to_spatraster.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/bioclim_vars-methods.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/biome4_classes.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/build_vrt_from_template.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_available_dataset.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_available_variable.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_coords_names.html</loc></url>
@@ -104,6 +105,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/time_series_for_locations.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/update_dataset_list.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/url_is_valid.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/urls_are_valid.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/validate_nc.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/var_labels.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/vrt_get_meta.html</loc></url>

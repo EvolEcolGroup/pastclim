@@ -15,7 +15,7 @@ it more firmly on land."><meta property="og:image" content="https://evolecolgrou
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9011</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,10 +132,13 @@ defaults to FALSE (this is DIFFERENT from <code><a href="location_slice.html">lo
 
 <dt id="arg-buffer">buffer<a class="anchor" aria-label="anchor" href="#arg-buffer"></a></dt>
 <dd><p>boolean determining whether the variable will be returned as
-the mean of a buffer around the focal cell. If set to TRUE, it overrides
-<code>nn_interpol</code> (which provides the same estimates as <code>buffer</code> but only for
-locations that are in cells with an NA). The buffer size is determined by
-the argument <code>directions</code>. <code>buffer</code> defaults to FALSE.</p></dd>
+the mean (or modal category for <code>biome</code>) of a buffer that includes the
+focal cell and its neighbours, applied to all locations (including those
+with valid data in the focal cell). If set to TRUE, it overrides
+<code>nn_interpol</code> (which only interpolates from neighbours when the focal cell
+is NA, giving the same estimate as <code>buffer</code> for those NA cells). The
+neighbours included in the buffer are determined by the argument
+<code>directions</code>. <code>buffer</code> defaults to FALSE.</p></dd>
 
 
 <dt id="arg-directions">directions<a class="anchor" aria-label="anchor" href="#arg-directions"></a></dt>
