@@ -215,6 +215,15 @@ test_that("buffer includes the focal cell", {
   expect_equal(res_water_buf$bio01, res_water_nn$bio01)
 })
 
+test_that("mode breaks ties at random", {
+  expect_equal(mode(c(1, 2, 2, NA)), 2)
+  expect_true(is.na(mode(c(NA, NA))))
+  set.seed(42)
+  draws <- replicate(50, mode(c(1, 2)))
+  expect_true(all(draws %in% c(1, 2)))
+  expect_true(1 %in% draws && 2 %in% draws)
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)
