@@ -8,7 +8,7 @@ in `README.md`.
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9012`, `c403419`) | `main` | yes | — |
+| `dev` | active development branch (`2.2.0.9013`, `99aa7a8`) | `main` | yes | — |
 | `dataset_list` | hosts updated `dataset_list_included.csv` for `update_dataset_list()` — **keep** | — | yes | — |
 | `region_slice` | Michela's crop-before-mask change (already cherry-picked in PR #97) | `dev` | yes | cherry-picked (#97) |
 | `chelsa_links` | Michela's `chelsa01` URL test (returns 404 on both Switch hosts; TraCE21k stays on `chelsav1`) | `dev` | yes | obsolete (do not merge) |
@@ -25,19 +25,11 @@ The next steps of `summary.md`, in the same order and with the same labels.
 - **Check:** `git ls-remote --heads origin`.
 - **Done when:** Stale branches are deleted or explicitly kept.
 
-### 2. **P2** [claude] Triage remaining open GitHub issue (#77)
-
-- **Branch:** create a feature branch from `dev` if code changes are needed.
-- **Read first:** `gh api repos/EvolEcolGroup/pastclim/issues/77`.
-- **Do:** Investigate #77 (CI too many file requests, possibly mitigated by #96/#98), then propose a fix or close with findings.
-- **Check:** `devtools::test()`, `lintr::lint_package()`.
-- **Done when:** #77 is resolved or updated with clear findings.
-
-### 3. **P3** [decide] Prepare next CRAN release from `dev`?
+### 2. **P3** [decide] Prepare next CRAN release from `dev`?
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only when Andrea explicitly asks).
 - **Read first:** `NEWS.md`, `DESCRIPTION`.
-- **Do:** Once Andrea confirms `dev` is ready for release, run the `submit-to-cran` checklist (R CMD check `--as-cran`, spelling, URLs, win/mac-builder, R-hub).
+- **Do:** Once Andrea confirms `dev` is ready for release (0 open GitHub issues remain), run the `submit-to-cran` checklist (R CMD check `--as-cran`, spelling, URLs, win/mac-builder, R-hub).
 - **Done when:** Package passes all CRAN pre-submission checks.
 
 ## Desktop queue

@@ -2,6 +2,14 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-05 (laptopX1gen14): Restrict CI live URL checks to `test-coverage` workflow (#77)
+
+- **Done:** Added `skip_if_not_checking_urls()` in `tests/testthat/helper-url_is_valid_retry.R` and applied it across all seven `test_filenames_*.R` files; enabled `PASTCLIM_CHECK_URLS=true` (and `NOT_CRAN=true`) only in `.github/workflows/test-coverage.yaml`.
+- **Where:** `dev` (`99aa7a8`), PR #101 (merged, version `2.2.0.9013`); closed issue #77 (0 open GitHub issues remain on `EvolEcolGroup/pastclim`).
+- **Result:** All 11 CI checks green including `codecov/project` and `codecov/patch`; CI URL checks reduced from 7 parallel jobs to 1, and skipped on CRAN.
+- **Decisions:** Run live URL checks only in `test-coverage` on CI, while keeping them on by default locally (Andrea).
+- **Notes changed:** `progress.md`, `handover.md`, `summary.md`.
+
 ## 2026-12-05 (laptopX1gen14): Fix `get_land_mask()` for single-variable downloads (#78)
 
 - **Done:** Updated `get_land_mask()` for `Barreto2023`, `WorldClim`, and `paleoclim` to derive the land mask from any already-downloaded variable (via `choose_land_mask_var()`, preferring `bio01` then non-ratio climate vars) instead of requiring `bio01`, improved missing-variable error messages and `?get_land_mask` docs, and added offline unit tests.
