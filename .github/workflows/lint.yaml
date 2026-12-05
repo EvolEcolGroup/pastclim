@@ -29,7 +29,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: any::lintr
+          extra-packages: any::lintr, local::.
           needs: lint
 
       - name: Lint
