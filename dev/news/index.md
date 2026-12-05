@@ -2,6 +2,10 @@
 
 ## pastclim (development version)
 
+- skip live URL validity tests on CRAN and run them only in the
+  `test-coverage` CI workflow (via `PASTCLIM_CHECK_URLS=true`) to avoid
+  server rate limits across parallel CI jobs
+  ([\#77](https://github.com/EvolEcolGroup/pastclim/issues/77))
 - [`get_land_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_land_mask.md):
   for `Barreto2023`, `WorldClim`, and `paleoclim`, derive the land mask
   from any already-downloaded variable (preferring `bio01`, then
