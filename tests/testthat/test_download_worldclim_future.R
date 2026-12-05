@@ -13,26 +13,27 @@ set_data_path(
 
 # mock the download of the WorldClim tifs by writing small local rasters, with
 # band b of time step t set to b + 100 * t
-mock_multi_download <- function(urls, destfiles, ...) {
-  for (i in seq_along(destfiles)) {
-    n_bands <- 12
-    if (grepl("bioc", urls[i])) {
-      n_bands <- 19
-    }
-    r <- terra::rast(
-      nrows = 2, ncols = 2, nlyrs = n_bands,
-      xmin = 0, xmax = 2, ymin = 0, ymax = 2, crs = "lonlat"
-    )
-    terra::values(r) <- matrix(seq_len(n_bands) + 100 * i,
-      nrow = 4, ncol = n_bands, byrow = TRUE
-    )
-    terra::writeRaster(r, destfiles[i], overwrite = TRUE)
+mock_curl_download <- function(url, destfile, quiet = FALSE, ...) {
+  time_steps <- c("2021-2040", "2041-2060", "2061-2080", "2081-2100")
+  step_idx <- which(vapply(time_steps, grepl, logical(1), x = url,
+                           fixed = TRUE))
+  n_bands <- 12
+  if (grepl("bioc", url)) {
+    n_bands <- 19
   }
-  data.frame(success = rep(TRUE, length(destfiles)))
+  r <- terra::rast(
+    nrows = 2, ncols = 2, nlyrs = n_bands,
+    xmin = 0, xmax = 2, ymin = 0, ymax = 2, crs = "lonlat"
+  )
+  terra::values(r) <- matrix(seq_len(n_bands) + 100 * step_idx,
+    nrow = 4, ncol = n_bands, byrow = TRUE
+  )
+  terra::writeRaster(r, destfile, overwrite = TRUE)
+  destfile
 }
 
 test_that("download_worldclim_future creates correctly named vrt files", {
-  local_mocked_bindings(multi_download = mock_multi_download, .package = "curl")
+  local_mocked_bindings(curl_download = mock_curl_download, .package = "curl")
   dataset <- "WorldClim_2.1_ACCESS-CM2_ssp126_10m"
   for (this_var in c("precipitation_01", "bio01")) {
     this_meta <- get_var_meta(this_var, dataset)

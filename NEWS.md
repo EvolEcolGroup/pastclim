@@ -2,6 +2,11 @@
 * pastclim now requires terra >= 1.8-93: with earlier versions, extracting
   categorical variables (e.g. `biome`) with `layer` in `location_slice()`
   and `location_series()` returns incorrect results.
+* `download_worldclim_future()`: download files sequentially at all resolutions (including `10m`) so `geodata.ucdavis.edu` does not time out concurrent requests, and fix VRT file naming for monthly variables (#93)
+* `download_worldclim_present()`: fix the check for missing files in downloaded zip archives
+* `clean_data_path()`: keep `worldclim_2.1` and `paleoclim_1.0` cache directories instead of flagging them as obsolete (#93)
+* fix download paths for `HYDE_3.3_baseline` by pointing them to a Zenodo mirror
+* fix Zenodo URLs and shifted metadata columns for `Barreto2023` monthly and `bio*_sd` variables
 * improve the speed of `location_series()`.
 * fix for missing time step in CHELSA-TraCE21k (-1300 BP is missing for min
   and max temperature
@@ -9,14 +14,16 @@
   download with a simple curl, so we have moved the data to Zenodo)
 * add SE for bio variables for Barreto et al 2023
 * Add Clark2025 as a possible sea level dataset.
+* `httr` is now imported rather than suggested: it is used to check the
+  urls of the virtual (`_vsi`) CHELSA datasets, which stopped with an error
+  asking to install `httr` when it was missing.
 * Fix `location_slice()` interpolating valid locations when other columns of `x` contained NAs.
 * Fix `location_slice_from_region_series()` with a vector of cell numbers.
 * Fix `sample_region_series()` for region series with a single time step.
 * Fix `koeppen_geiger()` failing when only one cell (or a block with a single land cell) had data, and pass `broad` and `class_names` through for region series.
 * Fix `delta_downscale()` without a high resolution landmask, and interpolate gaps in all time steps rather than only the first.
 * Fix `update_dataset_list()`, which failed to install and use a newer dataset list.
-* Fix the names of monthly variables downloaded for WorldClim future datasets.
-* Fix the check for incomplete WorldClim present archives, and stop with a clear error when PaleoClim downloads fail.
+* Stop with a clear error when PaleoClim downloads fail.
 * `get_ice_mask()` now accepts `time_ce` as an alternative to `time_bp`, matching `get_land_mask()`.
 * `get_time_bp_steps()` and `get_resolution()` now use the current (possibly updated) dataset list.
 * Other minor fixes to input checks and error messages.
