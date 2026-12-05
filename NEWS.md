@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `location_series()` and `location_slice()` read each cell once, and only for the time steps needed (`location_series()` up to 2x faster, with a third of the memory)
 * skip live URL validity tests on CRAN and run them only in the `test-coverage` CI workflow (via `PASTCLIM_CHECK_URLS=true`) to avoid server rate limits across parallel CI jobs (#77)
 * `get_land_mask()`: for `Barreto2023`, `WorldClim`, and `paleoclim`, derive the land mask from any already-downloaded variable (preferring `bio01`, then non-ratio climate variables) instead of requiring `bio01`, and give clearer errors and documentation when no suitable variable has been downloaded (#78)
 * `location_slice()`, `location_series()`, and `location_slice_from_region_series()`: `buffer = TRUE` now includes the focal cell together with its neighbours (and documentation clarifies how `buffer` vs `nn_interpol` work); ties in modal `biome` are now broken at random

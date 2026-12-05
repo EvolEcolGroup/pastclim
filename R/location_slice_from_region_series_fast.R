@@ -134,17 +134,24 @@ location_slice_from_region_series <- # nolint
     )
     locations_data$time_bp_slice <- times[time_indeces]
 
+    # the raster cell of each location (NA if outside the raster), as used by
+    # terra::extract() for these coordinates
+    location_cells <- terra::cellFromXY(
+      climate_brick[[1]],
+      as.matrix(coords_df)
+    )
+
     # if we are not using a buffer, we try to get all the values from
     # specific locations directly
     if (!buffer) {
-      locations_climate <- terra::extract(climate_brick,
-        y = coords_df,
-        layer = time_indeces
-      )
-      # for each bio_variable (the list element), extract the value column from
-      # the data.frame and assign to locations_data
+      # for each bio_variable, extract the value of each location's cell in
+      # the layer of its time slice
       for (var in bio_variables) {
-        locations_data[[var]] <- locations_climate[[var]]$value
+        locations_data[[var]] <- extract_cell_layer(
+          climate_brick[[var]],
+          cells = location_cells,
+          layers = time_indeces
+        )
       }
     } else {
       # if we are using a buffer, set to NA as we will compute them later
@@ -161,10 +168,7 @@ location_slice_from_region_series <- # nolint
       # only do something if we have some locations for which we have no data
       if (length(loc_id_to_move) != 0) {
         # for each id, get the appropriate list of neighbours
-        rast_id_to_move <- terra::cellFromXY(
-          climate_brick[[1]],
-          as.matrix(coords_df[loc_id_to_move, ])
-        )
+        rast_id_to_move <- location_cells[loc_id_to_move]
         neighbours_mat <- terra::adjacent(
           climate_brick[[1]],
           rast_id_to_move,
@@ -178,25 +182,19 @@ location_slice_from_region_series <- # nolint
         # focal location)
         neighbour_ids <- as.vector(t(neighbours_mat))
         neighbour_layers <- rep(time_indeces[loc_id_to_move], each = n_nb)
-        # there is a BUG terra does not seem to cope with using layer when
-        # extracting from sds if y is cellID, y has to be a data.frame
-        neighbours_coords <- as.data.frame(terra::xyFromCell(
-          climate_brick[[1]],
-          neighbour_ids
-        ))
-        # extract the climate for all neighbours
-        neighbours_values <-
-          terra::extract(
-            x = climate_brick,
-            y = neighbours_coords,
-            layer = neighbour_layers
-          )
 
         # for each variable, compute the mean (or mode for biome) across
         # neighbours using vectorized matrix ops instead of tapply()
         for (i_var in bio_variables) {
+          # extract the climate for all neighbours, in the layer of the time
+          # slice of their focal location
+          neighbours_values <- extract_cell_layer(
+            climate_brick[[i_var]],
+            cells = neighbour_ids,
+            layers = neighbour_layers
+          )
           val_mat <- matrix(
-            neighbours_values[[i_var]]$value,
+            neighbours_values,
             nrow = n_move,
             ncol = n_nb,
             byrow = TRUE
@@ -268,6 +266,61 @@ location_slice_from_region_series <- # nolint
     }
     return(locations_data)
   }
+
+
+#' Extract the values of pairs of cells and layers
+#'
+#' Internal function to extract, for each element of `cells`, the value of
+#' that cell in the matching element of `layers`.
+#'
+#' Each cell is read once for all the layers it is needed in, and only the
+#' layers that are needed are read. [terra::extract()] with `layer` instead
+#' reads one row of values per location (with all the needed layers), so a
+#' time series of `n` locations over `t` time steps reads `n * t * t` values
+#' rather than `n * t`. Layers are processed in chunks so that each chunk reads
+#' at most `max_values` values.
+#'
+#' @param x a [`terra::SpatRaster`]
+#' @param cells a vector of cell numbers (`NA` for locations outside `x`)
+#' @param layers a vector of layer indices, of the same length as `cells`
+#' @param max_values the maximum number of values read in a single chunk
+#' @returns a numeric vector with the raw value (e.g. the id of a category for
+#'   categorical rasters) of each cell in its layer, `NA` for missing cells
+#' @keywords internal
+
+extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
+  values <- rep(NA_real_, length(cells))
+  # cells outside the raster have no values
+  valid <- which(!is.na(cells))
+  if (length(valid) == 0L) {
+    return(values)
+  }
+  # the layers that we need, in increasing order
+  needed_layers <- sort(unique(layers[valid]))
+  # split the layers into chunks, so that the matrix of unique cells by
+  # layers extracted for each chunk has at most max_values values
+  n_cells <- length(unique(cells[valid]))
+  chunk_size <- max(1L, floor(max_values / n_cells))
+  layer_chunks <- split(
+    needed_layers,
+    ceiling(seq_along(needed_layers) / chunk_size)
+  )
+  for (chunk in layer_chunks) {
+    # locations whose layer is in this chunk
+    in_chunk <- valid[layers[valid] %in% chunk]
+    chunk_cells <- unique(cells[in_chunk])
+    # read each cell once, for the layers of this chunk only
+    chunk_values <- as.matrix(
+      terra::extract(x[[chunk]], chunk_cells, raw = TRUE)
+    )
+    # pick the value of each location from its cell (row) and layer (column)
+    values[in_chunk] <- chunk_values[cbind(
+      match(cells[in_chunk], chunk_cells),
+      match(layers[in_chunk], chunk)
+    )]
+  }
+  values
+}
 
 
 #' Mode

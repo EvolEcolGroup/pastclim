@@ -137,6 +137,34 @@ test_that("location_slice_from_region_series works with cell numbers", {
   )
 })
 
+test_that("extract_cell_layer reads each cell in its own layer", {
+  this_series <- region_series(
+    bio_variables = c("bio01", "biome"),
+    dataset = "Example"
+  )
+  # repeated cells, a cell outside the raster (NA), and several layers
+  cells <- c(10000, 10000, 20000, NA, 30000, 10000, 45000)
+  layers <- c(1, 2, 1, 3, 5, 1, 4)
+  for (var in c("bio01", "biome")) {
+    # reference: the raw values of each cell (row) in its layer (column)
+    expected <- terra::values(this_series[[var]])[cbind(cells, layers)]
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers),
+      as.numeric(expected)
+    )
+    # same values when the layers are read in chunks of one layer
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers, max_values = 1),
+      as.numeric(expected)
+    )
+  }
+  # all locations outside the raster
+  expect_identical(
+    extract_cell_layer(this_series[["bio01"]], c(NA, NA), c(1, 2)),
+    c(NA_real_, NA_real_)
+  )
+})
+
 test_that("nn_interpol with biome keeps numeric variables numeric", {
   locations <- data.frame(
     name = c("A", "B", "C", "D"),
