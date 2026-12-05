@@ -29,3 +29,11 @@ a binary \code{\link[terra:SpatRaster]{terra::SpatRaster}} with the land mask as
 Get the land mask for a dataset, either for the whole series or for specific
 time points.
 }
+\details{
+For \code{Example}, \code{Beyer2020}, and \code{Krapp2021}, the land mask is derived from
+the \code{biome} variable (excluding water and land ice, \code{biome == 28}), so
+\code{biome} must be downloaded. For \code{WorldClim}, \code{paleoclim}, and \code{Barreto2023}
+datasets, the land mask is derived from the non-\code{NA} cells of any downloaded
+variable (preferring \code{bio01}, then other non-ratio climate variables if
+available), so at least one variable of the dataset must be downloaded.
+}

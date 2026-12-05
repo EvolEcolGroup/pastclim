@@ -29,6 +29,65 @@ testthat::test_that("get land mask", {
   expect_error(get_land_mask(dataset = "blah"), "this function only works")
 })
 
+testthat::test_that("choose_land_mask_var prefers bio01 then non-ratio vars", {
+  expect_equal(
+    choose_land_mask_var(c("bio15", "temperature_07", "bio01"), "Barreto2023"),
+    "bio01"
+  )
+  expect_equal(
+    choose_land_mask_var(c("bio15", "temperature_07"), "Barreto2023"),
+    "temperature_07"
+  )
+  expect_equal(
+    choose_land_mask_var(c("altitude", "bio03", "bio12"), "WorldClim_2.1_10m"),
+    "bio12"
+  )
+  expect_equal(
+    choose_land_mask_var("bio15", "Barreto2023"),
+    "bio15"
+  )
+})
+
+testthat::test_that("get_land_mask uses any downloaded var for Barreto2023", {
+  r <- terra::rast(
+    nrows = 2, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 2, crs = "lonlat"
+  )
+  terra::values(r) <- c(15.2, NA, 0.0, -3.5)
+  time_bp(r) <- -5000000
+  sds_fake <- terra::sds(r)
+  names(sds_fake) <- "temperature_07"
+
+  requested_var <- NULL
+  testthat::local_mocked_bindings(
+    get_downloaded_datasets = function(...) {
+      list(Barreto2023 = "temperature_07")
+    },
+    region_series = function(time_bp = NULL, bio_variables, dataset, ...) {
+      requested_var <<- bio_variables
+      sds_fake
+    }
+  )
+
+  lm <- get_land_mask(time_bp = -5000000, dataset = "Barreto2023")
+  expect_equal(requested_var, "temperature_07")
+  expect_equal(as.numeric(terra::values(lm)), c(1, NA, 1, 1))
+  expect_equal(names(lm), "land_mask_-5e+06")
+})
+
+testthat::test_that("get_land_mask gives clear errors when variables missing", {
+  testthat::local_mocked_bindings(
+    get_downloaded_datasets = function(...) list()
+  )
+  expect_error(
+    get_land_mask(time_bp = -5000000, dataset = "Barreto2023"),
+    "No variables for Barreto2023 have been downloaded yet.*land mask"
+  )
+  expect_error(
+    get_land_mask(dataset = "Beyer2020"),
+    "land mask for Beyer2020 is derived from the 'biome' variable"
+  )
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)
