@@ -1,7 +1,7 @@
 # test that the files names generated for chelsa do point to a valid file
 
 test_that("filenames_chelsa_trace21k are correct", {
-  skip_if_offline()
+  skip_if_not_checking_urls()
   bio_files <- filenames_chelsa_trace21k(
     data = "CHELSA_trace21k_1.0_0.5m",
     bio_var = "bio08"

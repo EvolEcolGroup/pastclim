@@ -20,6 +20,8 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       MAKEFLAGS: -j2
+      NOT_CRAN: "true"
+      PASTCLIM_CHECK_URLS: "true"
 
     steps:
       - uses: actions/checkout@v4

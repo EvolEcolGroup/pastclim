@@ -2,7 +2,7 @@
 # file
 
 test_that("filenames_worldclim_present are correct", {
-  skip_if_offline()
+  skip_if_not_checking_urls()
   bio_files <- filenames_worldclim_present(
     dataset = "WorldClim_2.1_10m",
     bio_var = "bio04"
