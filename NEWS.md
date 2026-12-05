@@ -17,6 +17,7 @@
 * Fix `update_dataset_list()`, which failed to install and use a newer dataset list.
 * Fix the names of monthly variables downloaded for WorldClim future datasets.
 * Fix the check for incomplete WorldClim present archives, and stop with a clear error when PaleoClim downloads fail.
+* `get_ice_mask()` now accepts `time_ce` as an alternative to `time_bp`, matching `get_land_mask()`.
 * `get_time_bp_steps()` and `get_resolution()` now use the current (possibly updated) dataset list.
 * Other minor fixes to input checks and error messages.
 
