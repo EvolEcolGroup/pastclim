@@ -58,9 +58,9 @@ test_that("location_slice", {
     time_bp = locations$time_bp, bio_variables = c("bio01", "bio12", "biome"),
     dataset = "Example", nn_interpol = TRUE
   )
-  # checked value by hand: location 4 has two non-NA neighbours with a 1-1 tie
-  # between biome levels 18 and 20
-  expect_true(as.numeric(this_climate_biome$biome[4]) %in% c(18, 20))
+  # checked value by hand: location 4 has two non-NA neighbours at -10000 BP
+  # with a 1-1 tie between biome levels 16 (id 15) and 18 (id 17)
+  expect_true(as.numeric(this_climate_biome$biome[4]) %in% c(16, 18))
 
   # now use the full dataframe for pretty labelling
   this_climate_df <- location_slice(
