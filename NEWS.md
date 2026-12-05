@@ -1,4 +1,5 @@
 # pastclim (development version)
+* migrate CHELSA 2.1 present and future URLs to the 512x512 tiled Cloud-Optimized GeoTIFFs on `chelsa02` (faster `/vsicurl/` crops and extractions, and fixes 10x future `npp` scaling; monthly temperatures converted from Kelvin to degrees Celsius via VRT offset)
 * speed up `bioclim_vars()`, `koeppen_geiger()`, `location_slice_from_region_series()` (`nn_interpol`/`buffer`), `region_series()` (crop before mask), `distance_from_sea()`, `make_land_mask()`, and virtual CHELSA VRT setup
 * pastclim now requires terra >= 1.8-93: with earlier versions, extracting
   categorical variables (e.g. `biome`) with `layer` in `location_slice()`
