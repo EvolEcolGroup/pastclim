@@ -2,7 +2,7 @@
 # file
 
 test_that("filenames_paleoclim are correct", {
-  skip_if_offline()
+  skip_if_not_checking_urls()
   bio_files <- filenames_paleoclim("paleoclim_1.0_10m", bio_var = "bio04")
   expect_true(url_is_valid_retry(bio_files[1]))
   expect_true(url_is_valid_retry(bio_files[4]))

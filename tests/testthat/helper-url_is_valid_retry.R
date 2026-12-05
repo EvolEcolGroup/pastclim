@@ -1,3 +1,22 @@
+# Skip live URL checks on CRAN, when offline, and on CI jobs that do not
+# explicitly opt in via PASTCLIM_CHECK_URLS=true (so parallel R-CMD-check
+# matrix jobs do not rate-limit remote dataset servers, #77). Locally, live URL
+# checks run by default unless PASTCLIM_CHECK_URLS=false.
+skip_if_not_checking_urls <- function() {
+  testthat::skip_on_cran()
+  testthat::skip_if_offline()
+  on_ci <- identical(tolower(Sys.getenv("CI")), "true")
+  check_urls <- tolower(Sys.getenv("PASTCLIM_CHECK_URLS"))
+  if (on_ci && !identical(check_urls, "true")) {
+    testthat::skip(
+      "Skipping URL checks on CI (only run when PASTCLIM_CHECK_URLS=true)"
+    )
+  }
+  if (identical(check_urls, "false")) {
+    testthat::skip("Skipping URL checks (PASTCLIM_CHECK_URLS=false)")
+  }
+}
+
 # Check a url with url_is_valid(), retrying before giving up.
 #
 # The servers of the datasets (HYDE, PaleoClim, CHELSA, WorldClim) sometimes

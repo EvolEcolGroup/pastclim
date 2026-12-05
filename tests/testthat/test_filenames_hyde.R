@@ -2,7 +2,7 @@
 # a valid file sometimes these files are moved and we need to keep checking
 
 test_that("filenames for HYDE are correct", {
-  skip_if_offline()
+  skip_if_not_checking_urls()
   hyde_files <- pastclim:::dataset_list_included$download_path[
     pastclim:::dataset_list_included$dataset == "HYDE_3.3_baseline"
   ]

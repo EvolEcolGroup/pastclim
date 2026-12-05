@@ -2,7 +2,7 @@
 # file
 
 test_that("filenames_chelsa_present are correct", {
-  skip_if_offline()
+  skip_if_not_checking_urls()
   bio_files <- filenames_chelsa_present(bio_var = "bio04")
   expect_true(url_is_valid_retry(bio_files))
   bio_files <- filenames_chelsa_present(bio_var = "bio13")
