@@ -277,13 +277,17 @@ location_slice_from_region_series <- # nolint
 #' layers that are needed are read. [terra::extract()] with `layer` instead
 #' reads one row of values per location (with all the needed layers), so a
 #' time series of `n` locations over `t` time steps reads `n * t * t` values
-#' rather than `n * t`. Layers are processed in chunks so that each chunk reads
-#' at most `max_values` values.
+#' rather than `n * t`. Layers are processed in chunks of
+#' `floor(max_values / n_cells)` layers (`n_cells` being the number of unique
+#' cells), so that each chunk reads at most `max_values` values; when there are
+#' more unique cells than `max_values`, each chunk is a single layer and reads
+#' one value per cell.
 #'
 #' @param x a [`terra::SpatRaster`]
 #' @param cells a vector of cell numbers (`NA` for locations outside `x`)
 #' @param layers a vector of layer indices, of the same length as `cells`
-#' @param max_values the maximum number of values read in a single chunk
+#' @param max_values the number of values (unique cells by layers) read in a
+#'   single chunk, unless one layer has more cells than that
 #' @returns a numeric vector with the raw value (e.g. the id of a category for
 #'   categorical rasters) of each cell in its layer, `NA` for missing cells
 #' @keywords internal

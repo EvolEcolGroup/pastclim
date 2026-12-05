@@ -13,7 +13,8 @@ extract_cell_layer(x, cells, layers, max_values = 2^24)
 
 \item{layers}{a vector of layer indices, of the same length as \code{cells}}
 
-\item{max_values}{the maximum number of values read in a single chunk}
+\item{max_values}{the number of values (unique cells by layers) read in a
+single chunk, unless one layer has more cells than that}
 }
 \value{
 a numeric vector with the raw value (e.g. the id of a category for
@@ -28,7 +29,10 @@ Each cell is read once for all the layers it is needed in, and only the
 layers that are needed are read. \code{\link[terra:extract]{terra::extract()}} with \code{layer} instead
 reads one row of values per location (with all the needed layers), so a
 time series of \code{n} locations over \code{t} time steps reads \code{n * t * t} values
-rather than \code{n * t}. Layers are processed in chunks so that each chunk reads
-at most \code{max_values} values.
+rather than \code{n * t}. Layers are processed in chunks of
+\code{floor(max_values / n_cells)} layers (\code{n_cells} being the number of unique
+cells), so that each chunk reads at most \code{max_values} values; when there are
+more unique cells than \code{max_values}, each chunk is a single layer and reads
+one value per cell.
 }
 \keyword{internal}
