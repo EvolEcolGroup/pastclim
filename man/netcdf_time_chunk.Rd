@@ -29,7 +29,7 @@ of its rasters), so the time chunk is the one shared by all the chunked
 variables of the file, which have three dimensions (x, y and time); 1 is
 returned if they differ, if none is chunked, or if a variable has more
 than three dimensions. Time is taken to be the first dimension of the
-variables in the file (the third in the order of R and \link{ncdf4}), the one
+variables in the file (the third in the order of R and \code{ncdf4}), the one
 that GDAL reads as bands. A wrong time chunk only changes how the layers
 are grouped into calls, not the values read.
 }
