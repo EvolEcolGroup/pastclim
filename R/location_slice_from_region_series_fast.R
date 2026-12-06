@@ -67,6 +67,10 @@ location_slice_from_region_series <- # nolint
     # if we have a data.frame
     if (inherits(x, "data.frame")) {
       coords <- check_coords_names(x, coords)
+      # coordinates have to be numbers (strings are not coerced)
+      if (!all(vapply(x[coords], is.numeric, logical(1)))) {
+        stop("coordinates must be numeric")
+      }
 
       # check how time has been provided
       # first make sure that, if there is a column, only one is provided

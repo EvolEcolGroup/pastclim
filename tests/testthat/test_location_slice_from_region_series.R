@@ -165,6 +165,23 @@ test_that("extract_cell_layer reads each cell in its own layer", {
   )
 })
 
+test_that("non-numeric coordinates give an error", {
+  this_series <- region_series(bio_variables = "bio01", dataset = "Example")
+  locations <- data.frame(
+    longitude = c("0", "90"), latitude = c("20", "45"),
+    time_bp = c(0, -10000)
+  )
+  # with or without a buffer
+  for (this_buffer in c(FALSE, TRUE)) {
+    expect_error(
+      location_slice_from_region_series(
+        x = locations, region_series = this_series, buffer = this_buffer
+      ),
+      "coordinates must be numeric"
+    )
+  }
+})
+
 test_that("nn_interpol with biome keeps numeric variables numeric", {
   locations <- data.frame(
     name = c("A", "B", "C", "D"),
