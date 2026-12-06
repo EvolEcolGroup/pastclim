@@ -1,4 +1,6 @@
 # pastclim (development version)
+* add coarser virtual CHELSA 2.1 resolutions (`1m`, `2m`, `4m`, and `8m`, e.g. `CHELSA_2.1_8m_vsi` and `CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi`) reading precomputed Cloud-Optimized GeoTIFF overviews directly from `chelsa02` for much faster and smaller regional/global extractions
+* speed up remote virtual (`.vrt` / `*_vsi`) CHELSA reads by temporarily configuring GDAL (`GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR`, `VSI_CACHE=TRUE`, `GDAL_HTTP_MERGE_CONSECUTIVE_RANGES=YES`) to eliminate wasted sidecar HTTP 404 probes, and add `n_cores` parallel fetching to `make_custom_nc()`, `region_series()`, `location_series()`, `location_slice()`, and `location_slice_from_region_series()`
 * new `make_custom_nc()` extracts a regional subset of any `pastclim` dataset (including virtual CHELSA `*_vsi` datasets) into a single local custom netcdf-4 file with per-variable recovery, automatic memory-aware fetch strategy, and optional resampling
 * `region_series()` now opens `dataset = "custom"` netcdf files once via `terra::sds()`, combines `crop` and `mask` into a single pass, and accepts `sf`/`sfc` crop polygons
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix `nn_interpol` and `buffer` for longitude/latitude locations in projected custom datasets

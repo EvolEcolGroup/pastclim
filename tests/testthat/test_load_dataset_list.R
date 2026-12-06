@@ -36,6 +36,19 @@ test_that("dataset_list_included urls and download_function are well-formed", {
   # for Barreto2023, each url must point to the matching file_name
   barreto <- tbl[tbl$dataset == "Barreto2023", ]
   expect_equal(basename(barreto$download_path), barreto$file_name)
+
+  # CHELSA 2.1 coarse VSI overview tiers (1m, 2m, 4m, 8m): 16 datasets x 44 vars
+  for (res in c("1m", "2m", "4m", "8m")) {
+    pat <- paste0("^CHELSA_2\\.1.*_", res, "_vsi$")
+    sub_tbl <- tbl[grepl(pat, tbl$dataset), ]
+    expect_equal(length(unique(sub_tbl$dataset)), 16L)
+    expect_equal(nrow(sub_tbl), 16L * 44L)
+    expect_true(all(sub_tbl$download_function == "download_chelsa"))
+    expect_true(all(grepl(
+      paste0("_", res, "_.*_vsi\\.vrt$"),
+      sub_tbl$file_name
+    )))
+  }
 })
 
 ################################################################################

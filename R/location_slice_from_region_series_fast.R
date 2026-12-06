@@ -45,6 +45,10 @@
 #'   or "8" to get the vertical, horizontal and diagonal neighbours; or "16" for
 #'   knight and one-cell queen move neighbours. If directions is a matrix it
 #'   should have odd dimensions and have logical (or 0, 1) values.
+#' @param n_cores positive integer giving the number of parallel worker
+#'   processes used when extracting from multi-band virtual (`.vrt`) datasets
+#'   such as CHELSA `*_vsi` (default `1`, sequential). Ignored for non-VRT
+#'   datasets.
 #' @returns a data.frame with the climatic variables of interest.
 #' @export
 
@@ -56,7 +60,9 @@ location_slice_from_region_series <- # nolint
            region_series,
            nn_interpol = TRUE,
            buffer = FALSE,
-           directions = 8) {
+           directions = 8,
+           n_cores = 1L) {
+    n_cores <- validate_n_cores(n_cores)
     # get the region series for this dataset
     climate_brick <- region_series
     bio_variables <- names(region_series)
@@ -153,6 +159,31 @@ location_slice_from_region_series <- # nolint
     # the raster cell of each location (NA if outside the raster)
     location_cells <- terra::cellFromXY(climate_brick[[1]], location_xy)
 
+    # set GDAL VSI options once for the full extraction (both focal and
+    # neighbour passes share GDAL's in-memory VSI_CACHE when reading a VRT)
+    if (is_vrt_raster(climate_brick)) {
+      opts <- vsi_gdal_opts()
+      old_opts <- vapply(
+        names(opts),
+        function(k) terra::getGDALconfig(k),
+        character(1)
+      )
+      to_set <- names(opts)[!nzchar(old_opts)]
+      if (length(to_set) > 0L) {
+        for (k in to_set) {
+          terra::setGDALconfig(k, opts[[k]])
+        }
+        on.exit(
+          {
+            for (k in to_set) {
+              terra::setGDALconfig(k, old_opts[[k]])
+            }
+          },
+          add = TRUE
+        )
+      }
+    }
+
     # if we are not using a buffer, we try to get all the values from
     # specific locations directly
     if (!buffer) {
@@ -162,7 +193,8 @@ location_slice_from_region_series <- # nolint
         locations_data[[var]] <- extract_cell_layer(
           climate_brick[[var]],
           cells = location_cells,
-          layers = time_indeces
+          layers = time_indeces,
+          n_cores = n_cores
         )
       }
     } else {
@@ -207,7 +239,8 @@ location_slice_from_region_series <- # nolint
           neighbours_values <- extract_cell_layer(
             climate_brick[[i_var]],
             cells = neighbour_ids,
-            layers = neighbour_layers
+            layers = neighbour_layers,
+            n_cores = n_cores
           )
           val_mat <- matrix(
             neighbours_values,
@@ -304,11 +337,14 @@ location_slice_from_region_series <- # nolint
 #' @param layers a vector of layer indices, of the same length as `cells`
 #' @param max_values the number of values (unique cells by layers) read in a
 #'   single chunk, unless one layer has more cells than that
+#' @param n_cores positive integer giving the number of parallel workers when
+#'   extracting from a multi-band VRT raster (default `1`, sequential)
 #' @returns a numeric vector with the raw value (e.g. the id of a category for
 #'   categorical rasters) of each cell in its layer, `NA` for missing cells
 #' @keywords internal
 
-extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
+extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
+                               n_cores = 1L) {
   values <- rep(NA_real_, length(cells))
   # cells outside the raster have no values
   valid <- which(!is.na(cells))
@@ -317,6 +353,61 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
   }
   # the layers that we need, in increasing order
   needed_layers <- sort(unique(layers[valid]))
+
+  # parallel path for multi-band VRT rasters backed by remote /vsicurl/ files
+  x_source <- terra::sources(x)
+  if (n_cores > 1L && length(needed_layers) > 1L &&
+        !terra::inMemory(x) && length(x_source) == 1L &&
+        is_vrt_file(x_source)) {
+    vrt_meta <- tryCatch(vrt_get_meta(x_source), error = function(e) NULL)
+    orig_bands <- if (!is.null(vrt_meta)) {
+      match(time_bp(x), vrt_meta$time_bp)
+    } else {
+      NA_integer_
+    }
+    geom_ok <- !any(is.na(orig_bands)) && isTRUE(
+      terra::compareGeom(
+        x[[1L]], terra::rast(x_source)[[1L]],
+        stopOnError = FALSE
+      )
+    )
+    if (geom_ok) {
+      n_workers <- min(as.integer(n_cores), length(needed_layers))
+      chunk_groups <- cut(seq_along(needed_layers), n_workers, labels = FALSE)
+      layer_chunks <- split(needed_layers, chunk_groups)
+      vsi_opts <- vsi_gdal_opts()
+
+      # build plain-data job list so Windows PSOCK workers need no terra ptrs
+      jobs <- lapply(layer_chunks, function(chunk) {
+        in_chunk <- valid[layers[valid] %in% chunk]
+        list(
+          chunk = chunk,
+          orig_chunk = orig_bands[chunk],
+          in_chunk = in_chunk,
+          chunk_cells = unique(cells[in_chunk])
+        )
+      })
+
+      worker_fn <- function(job) {
+        for (k in names(vsi_opts)) {
+          terra::setGDALconfig(k, vsi_opts[[k]])
+        }
+        r_sub <- terra::rast(x_source)[[job$orig_chunk]]
+        as.matrix(terra::extract(r_sub, job$chunk_cells, raw = TRUE))
+      }
+
+      mats <- parallel_lapply(jobs, worker_fn, n_cores = n_workers)
+      for (i in seq_along(jobs)) {
+        job <- jobs[[i]]
+        values[job$in_chunk] <- mats[[i]][cbind(
+          match(cells[job$in_chunk], job$chunk_cells),
+          match(layers[job$in_chunk], job$chunk)
+        )]
+      }
+      return(values)
+    }
+  }
+
   # split the layers into chunks, so that the matrix of unique cells by
   # layers extracted for each chunk has at most max_values values
   n_cells <- length(unique(cells[valid]))

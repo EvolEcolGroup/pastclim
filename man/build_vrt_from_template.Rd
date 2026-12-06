@@ -4,12 +4,16 @@
 \alias{build_vrt_from_template}
 \title{Build a multi-band VRT from a single-band template probe}
 \usage{
-build_vrt_from_template(source_urls, destination)
+build_vrt_from_template(source_urls, destination, overview_level = NULL)
 }
 \arguments{
 \item{source_urls}{character vector of source file paths or \verb{/vsicurl/} URLs}
 
 \item{destination}{path to the output \code{.vrt} file}
+
+\item{overview_level}{optional non-negative integer COG overview index
+(\code{0L} = 2x coarser, \code{1L} = 4x, \code{2L} = 8x, \code{3L} = 16x), or \code{NULL}
+(default) for native resolution}
 }
 \value{
 \code{destination} invisibly
@@ -20,5 +24,13 @@ Probes only the first source file with GDAL \code{buildvrt} and clones its
 identical grid, SRS, data type, and block properties (as holds across time
 slices of a single CHELSA variable). This avoids opening hundreds of remote
 \verb{/vsicurl/} headers sequentially over HTTP.
+}
+\details{
+When \code{overview_level} is provided (e.g. \code{0L} for 2x, \code{1L} for 4x, \code{2L} for
+8x, \code{3L} for 16x on Cloud-Optimized GeoTIFFs), the template probe is still
+run on main IFD 0 so that dataset metadata (\code{SRS}, \code{NoDataValue}, \code{Offset},
+and \code{Scale}) are preserved, and the VRT XML is then rewritten to point each
+source directly at that overview IFD via \verb{<OpenOptions>}
+(\code{OVERVIEW_LEVEL}).
 }
 \keyword{internal}

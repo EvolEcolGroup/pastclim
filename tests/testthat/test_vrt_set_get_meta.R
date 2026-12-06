@@ -107,3 +107,99 @@ test_that("vrt_set_meta applies optional band offset", {
   v_off <- unname(terra::values(terra::rast(vrt_off)))
   expect_equal(v_off, v_base - 273.15, tolerance = 1e-6)
 })
+
+test_that("build_vrt_from_template supports COG overview_level", {
+  tmp <- file.path(tempdir(), "pastclim_cog_ov_test")
+  unlink(tmp, recursive = TRUE)
+  dir.create(tmp, recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+
+  # build two tiny 256x256 local COGs with Scale=0.1, Offset=0, NoData=65535
+  # and BLOCKSIZE=128 so GDAL generates a 128x128 overview (overview_level = 0)
+  cog_files <- character(2)
+  for (i in seq_len(2)) {
+    raw_tif <- file.path(tmp, paste0("raw_", i, ".tif"))
+    cog_tif <- file.path(tmp, paste0("cog_", i, ".tif"))
+    r <- terra::rast(
+      nrows = 256, ncols = 256,
+      xmin = 0, xmax = 25.6, ymin = 40, ymax = 65.6,
+      crs = "EPSG:4326",
+      vals = rep(2800L + (i - 1L) * 100L, 256L * 256L)
+    )
+    terra::scoff(r) <- cbind(0.1, 0)
+    terra::writeRaster(r, raw_tif, datatype = "INT2U", NAflag = 65535,
+                       overwrite = TRUE)
+    sf::gdal_utils(
+      util = "translate",
+      source = raw_tif,
+      destination = cog_tif,
+      options = c(
+        "-of", "COG",
+        "-co", "BLOCKSIZE=128",
+        "-co", "OVERVIEW_RESAMPLING=CUBIC"
+      )
+    )
+    cog_files[i] <- cog_tif
+  }
+
+  vrt_ov <- file.path(tmp, "cog_ov0.vrt")
+  build_vrt_from_template(
+    source_urls = cog_files,
+    destination = vrt_ov,
+    overview_level = 0L
+  )
+  expect_true(vrt_set_meta(
+    vrt_ov,
+    description = "temperature_01",
+    time_vector = c(2025, 2055),
+    time_bp = FALSE,
+    offset = -273.15
+  ))
+
+  # XML must include OVERVIEW_LEVEL=0 on every band
+  x <- xml2::read_xml(vrt_ov)
+  oois <- xml2::xml_find_all(x, ".//OpenOptions/OOI[@key='OVERVIEW_LEVEL']")
+  expect_equal(length(oois), 2L)
+  expect_equal(xml2::xml_text(oois), c("0", "0"))
+
+  # dimensions halved, resolution doubled, extent preserved, offset/scale kept
+  r_ov <- terra::rast(vrt_ov)
+  expect_equal(dim(r_ov), c(128L, 128L, 2L))
+  expect_equal(terra::res(r_ov), c(0.2, 0.2), tolerance = 1e-6)
+  expect_equal(
+    as.vector(terra::ext(r_ov)),
+    c(xmin = 0, xmax = 25.6, ymin = 40, ymax = 65.6),
+    tolerance = 1e-6
+  )
+  # expected values after scale 0.1 and offset -273.15: 6.85 and 16.85 C
+  expect_equal(mean(terra::values(r_ov[[1]])), 6.85, tolerance = 1e-4)
+  expect_equal(mean(terra::values(r_ov[[2]])), 16.85, tolerance = 1e-4)
+
+  # validation errors on bad overview_level
+  expect_error(
+    build_vrt_from_template(cog_files, vrt_ov, overview_level = -1),
+    "overview_level must be"
+  )
+  expect_error(
+    build_vrt_from_template(cog_files, vrt_ov, overview_level = 1.5),
+    "overview_level must be"
+  )
+})
+
+test_that("chelsa_overview_level maps resolution tokens accurately", {
+  expect_null(chelsa_overview_level("CHELSA_2.1_0.5m"))
+  expect_null(chelsa_overview_level("CHELSA_2.1_0.5m_vsi"))
+  expect_null(chelsa_overview_level("CHELSA_2.1_GFDL-ESM4_ssp126_0.5m_vsi"))
+  expect_identical(chelsa_overview_level("CHELSA_2.1_1m_vsi"), 0L)
+  expect_identical(chelsa_overview_level("CHELSA_2.1_2m_vsi"), 1L)
+  expect_identical(chelsa_overview_level("CHELSA_2.1_4m_vsi"), 2L)
+  expect_identical(chelsa_overview_level("CHELSA_2.1_8m_vsi"), 3L)
+  expect_identical(
+    chelsa_overview_level("CHELSA_2.1_UKESM1-0-LL_ssp585_8m_vsi"),
+    3L
+  )
+  expect_error(
+    chelsa_overview_level("CHELSA_2.1_16m_vsi"),
+    "unsupported CHELSA 2.1 resolution"
+  )
+})
