@@ -45,6 +45,10 @@
 #'   or "8" to get the vertical, horizontal and diagonal neighbours; or "16" for
 #'   knight and one-cell queen move neighbours. If directions is a matrix it
 #'   should have odd dimensions and have logical (or 0, 1) values.
+#' @param n_cores positive integer giving the number of parallel worker
+#'   processes used when extracting from multi-band virtual (`.vrt`) datasets
+#'   such as CHELSA `*_vsi` (default `1`, sequential). Ignored for non-VRT
+#'   datasets.
 #' @returns a data.frame with the climatic variables of interest.
 #' @export
 
@@ -56,7 +60,9 @@ location_slice_from_region_series <- # nolint
            region_series,
            nn_interpol = TRUE,
            buffer = FALSE,
-           directions = 8) {
+           directions = 8,
+           n_cores = 1L) {
+    n_cores <- validate_n_cores(n_cores)
     # get the region series for this dataset
     climate_brick <- region_series
     bio_variables <- names(region_series)
@@ -153,6 +159,31 @@ location_slice_from_region_series <- # nolint
     # the raster cell of each location (NA if outside the raster)
     location_cells <- terra::cellFromXY(climate_brick[[1]], location_xy)
 
+    # set GDAL VSI options once for the full extraction when reading a VRT
+    # (all the variables share GDAL's in-memory VSI_CACHE)
+    if (is_vrt_raster(climate_brick)) {
+      opts <- vsi_gdal_opts()
+      old_opts <- vapply(
+        names(opts),
+        function(k) terra::getGDALconfig(k),
+        character(1)
+      )
+      to_set <- names(opts)[!nzchar(old_opts)]
+      if (length(to_set) > 0L) {
+        for (k in to_set) {
+          terra::setGDALconfig(k, opts[[k]])
+        }
+        on.exit(
+          {
+            for (k in to_set) {
+              terra::setGDALconfig(k, old_opts[[k]])
+            }
+          },
+          add = TRUE
+        )
+      }
+    }
+
     # the locations that fall within the raster (a location outside the
     # raster has no cell, and terra::adjacent() would treat its NA cell as
     # cell 0, whose neighbour is cell 1)
@@ -199,7 +230,8 @@ location_slice_from_region_series <- # nolint
       var_values <- extract_cell_layer(
         climate_brick[[var]],
         cells = read_cells,
-        layers = read_layers
+        layers = read_layers,
+        n_cores = n_cores
       )
       if (!buffer) {
         # the values of the locations themselves
@@ -332,7 +364,13 @@ location_slice_from_region_series <- # nolint
 #'   decompressed once per call.
 #' * Sources that are not NetCDF files (e.g. the virtual `CHELSA` datasets,
 #'   GeoTIFFs) and layers held in memory: all the needed layers in as few
-#'   calls as `max_values` allows.
+#'   calls as `max_values` allows. With `n_cores` above 1, the needed layers
+#'   of a single multi-band VRT on disk (e.g. the virtual `CHELSA` datasets)
+#'   are instead split among up to `n_cores` parallel workers, if `x` reads
+#'   the bands of the VRT as they are stored (the same geometry, and no
+#'   missing-value flag, scale or offset set on `x` with [terra::NAflag()] or
+#'   [terra::scoff()]). Each worker reopens the VRT and reads the bands that
+#'   its layers of `x` come from, in as few calls as `max_values` allows.
 #' * NetCDF files whose chunks hold a single time step (e.g. `Krapp2021`,
 #'   `Beyer2020`), and NetCDF data whose chunks are not known (e.g. layers
 #'   from several files): windows of consecutive layers of `x` (layers 1 to
@@ -360,7 +398,8 @@ location_slice_from_region_series <- # nolint
 #' @param layers a vector of layer indices, of the same length as `cells`
 #'   (`NA` for none)
 #' @param max_values the largest number of values (unique cells by needed
-#'   layers) read in a single window, unless the window has a single layer
+#'   layers) read in a single window (or a single call of a parallel worker),
+#'   unless the window has a single layer
 #' @param max_span the largest number of consecutive layers in a window of
 #'   consecutive layers (not used for the other layouts)
 #' @param call_cost the cost of one [terra::extract()] call, in values read
@@ -369,6 +408,8 @@ location_slice_from_region_series <- # nolint
 #' @param decompress_cost the cost of decompressing one value of a block, in
 #'   values read (about 1/4 for `Krapp2021`), used to size the windows of
 #'   consecutive layers
+#' @param n_cores positive integer giving the number of parallel workers when
+#'   extracting from a multi-band VRT raster (default `1`, sequential)
 #' @returns a numeric vector with the raw value (e.g. the id of a category for
 #'   categorical rasters) of each cell in its layer, `NA` for missing cells
 #'   or layers
@@ -376,7 +417,8 @@ location_slice_from_region_series <- # nolint
 
 extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
                                max_span = 128, call_cost = 2^17,
-                               decompress_cost = 1 / 4) {
+                               decompress_cost = 1 / 4,
+                               n_cores = 1L) {
   values <- rep(NA_real_, length(cells))
   # cells outside the raster, or without a layer, have no values
   valid <- which(!is.na(cells) & !is.na(layers))
@@ -385,6 +427,64 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   }
   # the layers that we need, in increasing order
   needed_layers <- sort(unique(layers[valid]))
+
+  # parallel path for multi-band VRT rasters backed by remote /vsicurl/ files
+  x_source <- terra::sources(x)
+  # (inMemory() gives one value per source, so the number of sources is
+  # checked first: rasters from several sources use the serial path)
+  if (n_cores > 1L && length(needed_layers) > 1L &&
+        length(x_source) == 1L && !terra::inMemory(x) &&
+        is_vrt_file(x_source)) {
+    # the VRT as stored on disk, as the workers open it
+    r_src <- terra::rast(x_source)
+    # the band of the VRT that each layer of x reads (x may be a subset of the
+    # VRT, in any order, and its time steps may have been changed, so they
+    # cannot be used to find the bands)
+    orig_bands <- terra::sources(x, bands = TRUE)$bands
+    # the workers reopen the VRT, so x must read its bands as they are stored:
+    # the same geometry, and no missing-value flag, scale or offset set on x
+    # alone (with terra::NAflag<- or terra::scoff<-), which the workers would
+    # not apply; otherwise the serial path below is used
+    reopen_ok <- length(orig_bands) == terra::nlyr(x) && !anyNA(orig_bands) &&
+      isTRUE(terra::compareGeom(x[[1L]], r_src[[1L]], stopOnError = FALSE)) &&
+      identical(terra::NAflag(x), terra::NAflag(r_src)) &&
+      identical(
+        terra::scoff(x),
+        terra::scoff(r_src)[orig_bands, , drop = FALSE]
+      )
+    if (reopen_ok) {
+      n_workers <- min(as.integer(n_cores), length(needed_layers))
+      chunk_groups <- cut(seq_along(needed_layers), n_workers, labels = FALSE)
+      layer_chunks <- split(needed_layers, chunk_groups)
+      # the GDAL options for the workers, keeping any set by the user
+      vsi_opts <- vsi_worker_gdal_opts()
+
+      # the positions in values of the values that each worker reads
+      in_chunks <- lapply(layer_chunks, function(chunk) {
+        valid[layers[valid] %in% chunk]
+      })
+      # build a plain-data job for each worker (PSOCK workers on Windows get
+      # no terra pointers): the source, the cells and the bands of the VRT of
+      # the values that it reads, and how to read them
+      jobs <- lapply(in_chunks, function(in_chunk) {
+        list(
+          source = x_source,
+          cells = cells[in_chunk],
+          bands = orig_bands[layers[in_chunk]],
+          max_values = max_values,
+          gdal_opts = vsi_opts
+        )
+      })
+      # read_vrt_job() is defined in the package, not here, so that PSOCK
+      # workers do not receive the whole frame of this function with it
+      job_values <- parallel_lapply(jobs, read_vrt_job, n_cores = n_workers)
+      for (i in seq_along(jobs)) {
+        values[in_chunks[[i]]] <- job_values[[i]]
+      }
+      return(values)
+    }
+  }
+
   # how many time steps each chunk of the NetCDF file of x holds (1 if not
   # known, NA if x has no NetCDF source)
   time_chunk <- netcdf_time_chunk(x)
@@ -459,6 +559,53 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
     )]
   }
   values
+}
+
+#' Read the values of a parallel job from a VRT
+#'
+#' Internal function run by each parallel worker of [extract_cell_layer()]:
+#' it opens the VRT, and reads the value of each cell in its band. The bands
+#' are read in increasing order, in groups whose [terra::extract()] calls read
+#' at most `max_values` values (unique cells by bands), unless a group has a
+#' single band.
+#'
+#' @param job a list with `source` (the file of the VRT), `cells` and `bands`
+#'   (the cell and the band of the VRT of each value to read, of the same
+#'   length), `max_values` (the largest number of values read in one call)
+#'   and `gdal_opts` (a named character vector of GDAL options to set before
+#'   reading)
+#' @returns a numeric vector with the raw value of each cell in its band
+#' @keywords internal
+
+read_vrt_job <- function(job) {
+  for (k in names(job$gdal_opts)) {
+    terra::setGDALconfig(k, job$gdal_opts[[k]])
+  }
+  r_vrt <- terra::rast(job$source)
+  # the bands of this job, in increasing order, read in groups of bands
+  # whose calls read at most max_values values (unique cells by bands)
+  job_bands <- sort(unique(job$bands))
+  group_size <- max(1L, floor(job$max_values / length(unique(job$cells))))
+  band_groups <- split(
+    job_bands,
+    ceiling(seq_along(job_bands) / group_size)
+  )
+  # return only the requested values, not every cell in every band
+  job_values <- rep(NA_real_, length(job$cells))
+  for (group in band_groups) {
+    # values whose band is in this group
+    in_group <- which(job$bands %in% group)
+    group_cells <- unique(job$cells[in_group])
+    group_values <- as.matrix(
+      terra::extract(r_vrt[[group]], group_cells, raw = TRUE)
+    )
+    # pick each value from its cell (row) and band (column)
+    job_values[in_group] <- group_values[cbind(
+      match(job$cells[in_group], group_cells),
+      match(job$bands[in_group], group)
+    )]
+  }
+  job_values
 }
 
 #' Number of time steps in each chunk of the NetCDF file of a raster

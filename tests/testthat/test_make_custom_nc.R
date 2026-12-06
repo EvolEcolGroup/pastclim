@@ -9,6 +9,38 @@ set_data_path(
 )
 ################################################################################
 
+test_that("make_custom_nc keeps verbose in its place for positional calls", {
+  out_nc <- file.path(data_path, "positional_test.nc")
+  # verbose is the 15th argument, as before n_cores was added after it
+  expect_silent(make_custom_nc(
+    "bio01", "Example", out_nc, NULL, NULL, NULL, NULL, NULL,
+    TRUE, FALSE, NULL, 4, NULL, 5, FALSE
+  ))
+  expect_true(file.exists(out_nc))
+  unlink(out_nc)
+})
+
+test_that("make_custom_nc fetches variables concurrently only with 'single'", {
+  # "per_variable" (chosen to limit peak memory) fetches one variable at a
+  # time, also with several cores and few time steps
+  expect_identical(
+    choose_fetch_mode("per_variable", n_cores = 4L, is_vsi = TRUE,
+                      n_vars = 3L, n_steps = 1L),
+    "per_variable"
+  )
+  expect_identical(
+    choose_fetch_mode("single", n_cores = 4L, is_vsi = TRUE,
+                      n_vars = 3L, n_steps = 1L),
+    "parallel_variables"
+  )
+  # not with one variable, as many time steps as cores, one core, or a
+  # dataset that is not virtual
+  expect_identical(choose_fetch_mode("single", 4L, TRUE, 1L, 1L), "single")
+  expect_identical(choose_fetch_mode("single", 4L, TRUE, 3L, 4L), "single")
+  expect_identical(choose_fetch_mode("single", 1L, TRUE, 3L, 1L), "single")
+  expect_identical(choose_fetch_mode("single", 4L, FALSE, 3L, 1L), "single")
+})
+
 test_that("make_custom_nc validates inputs", {
   out_nc <- file.path(data_path, "invalid_test.nc")
 

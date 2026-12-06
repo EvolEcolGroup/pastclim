@@ -27,8 +27,17 @@ download_chelsa <- function(dataset, bio_var, filename) {
     virtual <- FALSE
   }
 
+  # determine optional COG overview level from dataset resolution token
+  ov_level <- chelsa_overview_level(dataset)
+  if (!virtual && !is.null(ov_level)) {
+    stop(
+      "coarser CHELSA 2.1 overview resolutions are only supported for ",
+      "virtual ('_vsi') datasets"
+    )
+  }
+
   # compose download paths
-  # the lenght of the dataset name determines whether it's present or future
+  # the length of the dataset name determines whether it's present or future
   if (length(unlist(strsplit(dataset, "_"))) < 5) {
     download_url <- filenames_chelsa_present(
       dataset = dataset,
@@ -79,7 +88,11 @@ download_chelsa <- function(dataset, bio_var, filename) {
   # nolint end
   #############################################
   # workaround
-  build_vrt_from_template(source_urls = chelsa_url, destination = filename)
+  build_vrt_from_template(
+    source_urls = chelsa_url,
+    destination = filename,
+    overview_level = ov_level
+  )
 
   vrt_path <- filename
   #############################
@@ -102,4 +115,34 @@ download_chelsa <- function(dataset, bio_var, filename) {
     )
   }
   return(TRUE)
+}
+
+
+#' Map a CHELSA 2.1 dataset name to its COG overview level
+#'
+#' Extracts the resolution token (`0.5m`, `1m`, `2m`, `4m`, `8m`) from a
+#' CHELSA 2.1 dataset name and returns `NULL` for native `0.5m` or the
+#' 0-based GDAL `OVERVIEW_LEVEL` index (`0L`..`3L`) for coarser resolutions.
+#'
+#' @param dataset CHELSA 2.1 dataset name
+#' @returns `NULL` for native `0.5m`, or an integer overview level `0L..3L`
+#' @noRd
+chelsa_overview_level <- function(dataset) {
+  tokens <- strsplit(dataset, "_", fixed = TRUE)[[1L]]
+  res_token <- if (identical(tokens[length(tokens)], "vsi")) {
+    tokens[length(tokens) - 1L]
+  } else {
+    tokens[length(tokens)]
+  }
+  switch(res_token,
+    "0.5m" = NULL,
+    "1m" = 0L,
+    "2m" = 1L,
+    "4m" = 2L,
+    "8m" = 3L,
+    stop(
+      "unsupported CHELSA 2.1 resolution '", res_token,
+      "' in dataset '", dataset, "'"
+    )
+  )
 }

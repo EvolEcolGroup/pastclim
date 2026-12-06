@@ -1,0 +1,413 @@
+test_that("with_vsi_gdal_opts sets defaults, restores, and respects user", {
+  opts <- vsi_gdal_opts()
+  # record current values and clear them for a deterministic test
+  orig <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  on.exit(
+    for (k in names(orig)) terra::setGDALconfig(k, orig[[k]]),
+    add = TRUE
+  )
+  for (k in names(opts)) {
+    terra::setGDALconfig(k, "")
+  }
+
+  inside <- with_vsi_gdal_opts({
+    vapply(names(opts), function(k) terra::getGDALconfig(k), character(1))
+  })
+  expect_equal(inside, opts)
+
+  # restored after exit
+  after <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  expect_true(all(!nzchar(after)))
+
+  # user-configured values are respected and kept intact
+  terra::setGDALconfig("GDAL_DISABLE_READDIR_ON_OPEN", "NO")
+  inside_user <- unname(with_vsi_gdal_opts(
+    terra::getGDALconfig("GDAL_DISABLE_READDIR_ON_OPEN")
+  ))
+  expect_equal(inside_user, "NO")
+  expect_equal(
+    unname(terra::getGDALconfig("GDAL_DISABLE_READDIR_ON_OPEN")),
+    "NO"
+  )
+
+  # options are still restored if the expression errors
+  terra::setGDALconfig("GDAL_DISABLE_READDIR_ON_OPEN", "")
+  expect_error(
+    with_vsi_gdal_opts(stop("boom")),
+    "boom"
+  )
+  expect_equal(
+    unname(terra::getGDALconfig("GDAL_DISABLE_READDIR_ON_OPEN")),
+    ""
+  )
+})
+
+test_that("vsi_worker_gdal_opts keeps the values set by the user", {
+  opts <- vsi_gdal_opts()
+  orig <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  on.exit(
+    for (k in names(orig)) terra::setGDALconfig(k, orig[[k]]),
+    add = TRUE
+  )
+  for (k in names(opts)) {
+    terra::setGDALconfig(k, "")
+  }
+  # the defaults when the user has set nothing
+  expect_identical(vsi_worker_gdal_opts(), opts)
+  # the user's value replaces its default
+  terra::setGDALconfig("VSI_CACHE", "FALSE")
+  expected <- opts
+  expected[["VSI_CACHE"]] <- "FALSE"
+  expect_identical(vsi_worker_gdal_opts(), expected)
+})
+
+test_that("validate_n_cores checks inputs", {
+  expect_equal(validate_n_cores(1), 1L)
+  expect_equal(validate_n_cores(4L), 4L)
+  expect_error(validate_n_cores(0), "n_cores must be")
+  expect_error(validate_n_cores(-2), "n_cores must be")
+  expect_error(validate_n_cores(1.5), "n_cores must be")
+  expect_error(validate_n_cores(c(1, 2)), "n_cores must be")
+  expect_error(validate_n_cores("2"), "n_cores must be")
+  expect_error(validate_n_cores(NA), "n_cores must be")
+})
+
+test_that("parallel VRT crop and point extraction match serial offline", {
+  tmp <- file.path(tempdir(), "pastclim_vrt_par_offline")
+  unlink(tmp, recursive = TRUE)
+  dir.create(tmp, recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+
+  # create a small 4-band local VRT (no network needed)
+  tifs <- character(4)
+  for (i in seq_len(4)) {
+    r <- terra::rast(
+      nrows = 10, ncols = 10,
+      xmin = 0, xmax = 10, ymin = 40, ymax = 50,
+      crs = "EPSG:4326",
+      vals = seq_len(100) + (i - 1) * 100
+    )
+    tifs[i] <- file.path(tmp, paste0("b", i, ".tif"))
+    terra::writeRaster(r, tifs[i], overwrite = TRUE)
+  }
+  vrt_file <- file.path(tmp, "local_4band.vrt")
+  build_vrt_from_template(tifs, vrt_file)
+  vrt_set_meta(
+    vrt_file,
+    description = "bio01",
+    time_vector = c(-300, -200, -100, 0),
+    time_bp = TRUE
+  )
+
+  # 1. crop_vrt_parallel() matches serial crop + mask
+  r_full <- pastclim_rast(vrt_file, "bio01", "bio01", "mean temp", "deg C")
+  ext_box <- terra::ext(2, 8, 42, 48)
+  poly <- terra::as.polygons(terra::ext(3, 7, 43, 47), crs = "EPSG:4326")
+
+  r_ser <- terra::crop(r_full[[c(1, 3, 4)]], ext_box)
+  r_ser <- terra::crop(r_ser, poly, mask = TRUE)
+
+  r_par <- crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L, 4L),
+    var_times = c(-300, -100, 0),
+    var_names = c("bio01_-300", "bio01_-100", "bio01_0"),
+    bio_var_pastclim = "bio01",
+    var_longname = "mean temp",
+    var_units = "deg C",
+    ext = ext_box,
+    crop = poly,
+    n_cores = 2L
+  )
+
+  expect_equal(as.vector(terra::values(r_par)), as.vector(terra::values(r_ser)))
+  expect_equal(time_bp(r_par), time_bp(r_ser))
+  expect_equal(names(r_par), names(r_ser))
+  expect_true(all(terra::varnames(r_par) == "bio01"))
+  expect_true(all(terra::longnames(r_par) == "mean temp"))
+
+  # 2. extract_cell_layer(..., n_cores = 2L) matches serial (full & subset VRT)
+  cells <- c(12, 45, 78, 12, 45, 78, 12, 45, 78)
+  layers <- c(1L, 1L, 1L, 3L, 3L, 3L, 4L, 4L, 4L)
+
+  v_ser <- extract_cell_layer(r_full, cells = cells, layers = layers,
+                              n_cores = 1L)
+  v_par <- extract_cell_layer(r_full, cells = cells, layers = layers,
+                              n_cores = 2L)
+  expect_equal(v_par, v_ser)
+
+  # pre-subsetted VRT maps back to original VRT band indices correctly
+  r_sub <- r_full[[c(2, 4)]]
+  sub_cells <- c(12, 45, 12, 45)
+  sub_layers <- c(1L, 1L, 2L, 2L)
+  expect_equal(
+    extract_cell_layer(r_sub, sub_cells, sub_layers, n_cores = 2L),
+    extract_cell_layer(r_sub, sub_cells, sub_layers, n_cores = 1L)
+  )
+
+  # the bands are found from the sources, not from the time steps, which
+  # can be changed (here reversed) without changing the bands read
+  r_relab <- r_full
+  time_bp(r_relab) <- rev(time_bp(r_full))
+  expect_equal(
+    extract_cell_layer(r_relab, cells, layers, n_cores = 2L),
+    v_ser
+  )
+
+  # a missing-value flag, or a scale and offset, set on the raster (not in
+  # the VRT, which the workers reopen) are applied with n_cores > 1 too;
+  # NAflag<- changes every copy of a raster (terra 1.9-60), so r_flag is
+  # opened on its own
+  r_flag <- terra::rast(vrt_file)
+  terra::NAflag(r_flag) <- 12
+  expect_equal(
+    extract_cell_layer(r_flag, cells, layers, n_cores = 2L),
+    replace(v_ser, v_ser == 12, NA)
+  )
+  r_scaled <- r_full
+  terra::scoff(r_scaled) <- cbind(2, 1)
+  expect_equal(
+    extract_cell_layer(r_scaled, cells, layers, n_cores = 2L),
+    v_ser * 2 + 1
+  )
+
+  # a raster made from two sources (here two layers of the VRT) uses the
+  # serial path with n_cores > 1, rather than stopping with an error
+  r_two <- c(r_full[[1]], r_full[[3]])
+  expect_length(terra::sources(r_two), 2L)
+  expect_equal(
+    extract_cell_layer(r_two, c(12, 45, 12), c(1L, 2L, 2L), n_cores = 2L),
+    c(12, 245, 212)
+  )
+
+  # 3. the workers keep a GDAL option set by the user
+  opts <- vsi_gdal_opts()
+  orig <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  on.exit(
+    for (k in names(orig)) terra::setGDALconfig(k, orig[[k]]),
+    add = TRUE
+  )
+  terra::setGDALconfig("VSI_CACHE", "FALSE")
+  # run the workers in this process, to see the options that they set (and
+  # count the parallel runs, to check that the parallel paths are taken)
+  n_parallel <- 0L
+  local_mocked_bindings(
+    parallel_lapply = function(x, fun, n_cores = 1L) {
+      n_parallel <<- n_parallel + 1L
+      lapply(x, fun)
+    }
+  )
+  crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L),
+    var_times = c(-300, -100),
+    var_names = c("bio01_-300", "bio01_-100"),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    n_cores = 2L
+  )
+  expect_identical(unname(terra::getGDALconfig("VSI_CACHE")), "FALSE")
+  extract_cell_layer(r_full, cells = cells, layers = layers, n_cores = 2L)
+  expect_identical(unname(terra::getGDALconfig("VSI_CACHE")), "FALSE")
+
+  # 4. each call of a parallel worker reads at most max_values values (here
+  # 3 cells in one layer, rather than 3 cells in the 2 layers of a worker)
+  extract_orig <- terra::extract
+  n_read <- numeric(0)
+  local_mocked_bindings(
+    extract = function(x, y, ...) {
+      n_read <<- c(n_read, length(y) * terra::nlyr(x))
+      extract_orig(x, y, ...)
+    },
+    .package = "terra"
+  )
+  expect_equal(
+    extract_cell_layer(r_full, cells, layers, max_values = 4, n_cores = 2L),
+    v_ser
+  )
+  expect_length(n_read, 3L)
+  expect_true(all(n_read <= 4))
+  # crop_vrt_parallel() and the two extract_cell_layer() calls ran workers
+  expect_identical(n_parallel, 3L)
+
+  # 5. the function sent to the workers does not carry the locations (PSOCK
+  # clusters receive it with its environment)
+  fun_size <- numeric(0)
+  local_mocked_bindings(
+    parallel_lapply = function(x, fun, n_cores = 1L) {
+      fun_size <<- c(fun_size, length(serialize(fun, NULL)))
+      lapply(x, fun)
+    }
+  )
+  extract_cell_layer(r_full, cells, layers, n_cores = 2L)
+  extract_cell_layer(r_full, rep(cells, 1000), rep(layers, 1000), n_cores = 2L)
+  expect_length(fun_size, 2L)
+  expect_identical(fun_size[2], fun_size[1])
+})
+
+test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {
+  skip_on_cran()
+  skip_if_offline()
+
+  data_path <- file.path(tempdir(), "pastclim_vsi_par_live")
+  unlink(data_path, recursive = TRUE)
+  on.exit(unlink(data_path, recursive = TRUE), add = TRUE)
+  # set_data_path() changes the option for the session: restore it on exit
+  old_data_path <- getOption("pastclim.data_path")
+  on.exit(options(pastclim.data_path = old_data_path), add = TRUE)
+  set_data_path(
+    path_to_nc = data_path,
+    ask = FALSE,
+    write_config = FALSE,
+    copy_example = FALSE
+  )
+
+  tiny_ext <- c(10.0, 10.05, 46.0, 46.05)
+
+  # 1. make_custom_nc parallel across variables (CHELSA 2.1 present, 1 step)
+  out_ser <- file.path(data_path, "c21_ser.nc")
+  out_par <- file.path(data_path, "c21_par.nc")
+  make_custom_nc(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "CHELSA_2.1_0.5m_vsi",
+    path_to_nc = out_ser,
+    ext = tiny_ext,
+    n_cores = 1L,
+    overwrite = TRUE,
+    verbose = FALSE
+  )
+  make_custom_nc(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "CHELSA_2.1_0.5m_vsi",
+    path_to_nc = out_par,
+    ext = tiny_ext,
+    n_cores = 2L,
+    overwrite = TRUE,
+    verbose = FALSE
+  )
+  expect_true(validate_nc(out_par))
+  rs_s <- region_series(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "custom",
+    path_to_nc = out_ser
+  )
+  rs_p <- region_series(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "custom",
+    path_to_nc = out_par
+  )
+  expect_equal(
+    as.vector(terra::values(rs_p$bio01)),
+    as.vector(terra::values(rs_s$bio01))
+  )
+  expect_equal(
+    as.vector(terra::values(rs_p$bio12)),
+    as.vector(terra::values(rs_s$bio12))
+  )
+
+  # 2. region_series and location_series parallel across bands (TraCE21k)
+  download_dataset("CHELSA_trace21k_1.0_0.5m_vsi", bio_variables = "bio01")
+  rs_tr_s <- region_series(
+    time_bp = c(-100, 0),
+    bio_variables = "bio01",
+    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+    ext = tiny_ext,
+    n_cores = 1L
+  )
+  rs_tr_p <- region_series(
+    time_bp = c(-100, 0),
+    bio_variables = "bio01",
+    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+    ext = tiny_ext,
+    n_cores = 2L
+  )
+  expect_equal(
+    as.vector(terra::values(rs_tr_p$bio01)),
+    as.vector(terra::values(rs_tr_s$bio01))
+  )
+  expect_equal(time_bp(rs_tr_p), time_bp(rs_tr_s))
+
+  pts <- data.frame(longitude = c(10.01, 10.03), latitude = c(46.01, 46.03))
+  ls_tr_s <- location_series(
+    pts,
+    time_bp = c(-100, 0),
+    bio_variables = "bio01",
+    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+    n_cores = 1L
+  )
+  ls_tr_p <- location_series(
+    pts,
+    time_bp = c(-100, 0),
+    bio_variables = "bio01",
+    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+    n_cores = 2L
+  )
+  expect_equal(ls_tr_p, ls_tr_s)
+})
+
+test_that("CHELSA 2.1 coarse VSI overview datasets work end-to-end", {
+  skip_on_cran()
+  skip_if_offline()
+
+  data_path <- file.path(tempdir(), "pastclim_chelsa_ov_live")
+  unlink(data_path, recursive = TRUE)
+  on.exit(unlink(data_path, recursive = TRUE), add = TRUE)
+  # set_data_path() changes the option for the session: restore it on exit
+  old_data_path <- getOption("pastclim.data_path")
+  on.exit(options(pastclim.data_path = old_data_path), add = TRUE)
+  set_data_path(
+    path_to_nc = data_path,
+    ask = FALSE,
+    write_config = FALSE,
+    copy_example = FALSE
+  )
+
+  # present 8m_vsi: bio01 + monthly temperature_01 (checks -273.15 C offset)
+  expect_true(download_dataset(
+    "CHELSA_2.1_8m_vsi",
+    bio_variables = c("bio01", "temperature_01")
+  ))
+  expect_equal(
+    get_resolution("CHELSA_2.1_8m_vsi"),
+    c(8 / 60, 8 / 60),
+    tolerance = 1e-4
+  )
+  rs_8m <- region_series(
+    bio_variables = c("bio01", "temperature_01"),
+    dataset = "CHELSA_2.1_8m_vsi",
+    ext = c(-2, 12, 45, 53)
+  )
+  expect_true(all(terra::values(rs_8m$bio01) > -40 &
+                    terra::values(rs_8m$bio01) < 40))
+  expect_true(all(terra::values(rs_8m$temperature_01) > -40 &
+                    terra::values(rs_8m$temperature_01) < 40))
+
+  # future 8m_vsi (3 time slices)
+  ds_fut <- "CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi"
+  expect_true(download_dataset(ds_fut, bio_variables = "temperature_01"))
+  expect_equal(get_time_ce_steps(ds_fut), c(2025, 2055, 2075))
+  pts <- data.frame(longitude = c(0.1, 8.5), latitude = c(51.5, 46.5))
+  ls_fut <- location_slice(
+    pts,
+    time_ce = 2055,
+    bio_variables = "temperature_01",
+    dataset = ds_fut
+  )
+  expect_true(all(ls_fut$temperature_01 > -30 & ls_fut$temperature_01 < 30))
+})

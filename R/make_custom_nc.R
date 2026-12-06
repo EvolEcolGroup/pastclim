@@ -62,6 +62,14 @@
 #' @param compression integer between `0` (no compression) and `9` (maximum
 #'   deflate compression) for the output netcdf-4 file (default `5`).
 #' @param verbose logical; if `TRUE` (default), print progress messages.
+#' @param n_cores positive integer giving the number of parallel worker
+#'   processes used when fetching from virtual (`.vrt`) datasets such as CHELSA
+#'   `*_vsi` (default `1`, sequential). With the `"single"` fetch strategy,
+#'   when multiple variables are requested with fewer time steps than
+#'   `n_cores` (e.g. CHELSA 2.1 present or future), variables are fetched
+#'   concurrently; otherwise time steps within each variable are cropped in
+#'   parallel (with `"per_variable"`, one variable at a time, to limit peak
+#'   memory). Ignored for non-VRT datasets.
 #'
 #' @details
 #' ## Resuming interrupted runs
@@ -79,7 +87,9 @@
 #' polygon mask so the estimate errs on the safe side). If the estimate does
 #' not exceed `0.5 * max_mem_gb`, all missing variables are retrieved in a
 #' single [region_series()] call (`"single"`); otherwise variables are fetched
-#' one at a time (`"per_variable"`) to limit peak memory usage.
+#' one at a time (`"per_variable"`) to limit peak memory usage. With
+#' `n_cores > 1`, variables are fetched concurrently only with `"single"`,
+#' whose memory budget allows all of them at once.
 #'
 #' ## File structure and metadata
 #' Once all per-variable temporary files are available, they are merged in a
@@ -164,11 +174,13 @@ make_custom_nc <- function(
   max_mem_gb = 4,
   strategy = NULL,
   compression = 5,
-  verbose = TRUE
+  verbose = TRUE,
+  n_cores = 1L
 ) {
   # ---------------------------------------------------------------------------
   # Input validation
   # ---------------------------------------------------------------------------
+  n_cores <- validate_n_cores(n_cores)
   if (!is.character(bio_variables) || length(bio_variables) == 0 ||
         any(is.na(bio_variables)) || any(!nzchar(bio_variables))) {
     stop("bio_variables must be a non-empty character vector")
@@ -431,7 +443,30 @@ make_custom_nc <- function(
       dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE)
     }
 
-    if (fetch_strategy$strategy == "single") {
+    # how to fetch them: concurrently across variables, in a single call, or
+    # one variable at a time
+    fetch_mode <- choose_fetch_mode(
+      strategy = fetch_strategy$strategy,
+      n_cores = n_cores,
+      is_vsi = is_vsi,
+      n_vars = length(vars_to_fetch),
+      n_steps = length(time_steps)
+    )
+    if (fetch_mode == "parallel_variables") {
+      # parallelize across variables when each variable has few time steps
+      fetch_vars_parallel(
+        vars_to_fetch = vars_to_fetch,
+        time_steps = time_steps,
+        dataset = dataset,
+        ext = ext,
+        crop = crop,
+        temp_paths = temp_paths,
+        compression = compression,
+        target_res = target_res,
+        n_cores = n_cores,
+        verbose = verbose
+      )
+    } else if (fetch_mode == "single") {
       fetch_single_call(
         vars_to_fetch = vars_to_fetch,
         time_steps = time_steps,
@@ -441,6 +476,7 @@ make_custom_nc <- function(
         temp_paths = temp_paths,
         compression = compression,
         target_res = target_res,
+        n_cores = n_cores,
         verbose = verbose
       )
     } else {
@@ -453,6 +489,7 @@ make_custom_nc <- function(
         temp_paths = temp_paths,
         compression = compression,
         target_res = target_res,
+        n_cores = n_cores,
         verbose = verbose
       )
     }
@@ -572,6 +609,33 @@ choose_fetch_strategy <- function(
 }
 
 
+#' Choose how make_custom_nc() fetches the missing variables
+#'
+#' Variables are fetched concurrently (one per worker process) only from
+#' virtual datasets, when there are several of them, each with fewer time
+#' steps than `n_cores` (so cropping their time steps in parallel would leave
+#' workers idle), and when the fetch strategy is `"single"`, whose memory
+#' budget allows all the variables at once. `"per_variable"`, chosen
+#' automatically or by the user to limit peak memory, always fetches one
+#' variable at a time.
+#'
+#' @param strategy the fetch strategy, `"single"` or `"per_variable"`
+#' @param n_cores the number of worker processes
+#' @param is_vsi whether the dataset is virtual (`*_vsi`)
+#' @param n_vars the number of variables to fetch
+#' @param n_steps the number of time steps of each variable
+#' @returns `"parallel_variables"`, `"single"` or `"per_variable"`
+#' @noRd
+choose_fetch_mode <- function(strategy, n_cores, is_vsi, n_vars, n_steps) {
+  if (strategy == "single" && n_cores > 1L && is_vsi && n_vars > 1L &&
+        n_steps < n_cores) {
+    "parallel_variables"
+  } else {
+    strategy
+  }
+}
+
+
 #' Fetch all requested variables in a single region_series() call
 #'
 #' @noRd
@@ -584,6 +648,7 @@ fetch_single_call <- function(
   temp_paths,
   compression,
   target_res,
+  n_cores = 1L,
   verbose = TRUE
 ) {
   n_total <- length(vars_to_fetch)
@@ -600,7 +665,8 @@ fetch_single_call <- function(
     bio_variables = vars_to_fetch,
     dataset = dataset,
     ext = ext,
-    crop = crop
+    crop = crop,
+    n_cores = n_cores
   )
 
   for (i in seq_along(vars_to_fetch)) {
@@ -630,6 +696,7 @@ fetch_per_variable <- function(
   temp_paths,
   compression,
   target_res,
+  n_cores = 1L,
   verbose = TRUE
 ) {
   n_total <- length(vars_to_fetch)
@@ -648,7 +715,8 @@ fetch_per_variable <- function(
       bio_variables = bio_var,
       dataset = dataset,
       ext = ext,
-      crop = crop
+      crop = crop,
+      n_cores = n_cores
     )
 
     write_var_to_temp(
@@ -663,6 +731,153 @@ fetch_per_variable <- function(
 
     rm(climate)
     gc()
+  }
+}
+
+
+#' Fetch multiple VSI variables concurrently and write each to its temp .nc file
+#'
+#' @noRd
+fetch_vars_parallel <- function(
+  vars_to_fetch,
+  time_steps,
+  dataset,
+  ext,
+  crop,
+  temp_paths,
+  compression,
+  target_res,
+  n_cores,
+  verbose = TRUE
+) {
+  n_workers <- min(as.integer(n_cores), length(vars_to_fetch))
+  if (verbose) {
+    message(sprintf(
+      "Fetching %d variable(s) in parallel across %d worker(s): %s",
+      length(vars_to_fetch),
+      n_workers,
+      paste(vars_to_fetch, collapse = ", ")
+    ))
+  }
+
+  data_path <- get_data_path()
+  ext_vec <- if (!is.null(ext)) as.vector(ext) else NULL
+  crop_packed <- if (!is.null(crop)) terra::wrap(crop) else NULL
+  # the GDAL options for the workers, keeping any set by the user
+  vsi_opts <- vsi_worker_gdal_opts()
+
+  # check target_res against native resolution in parent so warnings surface
+  if (!is.null(target_res)) {
+    native_res <- get_resolution(dataset)
+    target_res_xy <- if (length(target_res) == 1L) {
+      c(target_res, target_res)
+    } else {
+      target_res
+    }
+    if (any(target_res_xy <= native_res)) {
+      warning(sprintf(
+        paste0(
+          "target_res (%s deg) is finer than or equal to native resolution ",
+          "(%.4f x %.4f deg); skipping resampling"
+        ),
+        paste(round(target_res_xy, 4), collapse = " x "),
+        native_res[1], native_res[2]
+      ))
+      target_res <- NULL
+    }
+  }
+
+  # assemble plain-data job specs so Windows PSOCK workers need no pastclim
+  # options or unexported helpers
+  jobs <- lapply(vars_to_fetch, function(v) {
+    var_meta <- get_var_meta(v, dataset)
+    vrt_file <- file.path(data_path, var_meta$file_name)
+    vrt_meta <- vrt_get_meta(vrt_file)
+    band_idx <- match(time_steps, vrt_meta$time_bp)
+    var_longname <- as.character(var_meta$long_name[1])
+    if (is.na(var_longname) || !nzchar(var_longname)) {
+      var_longname <- v
+    }
+    var_units <- as.character(var_meta$units[1])
+    if (is.na(var_units)) {
+      var_units <- ""
+    }
+    list(
+      bio_var = v,
+      vrt_file = vrt_file,
+      band_idx = band_idx,
+      time_steps = time_steps,
+      var_longname = var_longname,
+      var_units = var_units,
+      outpath = temp_paths[[v]]
+    )
+  })
+
+  worker_fn <- function(job) {
+    for (k in names(vsi_opts)) {
+      terra::setGDALconfig(k, vsi_opts[[k]])
+    }
+    r <- terra::rast(job$vrt_file)[[job$band_idx]]
+    if (!is.null(ext_vec)) {
+      r <- terra::crop(r, terra::ext(ext_vec))
+    }
+    if (!is.null(crop_packed)) {
+      crop_v <- terra::unwrap(crop_packed)
+      terra::crs(crop_v) <- terra::crs(r)
+      r <- terra::crop(r, crop_v, mask = TRUE)
+    }
+    if (!is.null(target_res)) {
+      native_res <- terra::res(r)
+      target_res_xy <- if (length(target_res) == 1L) {
+        c(target_res, target_res)
+      } else {
+        target_res
+      }
+      if (!any(target_res_xy <= native_res)) {
+        template <- terra::rast(
+          extent = terra::ext(r),
+          res = target_res_xy,
+          crs = terra::crs(r)
+        )
+        method <- if (job$bio_var == "biome") "near" else "bilinear"
+        r <- terra::resample(r, template, method = method)
+      }
+    }
+    # set BP time axis (terra stores years from 0 AD) and layer names
+    terra::time(r, tstep = "years") <- job$time_steps + 1950
+    names(r) <- paste(job$bio_var, job$time_steps, sep = "_")
+
+    tmp_file <- paste0(tools::file_path_sans_ext(job$outpath), ".tmp.nc")
+    on.exit(if (file.exists(tmp_file)) unlink(tmp_file), add = TRUE)
+    terra::writeCDF(
+      r,
+      filename = tmp_file,
+      varname = job$bio_var,
+      longname = job$var_longname,
+      unit = job$var_units,
+      overwrite = TRUE,
+      compression = compression
+    )
+    moved <- file.rename(tmp_file, job$outpath)
+    if (!moved) {
+      ok <- file.copy(tmp_file, job$outpath, overwrite = TRUE)
+      unlink(tmp_file)
+      if (!ok) {
+        stop("Failed to move temporary file to ", job$outpath)
+      }
+    }
+    job$outpath
+  }
+
+  parallel_lapply(jobs, worker_fn, n_cores = n_workers)
+
+  if (verbose) {
+    for (v in vars_to_fetch) {
+      size_mb <- round(file.info(temp_paths[[v]])$size / 1024^2, 2)
+      message(sprintf(
+        "  Saved %s (%.2f MB)", basename(temp_paths[[v]]), size_mb
+      ))
+    }
   }
 }
 

@@ -28,6 +28,10 @@
 #' @param crop a polygon used to crop the reconstructions (e.g. the outline
 #' of a continental mass). An [`sf::sf`], [`sf::sfc`], [`sf::sfg`][sf::st], or
 #' [terra::SpatVector] object is used to define the polygon.
+#' @param n_cores positive integer giving the number of parallel worker
+#' processes used when cropping multi-band virtual (`.vrt`) datasets such as
+#' CHELSA `*_vsi` (default `1`, sequential). Ignored for non-VRT datasets or
+#' when neither `ext` nor `crop` is provided.
 #' @returns a
 #' [`terra::SpatRasterDataset`] object, with
 #' each variable as a sub-dataset.
@@ -42,7 +46,9 @@ region_series <-
            dataset,
            path_to_nc = NULL,
            ext = NULL,
-           crop = NULL) {
+           crop = NULL,
+           n_cores = 1L) {
+    n_cores <- validate_n_cores(n_cores)
     time_bp <- check_time_vars(time_bp = time_bp, time_ce = time_ce)
 
     check_dataset_path(dataset = dataset, path_to_nc = path_to_nc)
@@ -148,13 +154,22 @@ region_series <-
       this_var_orig <- get_varname(variable = this_var, dataset = dataset)
       this_var_longname <- var_meta$long_name
       this_var_units <- var_meta$units
+      use_vsi_opts <- is_vrt_file(this_file)
 
       # retrieve time axis for virtual file
-      var_brick <- pastclim_rast(
-        x = this_file, bio_var_orig = this_var_orig,
-        bio_var_pastclim = this_var, var_longname = this_var_longname,
-        var_units = this_var_units
-      )
+      var_brick <- if (use_vsi_opts) {
+        with_vsi_gdal_opts(pastclim_rast(
+          x = this_file, bio_var_orig = this_var_orig,
+          bio_var_pastclim = this_var, var_longname = this_var_longname,
+          var_units = this_var_units
+        ))
+      } else {
+        pastclim_rast(
+          x = this_file, bio_var_orig = this_var_orig,
+          bio_var_pastclim = this_var, var_longname = this_var_longname,
+          var_units = this_var_units
+        )
+      }
 
       # figure out the time indices the first time we run this
       if (is.null(time_index) && !is.null(time_bp)) {
@@ -167,19 +182,51 @@ region_series <-
         )
       }
 
-      # subset to time steps
-      if (!is.null(time_bp)) {
-        var_brick <- terra::subset(var_brick, subset = time_index)
+      # determine requested band indices for parallel VRT cropping
+      target_idx <- if (!is.null(time_bp)) {
+        time_index
+      } else {
+        seq_len(terra::nlyr(var_brick))
       }
 
-      # subset extent
-      if (!is.null(ext)) {
-        var_brick <- terra::crop(var_brick, ext)
-      }
-      # crop and mask in a single pass
-      if (!is.null(crop)) {
-        terra::crs(crop) <- terra::crs(var_brick)
-        var_brick <- terra::crop(var_brick, crop, mask = TRUE)
+      if (use_vsi_opts && n_cores > 1L && length(target_idx) > 1L &&
+            (!is.null(ext) || !is.null(crop))) {
+        # crop band chunks concurrently over multiple HTTP/1.1 connections
+        var_brick <- crop_vrt_parallel(
+          vrt_file = this_file,
+          band_indices = target_idx,
+          var_times = time_bp(var_brick)[target_idx],
+          var_names = names(var_brick)[target_idx],
+          bio_var_pastclim = this_var,
+          var_longname = this_var_longname,
+          var_units = this_var_units,
+          ext = ext,
+          crop = crop,
+          n_cores = n_cores
+        )
+      } else {
+        read_and_crop <- function() {
+          # subset to time steps
+          if (!is.null(time_bp)) {
+            var_brick <- terra::subset(var_brick, subset = time_index)
+          }
+
+          # subset extent
+          if (!is.null(ext)) {
+            var_brick <- terra::crop(var_brick, ext)
+          }
+          # crop and mask in a single pass
+          if (!is.null(crop)) {
+            terra::crs(crop) <- terra::crs(var_brick)
+            var_brick <- terra::crop(var_brick, crop, mask = TRUE)
+          }
+          var_brick
+        }
+        var_brick <- if (use_vsi_opts) {
+          with_vsi_gdal_opts(read_and_crop())
+        } else {
+          read_and_crop()
+        }
       }
 
       # special treatment for biome variables
@@ -207,3 +254,69 @@ region_series <-
     climate_sds <- terra::sds(climate_spatrasters)
     return(climate_sds)
   }
+
+
+#' Crop bands of a multi-band VRT concurrently across worker processes
+#'
+#' @noRd
+crop_vrt_parallel <- function(
+  vrt_file,
+  band_indices,
+  var_times,
+  var_names,
+  bio_var_pastclim,
+  var_longname = NULL,
+  var_units = NULL,
+  ext = NULL,
+  crop = NULL,
+  n_cores = 1L
+) {
+  n_workers <- min(as.integer(n_cores), length(band_indices))
+  chunk_groups <- cut(seq_along(band_indices), n_workers, labels = FALSE)
+  chunks <- split(band_indices, chunk_groups)
+
+  # serialize terra objects to plain R/Packed forms for Windows PSOCK workers
+  ext_vec <- if (!is.null(ext)) as.vector(ext) else NULL
+  crop_packed <- if (!is.null(crop)) terra::wrap(crop) else NULL
+  parent_tmpdir <- tempdir()
+  # the GDAL options for the workers, keeping any set by the user
+  vsi_opts <- vsi_worker_gdal_opts()
+
+  worker_fn <- function(chunk_idx) {
+    for (k in names(vsi_opts)) {
+      terra::setGDALconfig(k, vsi_opts[[k]])
+    }
+    r_chunk <- terra::rast(vrt_file)[[chunk_idx]]
+    if (!is.null(ext_vec)) {
+      r_chunk <- terra::crop(r_chunk, terra::ext(ext_vec))
+    }
+    if (!is.null(crop_packed)) {
+      crop_v <- terra::unwrap(crop_packed)
+      terra::crs(crop_v) <- terra::crs(r_chunk)
+      r_chunk <- terra::crop(r_chunk, crop_v, mask = TRUE)
+    }
+    # if a large chunk spilled to worker-local disk, move it to parent tempdir
+    # so it survives PSOCK cluster teardown on Windows
+    if (!terra::inMemory(r_chunk)) {
+      out_f <- tempfile(tmpdir = parent_tmpdir, fileext = ".tif")
+      r_chunk <- terra::writeRaster(r_chunk, filename = out_f, overwrite = TRUE)
+    }
+    terra::wrap(r_chunk)
+  }
+
+  wrapped_chunks <- parallel_lapply(chunks, worker_fn, n_cores = n_workers)
+  chunk_rasts <- lapply(wrapped_chunks, terra::unwrap)
+  var_brick <- terra::rast(chunk_rasts)
+
+  # restore pastclim metadata lost across worker crop/wrap
+  time_bp(var_brick) <- var_times
+  names(var_brick) <- var_names
+  terra::varnames(var_brick) <- bio_var_pastclim
+  if (!is.null(var_longname)) {
+    terra::longnames(var_brick) <- var_longname
+  }
+  if (!is.null(var_units)) {
+    terra::units(var_brick) <- var_units
+  }
+  var_brick
+}

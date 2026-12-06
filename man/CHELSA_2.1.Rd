@@ -18,33 +18,44 @@ resolution for the Earth land surface areas. Scientific Data. 4 170122.
 \doi{10.1038/sdata.2017.122}
 
 \strong{Present-day reconstructions} are based on the mean for
-the period 1981-2000
-and are available at at the high resolution of 0.5 arc-minutes
-(\emph{CHELSA_2.1_0.5m}). In \code{pastclim}, the datasets are given a date of 1990 CE
-(the mid-point of the period of interest). There are 19 “bioclimatic”
+the period 1981-2010
+and are available at the high resolution of 0.5 arc-minutes
+(\emph{CHELSA_2.1_0.5m}). In \code{pastclim}, the datasets are given a date of 1990 CE,
+as in earlier versions of the package (the mid-point of the period is
+1995). There are 19 “bioclimatic”
 variables, as well as monthly estimates for mean temperature, and
 precipitation. The dataset is very large, as it includes estimates for the
 oceans as well as the land masses. An alternative to downloading the very
 large files is to use virtual rasters, which allow the data to remain on the
 server, with only the pixels required for a given operation being downloaded.
-Virtual rasters can be used by choosing (\emph{CHELSA_2.1_0.5m_vsi})
+Virtual rasters can be used at the native resolution (\emph{CHELSA_2.1_0.5m_vsi})
+or at coarser resolutions of 1, 2, 4, or 8 arc-minutes
+(\emph{CHELSA_2.1_1m_vsi}, \emph{CHELSA_2.1_2m_vsi}, \emph{CHELSA_2.1_4m_vsi},
+\emph{CHELSA_2.1_8m_vsi}). The coarser virtual datasets read CHELSA's built-in
+cubic-resampled Cloud-Optimized GeoTIFF overviews directly, downloading
+substantially less data; for a local copy of a region, see
+\code{\link[=make_custom_nc]{make_custom_nc()}}.
 
 \strong{Future projections} are based on the models in CMIP6,
 downscaled and de-biased
 using the CHELSA algorithm 2.1. Monthly values of mean temperature, and total
 precipitation, as well as 19 bioclimatic variables were processed for 5
 global climate models (GCMs), and for three Shared Socio-economic Pathways
-(SSPs): 126, 370 and 585. Model and SSP can be chosen by changing the ending
-of the dataset name
-\emph{CHELSA_2.1_GCM_SSP_RESm}.
+(SSPs): 126, 370 and 585. Model, SSP, and resolution can be chosen by
+changing the ending of the dataset name
+\emph{CHELSA_2.1_GCM_SSP_RESm} (or \emph{CHELSA_2.1_GCM_SSP_RESm_vsi} for virtual
+rasters).
 
 Available values for GCM are: "GFDL-ESM4", "IPSL-CM6A-LR", "MPI-ESM1-2-HR",
-"MRI-ESM2-0", and "UKESM1-0-LL". For SSP, use: "ssp126", "ssp370",	and
-"ssp585". RES is currently limited to "0.5m". Example dataset names are
-\emph{CHELSA_2.1_GFDL-ESM4_ssp126_0.5m} and \emph{CHELSA_2.1_UKESM1-0-LL_ssp370_0.5m}
+"MRI-ESM2-0", and "UKESM1-0-LL". For SSP, use: "ssp126", "ssp370", and
+"ssp585". For full local downloads, RES is limited to "0.5m"; for virtual
+rasters (\verb{_vsi}), RES can be "0.5m", "1m", "2m", "4m", or "8m". Example
+dataset names are \emph{CHELSA_2.1_GFDL-ESM4_ssp126_0.5m},
+\emph{CHELSA_2.1_UKESM1-0-LL_ssp370_0.5m_vsi}, and
+\emph{CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi}.
 
 As for present reconstructions, an alternative to downloading the very large
-files is to use virtual rasters. Simply append "_vis" to the name of the
+files is to use virtual rasters. Simply append "_vsi" to the name of the
 dataset of interest (\emph{CHELSA_2.1_GFDL-ESM4_ssp126_0.5m_vsi}).
 
 The dataset are averages over 30 year periods (2011-2040, 2041-2070,

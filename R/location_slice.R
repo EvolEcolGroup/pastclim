@@ -49,6 +49,10 @@
 #'   or "8" to get the vertical, horizontal and diagonal neighbours; or "16" for
 #'   knight and one-cell queen move neighbours. If directions is a matrix it
 #'   should have odd dimensions and have logical (or 0, 1) values.
+#' @param n_cores positive integer giving the number of parallel worker
+#'   processes used when extracting from multi-band virtual (`.vrt`) datasets
+#'   such as CHELSA `*_vsi` (default `1`, sequential). Ignored for non-VRT
+#'   datasets.
 #' @returns a data.frame with the climatic variables of interest.
 #' @export
 
@@ -62,7 +66,9 @@ location_slice <-
            path_to_nc = NULL,
            nn_interpol = TRUE,
            buffer = FALSE,
-           directions = 8) {
+           directions = 8,
+           n_cores = 1L) {
+    n_cores <- validate_n_cores(n_cores)
     # get the region series for this dataset
     climate_brick <- region_series(
       bio_variables = bio_variables,
@@ -78,7 +84,8 @@ location_slice <-
       region_series = climate_brick,
       nn_interpol = nn_interpol,
       buffer = buffer,
-      directions = directions
+      directions = directions,
+      n_cores = n_cores
     )
   }
 
