@@ -166,8 +166,12 @@ location_slice_from_region_series <- # nolint
 
     # if we interpolate or use a buffer, we have to find the incomplete cases
     if (nn_interpol || buffer) {
+      # locations without data, among those that fall within the raster (a
+      # location outside the raster has no cell, and terra::adjacent() would
+      # treat its NA cell as cell 0, whose neighbour is cell 1)
       loc_id_to_move <- which(
-        !stats::complete.cases(locations_data[, bio_variables])
+        !stats::complete.cases(locations_data[, bio_variables]) &
+          !is.na(location_cells)
       )
       # only do something if we have some locations for which we have no data
       if (length(loc_id_to_move) != 0) {

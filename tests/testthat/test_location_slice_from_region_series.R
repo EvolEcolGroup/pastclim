@@ -182,6 +182,33 @@ test_that("non-numeric coordinates give an error", {
   }
 })
 
+test_that("locations outside the raster stay NA with nn_interpol or buffer", {
+  # a cropped series, whose first cell has data at time 0 (the last layer)
+  this_series <- region_series(
+    bio_variables = "bio01", dataset = "Example",
+    ext = c(10, 40, 40, 60)
+  )
+  expect_false(is.na(terra::values(this_series[[1]])[1, 5]))
+  locations <- data.frame(
+    longitude = c(20, 100, NA), latitude = c(50, 0, 50),
+    time_bp = c(0, 0, 0)
+  )
+  for (this_buffer in c(FALSE, TRUE)) {
+    this_climate <- location_slice_from_region_series(
+      x = locations, region_series = this_series, nn_interpol = TRUE,
+      buffer = this_buffer
+    )
+    expect_false(is.na(this_climate$bio01[1]))
+    expect_true(all(is.na(this_climate$bio01[2:3])))
+    # also for cell numbers outside the raster
+    this_climate_cells <- location_slice_from_region_series(
+      x = c(0, terra::ncell(this_series[[1]]) + 1), time_bp = c(0, 0),
+      region_series = this_series, nn_interpol = TRUE, buffer = this_buffer
+    )
+    expect_true(all(is.na(this_climate_cells$bio01)))
+  }
+})
+
 test_that("nn_interpol with biome keeps numeric variables numeric", {
   locations <- data.frame(
     name = c("A", "B", "C", "D"),
