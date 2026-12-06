@@ -30,6 +30,10 @@ get_resolution <- function(dataset, path_to_nc = NULL) {
     path_to_nc <- file.path(get_data_path(), possible_files[1])
   }
 
-  climate_nc <- terra::rast(path_to_nc, subds = 1)
+  if (is_vrt_file(path_to_nc)) {
+    climate_nc <- with_vsi_gdal_opts(terra::rast(path_to_nc, subds = 1))
+  } else {
+    climate_nc <- terra::rast(path_to_nc, subds = 1)
+  }
   return(terra::res(climate_nc))
 }

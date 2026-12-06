@@ -11,7 +11,8 @@ region_series(
   dataset,
   path_to_nc = NULL,
   ext = NULL,
-  crop = NULL
+  crop = NULL,
+  n_cores = 1L
 )
 }
 \arguments{
@@ -43,6 +44,11 @@ the full extent of the reconstruction is given.}
 \item{crop}{a polygon used to crop the reconstructions (e.g. the outline
 of a continental mass). An \code{\link[sf:sf]{sf::sf}}, \code{\link[sf:sfc]{sf::sfc}}, \code{\link[sf:st]{sf::sfg}}, or
 \link[terra:SpatVector]{terra::SpatVector} object is used to define the polygon.}
+
+\item{n_cores}{positive integer giving the number of parallel worker
+processes used when cropping multi-band virtual (\code{.vrt}) datasets such as
+CHELSA \verb{*_vsi} (default \code{1}, sequential). Ignored for non-VRT datasets or
+when neither \code{ext} nor \code{crop} is provided.}
 }
 \value{
 a

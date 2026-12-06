@@ -4,7 +4,7 @@
 \alias{extract_cell_layer}
 \title{Extract the values of pairs of cells and layers}
 \usage{
-extract_cell_layer(x, cells, layers, max_values = 2^24)
+extract_cell_layer(x, cells, layers, max_values = 2^24, n_cores = 1L)
 }
 \arguments{
 \item{x}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}}}
@@ -15,6 +15,9 @@ extract_cell_layer(x, cells, layers, max_values = 2^24)
 
 \item{max_values}{the number of values (unique cells by layers) read in a
 single chunk, unless one layer has more cells than that}
+
+\item{n_cores}{positive integer giving the number of parallel workers when
+extracting from a multi-band VRT raster (default \code{1}, sequential)}
 }
 \value{
 a numeric vector with the raw value (e.g. the id of a category for

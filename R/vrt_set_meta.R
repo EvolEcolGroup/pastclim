@@ -87,12 +87,19 @@ build_vrt_from_template <- function(source_urls, destination) {
   if (file.exists(destination)) {
     file.remove(destination)
   }
-  # let GDAL probe only the first file to get authoritative SRS/GeoTransform/etc
+  # probe only the first file to get authoritative SRS/GeoTransform/etc,
+  # suppressing sidecar file probing on remote /vsicurl/ sources
+  gdal_cfg <- if (grepl("^/vsicurl/", source_urls[1L])) {
+    vsi_gdal_opts()
+  } else {
+    character(0)
+  }
   sf::gdal_utils(
     util = "buildvrt",
     source = source_urls[1L],
     destination = destination,
-    options = c("-separate")
+    options = c("-separate"),
+    config_options = gdal_cfg
   )
   if (length(source_urls) > 1L) {
     x <- xml2::read_xml(destination)
