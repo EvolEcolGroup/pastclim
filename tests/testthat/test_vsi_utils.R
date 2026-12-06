@@ -194,6 +194,24 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   expect_identical(unname(terra::getGDALconfig("VSI_CACHE")), "FALSE")
   extract_cell_layer(r_full, cells = cells, layers = layers, n_cores = 2L)
   expect_identical(unname(terra::getGDALconfig("VSI_CACHE")), "FALSE")
+
+  # 4. each call of a parallel worker reads at most max_values values (here
+  # 3 cells in one layer, rather than 3 cells in the 2 layers of a worker)
+  extract_orig <- terra::extract
+  n_read <- numeric(0)
+  local_mocked_bindings(
+    extract = function(x, y, ...) {
+      n_read <<- c(n_read, length(y) * terra::nlyr(x))
+      extract_orig(x, y, ...)
+    },
+    .package = "terra"
+  )
+  expect_equal(
+    extract_cell_layer(r_full, cells, layers, max_values = 4, n_cores = 2L),
+    v_ser
+  )
+  expect_length(n_read, 3L)
+  expect_true(all(n_read <= 4))
 })
 
 test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {

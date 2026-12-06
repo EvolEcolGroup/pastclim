@@ -366,9 +366,9 @@ location_slice_from_region_series <- # nolint
 #'   GeoTIFFs) and layers held in memory: all the needed layers in as few
 #'   calls as `max_values` allows. With `n_cores` above 1, the needed layers
 #'   of a single multi-band VRT on disk (e.g. the virtual `CHELSA` datasets)
-#'   are instead split among up to `n_cores` parallel workers, one call each,
-#'   if `x` keeps the geometry of the VRT (each worker reads the bands of the
-#'   VRT that the layers of `x` come from).
+#'   are instead split among up to `n_cores` parallel workers, if `x` keeps
+#'   the geometry of the VRT. Each worker reads the bands of the VRT that its
+#'   layers of `x` come from, in as few calls as `max_values` allows.
 #' * NetCDF files whose chunks hold a single time step (e.g. `Krapp2021`,
 #'   `Beyer2020`), and NetCDF data whose chunks are not known (e.g. layers
 #'   from several files): windows of consecutive layers of `x` (layers 1 to
@@ -396,7 +396,8 @@ location_slice_from_region_series <- # nolint
 #' @param layers a vector of layer indices, of the same length as `cells`
 #'   (`NA` for none)
 #' @param max_values the largest number of values (unique cells by needed
-#'   layers) read in a single window, unless the window has a single layer
+#'   layers) read in a single window (or a single call of a parallel worker),
+#'   unless the window has a single layer
 #' @param max_span the largest number of consecutive layers in a window of
 #'   consecutive layers (not used for the other layouts)
 #' @param call_cost the cost of one [terra::extract()] call, in values read
@@ -446,14 +447,15 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
       # the GDAL options for the workers, keeping any set by the user
       vsi_opts <- vsi_worker_gdal_opts()
 
-      # build plain-data job list so Windows PSOCK workers need no terra ptrs
+      # build plain-data job list so Windows PSOCK workers need no terra ptrs:
+      # the positions in values, cells and bands of the VRT of the values that
+      # each worker reads
       jobs <- lapply(layer_chunks, function(chunk) {
         in_chunk <- valid[layers[valid] %in% chunk]
         list(
-          chunk = chunk,
-          orig_chunk = orig_bands[chunk],
           in_chunk = in_chunk,
-          chunk_cells = unique(cells[in_chunk])
+          cells = cells[in_chunk],
+          bands = orig_bands[layers[in_chunk]]
         )
       })
 
@@ -461,17 +463,36 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
         for (k in names(vsi_opts)) {
           terra::setGDALconfig(k, vsi_opts[[k]])
         }
-        r_sub <- terra::rast(x_source)[[job$orig_chunk]]
-        as.matrix(terra::extract(r_sub, job$chunk_cells, raw = TRUE))
+        r_vrt <- terra::rast(x_source)
+        # the bands of this job, in increasing order, read in groups of bands
+        # whose calls read at most max_values values (unique cells by bands)
+        job_bands <- sort(unique(job$bands))
+        group_size <- max(1L, floor(max_values / length(unique(job$cells))))
+        band_groups <- split(
+          job_bands,
+          ceiling(seq_along(job_bands) / group_size)
+        )
+        # return only the requested values, not every cell in every band
+        job_values <- rep(NA_real_, length(job$cells))
+        for (group in band_groups) {
+          # values whose band is in this group
+          in_group <- which(job$bands %in% group)
+          group_cells <- unique(job$cells[in_group])
+          group_values <- as.matrix(
+            terra::extract(r_vrt[[group]], group_cells, raw = TRUE)
+          )
+          # pick each value from its cell (row) and band (column)
+          job_values[in_group] <- group_values[cbind(
+            match(job$cells[in_group], group_cells),
+            match(job$bands[in_group], group)
+          )]
+        }
+        job_values
       }
 
-      mats <- parallel_lapply(jobs, worker_fn, n_cores = n_workers)
+      job_values <- parallel_lapply(jobs, worker_fn, n_cores = n_workers)
       for (i in seq_along(jobs)) {
-        job <- jobs[[i]]
-        values[job$in_chunk] <- mats[[i]][cbind(
-          match(cells[job$in_chunk], job$chunk_cells),
-          match(layers[job$in_chunk], job$chunk)
-        )]
+        values[jobs[[i]]$in_chunk] <- job_values[[i]]
       }
       return(values)
     }
