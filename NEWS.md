@@ -1,4 +1,6 @@
 # pastclim (development version)
+* new `make_custom_nc()` extracts a regional subset of any `pastclim` dataset (including virtual CHELSA `*_vsi` datasets) into a single local custom netcdf-4 file with per-variable recovery, automatic memory-aware fetch strategy, and optional resampling
+* `region_series()` now opens `dataset = "custom"` netcdf files once via `terra::sds()`, combines `crop` and `mask` into a single pass, and accepts `sf`/`sfc` crop polygons
 * skip live URL validity tests on CRAN and run them only in the `test-coverage` CI workflow (via `PASTCLIM_CHECK_URLS=true`) to avoid server rate limits across parallel CI jobs (#77)
 * `get_land_mask()`: for `Barreto2023`, `WorldClim`, and `paleoclim`, derive the land mask from any already-downloaded variable (preferring `bio01`, then non-ratio climate variables) instead of requiring `bio01`, and give clearer errors and documentation when no suitable variable has been downloaded (#78)
 * `location_slice()`, `location_series()`, and `location_slice_from_region_series()`: `buffer = TRUE` now includes the focal cell together with its neighbours (and documentation clarifies how `buffer` vs `nn_interpol` work); ties in modal `biome` are now broken at random

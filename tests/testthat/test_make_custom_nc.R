@@ -1,0 +1,429 @@
+# set up data path for this test
+data_path <- file.path(tempdir(), "pastclim_data_make_custom_nc")
+unlink(data_path, recursive = TRUE)
+set_data_path(
+  path_to_nc = data_path,
+  ask = FALSE,
+  write_config = FALSE,
+  copy_example = TRUE
+)
+################################################################################
+
+test_that("make_custom_nc validates inputs", {
+  out_nc <- file.path(data_path, "invalid_test.nc")
+
+  expect_error(
+    make_custom_nc(character(0), "Example", out_nc),
+    "bio_variables must be"
+  )
+  expect_error(
+    make_custom_nc("bio01", "custom", out_nc),
+    "dataset cannot be 'custom'"
+  )
+  expect_error(
+    make_custom_nc("bio01", "NotADataset", out_nc),
+    "'dataset' must be one of"
+  )
+  expect_error(
+    make_custom_nc("not_a_var", "Example", out_nc),
+    "not available for Example"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", ""),
+    "path_to_nc must be"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", out_nc, strategy = "invalid"),
+    "strategy must be"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", out_nc, target_res = -1),
+    "target_res must be"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", out_nc, max_mem_gb = 0),
+    "max_mem_gb must be"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", out_nc, compression = 12),
+    "compression must be"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", out_nc, ext = c(1, 2, 3)),
+    "ext should be"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", out_nc, crop = "foo"),
+    "crop should be"
+  )
+  expect_error(
+    make_custom_nc(
+      "bio01", "Example", out_nc,
+      time_bp = 0, time_ce = 1950
+    ),
+    "both time_bp and time_ce"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Example", out_nc, time_bp = -12345),
+    "time_bp should only include"
+  )
+  expect_error(
+    make_custom_nc("bio01", "Krapp2021", out_nc),
+    "not yet downloaded"
+  )
+  # non-overlapping ext and crop
+  expect_error(
+    make_custom_nc(
+      "bio01", "Example", out_nc,
+      ext = c(-170, -160, -50, -40),
+      crop = region_outline$Europe,
+      verbose = FALSE
+    ),
+    "ext and crop do not overlap"
+  )
+})
+
+test_that("make_custom_nc builds a valid custom nc from Example", {
+  out_nc <- file.path(data_path, "sub", "europe_example.nc")
+  meta <- make_custom_nc(
+    bio_variables = c("bio01", "bio12", "biome"),
+    dataset = "Example",
+    path_to_nc = out_nc,
+    time_bp = c(-20000, -10000, 0),
+    ext = region_extent$Europe,
+    verbose = FALSE
+  )
+
+  expect_true(file.exists(out_nc))
+  expect_true(validate_nc(out_nc))
+  expect_equal(meta$path_to_nc, out_nc)
+  expect_equal(meta$bio_variables, c("bio01", "bio12", "biome"))
+  expect_equal(meta$time_bp, c(-20000, -10000, 0))
+  # temp dir removed by default (keep_temp = FALSE)
+  expect_false(dir.exists(paste0(tools::file_path_sans_ext(out_nc), "_temp")))
+
+  # variable metadata preserved
+  var_details <- get_vars_for_dataset(
+    "custom",
+    path_to_nc = out_nc,
+    details = TRUE
+  )
+  expect_equal(var_details$variable, c("bio01", "bio12", "biome"))
+  expect_true(all(nzchar(var_details$long_name)))
+  expect_true(nzchar(var_details$units[var_details$variable == "bio01"]))
+
+  # global provenance attributes written
+  nc_in <- ncdf4::nc_open(out_nc)
+  on.exit(ncdf4::nc_close(nc_in), add = TRUE)
+  expect_equal(
+    ncdf4::ncatt_get(nc_in, 0, "created_by")$value,
+    "pastclim::make_custom_nc"
+  )
+  expect_equal(
+    ncdf4::ncatt_get(nc_in, 0, "source_dataset")$value,
+    "Example"
+  )
+
+  # reading back matches direct region_series()
+  rs_direct <- region_series(
+    time_bp = c(-20000, -10000, 0),
+    bio_variables = c("bio01", "bio12", "biome"),
+    dataset = "Example",
+    ext = region_extent$Europe
+  )
+  rs_custom <- region_series(
+    bio_variables = c("bio01", "bio12", "biome"),
+    dataset = "custom",
+    path_to_nc = out_nc
+  )
+  expect_equal(time_bp(rs_custom), time_bp(rs_direct))
+  expect_equal(names(rs_custom$bio01), names(rs_direct$bio01))
+  expect_equal(
+    as.vector(terra::values(rs_custom$bio01)),
+    as.vector(terra::values(rs_direct$bio01)),
+    tolerance = 1e-5
+  )
+  expect_equal(
+    as.vector(terra::values(rs_custom$bio12)),
+    as.vector(terra::values(rs_direct$bio12)),
+    tolerance = 1e-5
+  )
+  expect_true(!is.null(terra::cats(rs_custom$biome[[1]])[[1]]))
+  expect_equal(
+    as.numeric(terra::values(rs_custom$biome)),
+    as.numeric(terra::values(rs_direct$biome))
+  )
+})
+
+test_that("make_custom_nc handles single time step, time_ce, and time ranges", {
+  # single time step via time_ce
+  out_single <- file.path(data_path, "single_step.nc")
+  make_custom_nc(
+    bio_variables = "bio01",
+    dataset = "Example",
+    path_to_nc = out_single,
+    time_ce = 1950,
+    ext = region_extent$Europe,
+    verbose = FALSE
+  )
+  expect_true(validate_nc(out_single))
+  rs_single <- region_series(
+    bio_variables = "bio01",
+    dataset = "custom",
+    path_to_nc = out_single
+  )
+  expect_equal(terra::nlyr(rs_single$bio01), 1)
+  expect_equal(time_bp(rs_single), 0)
+
+  # list(min, max) time range
+  out_range <- file.path(data_path, "range_step.nc")
+  make_custom_nc(
+    bio_variables = "bio01",
+    dataset = "Example",
+    path_to_nc = out_range,
+    time_bp = list(min = -15000, max = -5000),
+    ext = region_extent$Europe,
+    verbose = FALSE
+  )
+  expect_equal(
+    get_time_bp_steps("custom", path_to_nc = out_range),
+    c(-15000, -10000, -5000)
+  )
+})
+
+test_that("make_custom_nc works with crop polygons (sfg, sf, SpatVector)", {
+  poly_sfg <- region_outline$Europe
+  poly_sf <- sf::st_sf(
+    name = "Europe",
+    geometry = sf::st_sfc(poly_sfg, crs = 4326)
+  )
+
+  out_crop <- file.path(data_path, "crop_sf.nc")
+  make_custom_nc(
+    bio_variables = "bio01",
+    dataset = "Example",
+    path_to_nc = out_crop,
+    time_bp = c(-10000, 0),
+    crop = poly_sf,
+    verbose = FALSE
+  )
+  expect_true(validate_nc(out_crop))
+
+  rs_direct <- region_series(
+    time_bp = c(-10000, 0),
+    bio_variables = "bio01",
+    dataset = "Example",
+    crop = poly_sfg
+  )
+  rs_custom <- region_series(
+    bio_variables = "bio01",
+    dataset = "custom",
+    path_to_nc = out_crop
+  )
+  expect_equal(
+    as.vector(terra::values(rs_custom$bio01)),
+    as.vector(terra::values(rs_direct$bio01)),
+    tolerance = 1e-5
+  )
+})
+
+test_that("make_custom_nc supports per_variable strategy and target_res", {
+  out_pv <- file.path(data_path, "per_var_resamp.nc")
+  meta <- make_custom_nc(
+    bio_variables = c("bio01", "biome"),
+    dataset = "Example",
+    path_to_nc = out_pv,
+    time_bp = c(-10000, 0),
+    ext = region_extent$Europe,
+    target_res = 2,
+    strategy = "per_variable",
+    verbose = FALSE
+  )
+  expect_equal(meta$fetch_strategy, "per_variable")
+  expect_true(validate_nc(out_pv))
+  expect_equal(get_resolution("custom", path_to_nc = out_pv), c(2, 2))
+
+  # tiny max_mem_gb triggers automatic per_variable selection
+  out_auto <- file.path(data_path, "auto_pv.nc")
+  meta_auto <- make_custom_nc(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "Example",
+    path_to_nc = out_auto,
+    time_bp = c(-10000, 0),
+    ext = region_extent$Europe,
+    max_mem_gb = 1e-9,
+    verbose = FALSE
+  )
+  expect_equal(meta_auto$fetch_strategy, "per_variable")
+
+  # target_res finer than or equal to native resolution warns and skips
+  out_fine <- file.path(data_path, "fine_res.nc")
+  expect_warning(
+    make_custom_nc(
+      bio_variables = "bio01",
+      dataset = "Example",
+      path_to_nc = out_fine,
+      time_bp = 0,
+      ext = region_extent$Europe,
+      target_res = 0.5,
+      verbose = FALSE
+    ),
+    "skipping resampling"
+  )
+  expect_equal(
+    get_resolution("custom", path_to_nc = out_fine),
+    get_resolution("Example")
+  )
+})
+
+test_that("make_custom_nc supports keep_temp, resume, append, and overwrite", {
+  out_nc <- file.path(data_path, "resume_test.nc")
+  t_dir <- file.path(data_path, "resume_temps")
+
+  # step 1: build with bio01 only and keep temp files
+  make_custom_nc(
+    bio_variables = "bio01",
+    dataset = "Example",
+    path_to_nc = out_nc,
+    time_bp = c(-10000, 0),
+    ext = region_extent$Europe,
+    keep_temp = TRUE,
+    temp_dir = t_dir,
+    verbose = FALSE
+  )
+  expect_true(file.exists(file.path(t_dir, "bio01_resume_test.nc")))
+  expect_equal(get_vars_for_dataset("custom", path_to_nc = out_nc), "bio01")
+
+  # step 2: re-running with overwrite = FALSE and same var does nothing
+  expect_message(
+    make_custom_nc(
+      bio_variables = "bio01",
+      dataset = "Example",
+      path_to_nc = out_nc,
+      time_bp = c(-10000, 0),
+      ext = region_extent$Europe,
+      overwrite = FALSE,
+      temp_dir = t_dir,
+      verbose = TRUE
+    ),
+    "already present"
+  )
+
+  # step 3: overwrite = FALSE appends missing bio12 while preserving bio01
+  make_custom_nc(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "Example",
+    path_to_nc = out_nc,
+    time_bp = c(-10000, 0),
+    ext = region_extent$Europe,
+    overwrite = FALSE,
+    keep_temp = FALSE,
+    temp_dir = t_dir,
+    verbose = FALSE
+  )
+  expect_true(validate_nc(out_nc))
+  expect_equal(
+    get_vars_for_dataset("custom", path_to_nc = out_nc),
+    c("bio01", "bio12")
+  )
+  expect_false(file.exists(file.path(t_dir, "bio12_resume_test.nc")))
+
+  # step 4: mismatched time axis with overwrite = FALSE errors cleanly
+  expect_error(
+    make_custom_nc(
+      bio_variables = c("bio01", "bio10"),
+      dataset = "Example",
+      path_to_nc = out_nc,
+      time_bp = 0,
+      ext = region_extent$Europe,
+      overwrite = FALSE,
+      verbose = FALSE
+    ),
+    "does not match"
+  )
+
+  # step 5: overwrite = TRUE rebuilds from scratch with new variables/times
+  make_custom_nc(
+    bio_variables = "bio10",
+    dataset = "Example",
+    path_to_nc = out_nc,
+    time_bp = 0,
+    ext = region_extent$Europe,
+    overwrite = TRUE,
+    verbose = FALSE
+  )
+  expect_equal(get_vars_for_dataset("custom", path_to_nc = out_nc), "bio10")
+  expect_equal(get_time_bp_steps("custom", path_to_nc = out_nc), 0)
+})
+
+test_that("make_custom_nc downloads a tiny chunk from CHELSA VSI datasets", {
+  skip_on_cran()
+  skip_if_offline()
+
+  # 0.05 x 0.05 deg box at 0.5 arcmin = 6 x 6 pixels (very small chunk)
+  tiny_ext <- c(10.0, 10.05, 46.0, 46.05)
+
+  # 1. CHELSA 2.1 present (single time step, tiled COG on chelsa02)
+  out_c21 <- file.path(data_path, "chelsa_21_tiny.nc")
+  make_custom_nc(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "CHELSA_2.1_0.5m_vsi",
+    path_to_nc = out_c21,
+    ext = tiny_ext,
+    overwrite = TRUE,
+    verbose = FALSE
+  )
+  expect_true(file.exists(out_c21))
+  expect_true(validate_nc(out_c21))
+
+  rs_c21_custom <- region_series(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "custom",
+    path_to_nc = out_c21
+  )
+  rs_c21_direct <- region_series(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "CHELSA_2.1_0.5m_vsi",
+    ext = tiny_ext
+  )
+  expect_equal(time_bp(rs_c21_custom), time_bp(rs_c21_direct))
+  expect_equal(
+    as.vector(terra::values(rs_c21_custom$bio01)),
+    as.vector(terra::values(rs_c21_direct$bio01)),
+    tolerance = 1e-4
+  )
+  expect_equal(
+    as.vector(terra::values(rs_c21_custom$bio12)),
+    as.vector(terra::values(rs_c21_direct$bio12)),
+    tolerance = 1e-4
+  )
+
+  # 2. CHELSA-TraCE21k (two time steps, per_variable strategy)
+  out_tr <- file.path(data_path, "chelsa_trace21k_tiny.nc")
+  make_custom_nc(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+    path_to_nc = out_tr,
+    time_bp = c(-100, 0),
+    ext = tiny_ext,
+    strategy = "per_variable",
+    overwrite = TRUE,
+    verbose = FALSE
+  )
+  expect_true(file.exists(out_tr))
+  expect_true(validate_nc(out_tr))
+
+  rs_tr_custom <- region_series(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "custom",
+    path_to_nc = out_tr
+  )
+  expect_equal(time_bp(rs_tr_custom), c(-100, 0))
+  expect_equal(terra::nlyr(rs_tr_custom$bio01), 2)
+  expect_equal(terra::nlyr(rs_tr_custom$bio12), 2)
+  expect_true(all(is.finite(terra::values(rs_tr_custom$bio01))))
+})
+
+################################################################################
+# clean up for the next test
+unlink(data_path, recursive = TRUE)
