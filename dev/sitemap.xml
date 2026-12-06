@@ -50,6 +50,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_worldclim_future.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_worldclim_present.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/downscale_ice_mask.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/extract_cell_layer.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/filenames_chelsa_future.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/filenames_chelsa_present.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/filenames_chelsa_trace21k.html</loc></url>
@@ -89,6 +90,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/paleoclim_1.0.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/pastclim-package.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/pastclim_rast.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/project_lonlat_coords.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/region_extent.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/region_outline.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/region_outline_union.html</loc></url>

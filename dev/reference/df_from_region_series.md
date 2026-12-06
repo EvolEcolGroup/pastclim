@@ -24,7 +24,8 @@ df_from_region_series(x, xy = TRUE)
 ## Value
 
 a data.frame where each cell each raster layer (i.e. timestep) is a row,
-and the available variables are columns.
+and the available variables are columns. Rows are numbered from 1 (use
+`xy = TRUE` to identify the cells by their coordinates).
 
 ## Details
 

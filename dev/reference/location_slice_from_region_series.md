@@ -44,7 +44,11 @@ location_slice_from_region_series(
   a vector of length two giving the names of the "x" and "y"
   coordinates, as found in `data`. If left to NULL, the function will
   try to guess the columns based on standard names `c("x", "y")`,
-  `c("X","Y")`, `c("longitude", "latitude")`, or `c("lon", "lat")`
+  `c("X","Y")`, `c("longitude", "latitude")`, or `c("lon", "lat")`.
+  Coordinates whose names contain "lon" and "lat" (e.g. `longitude` and
+  `latitude`), with values within the ranges of longitude and latitude,
+  are taken as geographic, and projected (with a warning) to the
+  coordinate reference system of the climate data if it is projected.
 
 - region_series:
 

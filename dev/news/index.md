@@ -2,6 +2,47 @@
 
 ## pastclim (development version)
 
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md),
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  and
+  [`location_slice_from_region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice_from_region_series.md):
+  fix `nn_interpol` and `buffer` for longitude/latitude locations in
+  projected custom datasets
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md),
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  and
+  [`location_slice_from_region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice_from_region_series.md):
+  fix locations outside the raster (or with `NA` coordinates) getting
+  the value of the first cell with `nn_interpol` or `buffer`, which gave
+  wrong values for cropped or custom datasets
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  and
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  stop with an error for non-numeric coordinates, also with
+  `buffer = TRUE` (where they were coerced to numbers)
+- speed up
+  [`delta_downscale()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_downscale.md)
+  with `range_limits`
+- speed up
+  [`get_land_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_land_mask.md)
+  and
+  [`get_ice_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/get_ice_mask.md)
+  for `Example`, `Beyer2020` and `Krapp2021`
+- [`df_from_region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/df_from_region_series.md)
+  is much faster for long series (9x for the 72 time steps of
+  `Beyer2020`); its rows are now numbered from 1, rather than named
+  after mangled cell numbers
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  and
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  find the closest time step of many dates much faster, and stop with a
+  clear error for `NA` dates
+- [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  and
+  [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  read each cell once, and only for the time steps needed
+  ([`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  up to 2x faster, with a third of the memory)
 - skip live URL validity tests on CRAN and run them only in the
   `test-coverage` CI workflow (via `PASTCLIM_CHECK_URLS=true`) to avoid
   server rate limits across parallel CI jobs

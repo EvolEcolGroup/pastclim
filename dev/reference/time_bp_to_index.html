@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9013</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9014</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,7 +55,7 @@
 
 
 <dl><dt id="arg-time-bp">time_bp<a class="anchor" aria-label="anchor" href="#arg-time-bp"></a></dt>
-<dd><p>vector of times BP</p></dd>
+<dd><p>vector of times BP (without <code>NA</code>)</p></dd>
 
 
 <dt id="arg-time-steps">time_steps<a class="anchor" aria-label="anchor" href="#arg-time-steps"></a></dt>
@@ -65,6 +65,14 @@
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>the indeces for the relevant time steps</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>For each date, the closest time step is found with a binary search
+(<code><a href="https://rdrr.io/r/base/findInterval.html" class="external-link">findInterval()</a></code>) among the sorted time steps, rather than by computing
+the distance to every time step. When a date is equally close to two time
+steps, the one that comes first in <code>time_steps</code> is chosen, as
+<code>which.min(abs(time_bp - time_steps))</code> would.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

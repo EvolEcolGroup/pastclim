@@ -11,7 +11,7 @@ associated with each location)."><meta property="og:image" content="https://evol
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9013</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9014</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,7 +91,11 @@ years before present (negative values represent time before present, i.e.
 <dd><p>a vector of length two giving the names of the "x" and "y"
 coordinates, as found in <code>data</code>. If left to NULL, the function will try to
 guess the columns based on standard names <code>c("x", "y")</code>, <code>c("X","Y")</code>,
-<code>c("longitude", "latitude")</code>, or <code>c("lon", "lat")</code></p></dd>
+<code>c("longitude", "latitude")</code>, or <code>c("lon", "lat")</code>. Coordinates whose
+names contain "lon" and "lat" (e.g. <code>longitude</code> and <code>latitude</code>), with
+values within the ranges of longitude and latitude, are taken as
+geographic, and projected (with a warning) to the coordinate reference
+system of the climate data if it is projected.</p></dd>
 
 
 <dt id="arg-region-series">region_series<a class="anchor" aria-label="anchor" href="#arg-region-series"></a></dt>

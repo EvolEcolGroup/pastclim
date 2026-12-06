@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9013</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9014</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,23 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
-<ul><li>skip live URL validity tests on CRAN and run them only in the <code>test-coverage</code> CI workflow (via <code>PASTCLIM_CHECK_URLS=true</code>) to avoid server rate limits across parallel CI jobs (<a href="https://github.com/EvolEcolGroup/pastclim/issues/77" class="external-link">#77</a>)</li>
+<ul><li>
+<code><a href="../reference/location_slice.html">location_slice()</a></code>, <code><a href="../reference/location_series.html">location_series()</a></code> and <code><a href="../reference/location_slice_from_region_series.html">location_slice_from_region_series()</a></code>: fix <code>nn_interpol</code> and <code>buffer</code> for longitude/latitude locations in projected custom datasets</li>
+<li>
+<code><a href="../reference/location_slice.html">location_slice()</a></code>, <code><a href="../reference/location_series.html">location_series()</a></code> and <code><a href="../reference/location_slice_from_region_series.html">location_slice_from_region_series()</a></code>: fix locations outside the raster (or with <code>NA</code> coordinates) getting the value of the first cell with <code>nn_interpol</code> or <code>buffer</code>, which gave wrong values for cropped or custom datasets</li>
+<li>
+<code><a href="../reference/location_slice.html">location_slice()</a></code> and <code><a href="../reference/location_series.html">location_series()</a></code> stop with an error for non-numeric coordinates, also with <code>buffer = TRUE</code> (where they were coerced to numbers)</li>
+<li>speed up <code><a href="../reference/delta_downscale.html">delta_downscale()</a></code> with <code>range_limits</code>
+</li>
+<li>speed up <code><a href="../reference/get_land_mask.html">get_land_mask()</a></code> and <code><a href="../reference/get_ice_mask.html">get_ice_mask()</a></code> for <code>Example</code>, <code>Beyer2020</code> and <code>Krapp2021</code>
+</li>
+<li>
+<code><a href="../reference/df_from_region_series.html">df_from_region_series()</a></code> is much faster for long series (9x for the 72 time steps of <code>Beyer2020</code>); its rows are now numbered from 1, rather than named after mangled cell numbers</li>
+<li>
+<code><a href="../reference/location_slice.html">location_slice()</a></code> and <code><a href="../reference/location_series.html">location_series()</a></code> find the closest time step of many dates much faster, and stop with a clear error for <code>NA</code> dates</li>
+<li>
+<code><a href="../reference/location_series.html">location_series()</a></code> and <code><a href="../reference/location_slice.html">location_slice()</a></code> read each cell once, and only for the time steps needed (<code><a href="../reference/location_series.html">location_series()</a></code> up to 2x faster, with a third of the memory)</li>
+<li>skip live URL validity tests on CRAN and run them only in the <code>test-coverage</code> CI workflow (via <code>PASTCLIM_CHECK_URLS=true</code>) to avoid server rate limits across parallel CI jobs (<a href="https://github.com/EvolEcolGroup/pastclim/issues/77" class="external-link">#77</a>)</li>
 <li>
 <code><a href="../reference/get_land_mask.html">get_land_mask()</a></code>: for <code>Barreto2023</code>, <code>WorldClim</code>, and <code>paleoclim</code>, derive the land mask from any already-downloaded variable (preferring <code>bio01</code>, then non-ratio climate variables) instead of requiring <code>bio01</code>, and give clearer errors and documentation when no suitable variable has been downloaded (<a href="https://github.com/EvolEcolGroup/pastclim/issues/78" class="external-link">#78</a>)</li>
 <li>
