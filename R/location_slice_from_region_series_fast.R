@@ -16,7 +16,11 @@
 #' @param coords a vector of length two giving the names of the "x" and "y"
 #'   coordinates, as found in `data`. If left to NULL, the function will try to
 #'   guess the columns based on standard names `c("x", "y")`, `c("X","Y")`,
-#'   `c("longitude", "latitude")`, or `c("lon", "lat")`
+#'   `c("longitude", "latitude")`, or `c("lon", "lat")`. Coordinates whose
+#'   names contain "lon" and "lat" (e.g. `longitude` and `latitude`), with
+#'   values within the ranges of longitude and latitude, are taken as
+#'   geographic, and projected (with a warning) to the coordinate reference
+#'   system of the climate data if it is projected.
 #' @param region_series a [`terra::SpatRasterDataset`] obtained with
 #'   [region_series()]
 #' @param nn_interpol boolean determining whether nearest neighbour
@@ -138,12 +142,16 @@ location_slice_from_region_series <- # nolint
     )
     locations_data$time_bp_slice <- times[time_indeces]
 
-    # the raster cell of each location (NA if outside the raster), as used by
-    # terra::extract() for these coordinates
-    location_cells <- terra::cellFromXY(
-      climate_brick[[1]],
-      as.matrix(coords_df)
-    )
+    # the coordinates of each location, in the CRS of the raster: longitude
+    # and latitude are projected if the raster is projected, as
+    # terra::extract() does for a data.frame of coordinates (cell numbers are
+    # already in the CRS of the raster)
+    location_xy <- as.matrix(coords_df)
+    if (inherits(x, "data.frame")) {
+      location_xy <- project_lonlat_coords(location_xy, climate_brick[[1]])
+    }
+    # the raster cell of each location (NA if outside the raster)
+    location_cells <- terra::cellFromXY(climate_brick[[1]], location_xy)
 
     # the locations that fall within the raster (a location outside the
     # raster has no cell, and terra::adjacent() would treat its NA cell as
@@ -499,6 +507,64 @@ layer_chunk_size <- function(cells, layers, blocks, max_values, max_span,
     needed_window <- needed_window %/% 2L
   }
   best_size
+}
+
+
+#' Project longitude and latitude coordinates to the CRS of a raster
+#'
+#' Internal function to give coordinates in the coordinate reference system
+#' (CRS) of a raster, as [terra::extract()] does for a data.frame of
+#' coordinates.
+#'
+#' @details The coordinates are taken as longitude and latitude when
+#' [terra::vect()] guesses so from their names and values: the name of the
+#' first column contains "lon" and that of the second "lat" (e.g. `longitude`
+#' and `latitude`), and the values of the locations with complete coordinates
+#' are within the ranges of longitude and latitude. They are then projected
+#' (with a warning) to the CRS of `x`, if `x` has a CRS that is not
+#' longitude/latitude. Other coordinates, and all coordinates for a raster
+#' without a CRS or in longitude/latitude, are returned unchanged.
+#'
+#' @param xy a numeric matrix of coordinates, with two named columns (x and y)
+#' @param x a [`terra::SpatRaster`]
+#' @returns `xy`, projected to the CRS of `x` if needed (`NA` coordinates stay
+#'   `NA`)
+#' @keywords internal
+
+project_lonlat_coords <- function(xy, x) {
+  # nothing to do for a raster without a CRS, or in longitude/latitude
+  if (terra::crs(x) == "" || isTRUE(terra::is.lonlat(x, warn = FALSE))) {
+    return(xy)
+  }
+  # only complete coordinates can be projected (the others stay NA)
+  complete_xy <- stats::complete.cases(xy)
+  if (!any(complete_xy)) {
+    return(xy)
+  }
+  # guess whether the coordinates are longitude/latitude from their names and
+  # values, with the rules of terra::vect() that terra::extract() uses: the
+  # guessed CRS is either longitude/latitude or none. Unlike terra::extract(),
+  # only the complete coordinates are checked: the values of locations with an
+  # NA coordinate (which can not be projected, and stay NA) do not count
+  xy_crs <- terra::crs(terra::vect(
+    as.data.frame(xy[complete_xy, , drop = FALSE]),
+    geom = colnames(xy),
+    quiet = TRUE
+  ))
+  if (xy_crs == "") {
+    return(xy)
+  }
+  warning(
+    "transforming longitude/latitude coordinates to the CRS of the ",
+    "raster"
+  )
+  # project the complete coordinates to the CRS of the raster
+  xy[complete_xy, ] <- terra::project(
+    xy[complete_xy, , drop = FALSE],
+    from = xy_crs,
+    to = terra::crs(x)
+  )
+  xy
 }
 
 

@@ -2,24 +2,27 @@
 
 A review of the whole package for speed, after the performance pass of
 PR #97. Each fix is one commit on the local branch `speedreview`, made from
-`dev` at `a6d21e8` ("Update dev_notes for PR #101 / issue #77"). The branch
-is not pushed yet.
+`dev` at `a6d21e8` ("Update dev_notes for PR #101 / issue #77"), and pushed
+as PR #102.
 
 ## Summary
 
-- **Branch:** `speedreview` (local), base `dev` `a6d21e8`, tip `c3824b2`.
-- **Fix commits:** 11: 6 speed fixes, 3 follow-ups from the independent
-  check (one of them documentation only), and 2 bug fixes it found. Plus
-  the version bump to `2.2.0.9014` (`e6e9d2d`). The bump is not the last
+- **Branch:** `speedreview` (PR #102), base `dev` `a6d21e8`, last fix
+  `19f6ab4`.
+- **Fix commits:** 14: 6 speed fixes, 3 follow-ups from the independent
+  check (one of them documentation only), and 2 bug fixes it found; then,
+  from CodeRabbit's review of PR #102, 1 bug fix (`1222bfec`) and 2
+  follow-ups from its independent check (documentation, test). Plus the
+  version bump to `2.2.0.9014` (`e6e9d2d`). The bump is not the last
   commit: the follow-ups came later, and a second bump in the same PR would
   break the one-bump-per-PR rule.
-- **Findings not fixed:** 5, none blocking.
+- **Findings not fixed:** 6, none blocking.
 - **Headline numbers** (laptop, indicative; medians of 3 runs):
   `df_from_region_series()` over the 72 time steps of a world-wide
   `Beyer2020` series 123 s → 13.6 s; `location_series()` of 100 locations
   over the 800 time steps of `Krapp2021` 8.2 s → 4.3 s and 1.5 GB → 0.56 GB.
-- **Behaviour changes:** four, all decided by Andrea, plus three on odd
-  inputs (see below).
+- **Behaviour changes:** four, all decided by Andrea, one from the PR
+  review, plus four on odd inputs (see below).
 
 ## Verification
 
@@ -32,6 +35,9 @@ is not pushed yet.
 | Outputs `dev` vs tip (`identical()`) | identical in 33 checks on `Example`, `Beyer2020` and `Krapp2021`, except the intended changes (row names, `NA` dates); 8 further checks of the masks identical |
 | Each test fails before its fix | yes, with the exceptions below |
 | Independent check by a second agent (dev vs tip) | no change for realistic input apart from the intended ones; it found the regression fixed in `3a758a71`, the change fixed in `decf4f63`, the older bug fixed in `c3824b2b`, a documentation error (`25d0ac7a`) and the odd-input changes below |
+| PR review fix: full test suite at `1222bfec` (`devtools::test()`, `NOT_CRAN=true`, terra 1.9-60) | 1514 expectations, 3 failures, all in the live HYDE URL test (`test_filenames_hyde.R`: Zenodo answered 500 or timed out at the time; the test is not changed by this PR), 2 skipped as above; the test file of `19f6ab4e` passes |
+| PR review fix: `lintr::lint_package()` | the same 5 lints as above |
+| PR review fix: independent check by a second agent (`dev`, `3e5875ad`, `1222bfec`) | longitude/latitude on projected series: direct values identical to `dev` (20 comparisons on 4 projections, 2000 points each, and 14 input cases); `nn_interpol`/`buffer` identical to the same points in native x/y; `Example`: 92 result sets identical to `3e5875ad`, without new warnings; it found the comment corrected in `bbbaeb90`, the test gap closed in `19f6ab4e`, the odd-input change and the finding on terra 1.8-93 below |
 
 Exceptions to "each test fails before the fix":
 
@@ -42,7 +48,9 @@ Exceptions to "each test fails before the fix":
   code by design.
 - The `extract_cell_layer()` test (`1e6dbcf9`) fails before the fix only
   because the helper did not exist; the commit is performance only.
-- `25d0ac7a` changes documentation only.
+- `25d0ac7a` and `bbbaeb90` change documentation only.
+- `19f6ab4e` only extends the test of `1222bfec`; it fails on the code
+  before `1222bfec`.
 
 ## How the review was done
 
@@ -122,6 +130,18 @@ change no hot path and were not timed.
   out of range) now stay `NA`; on `dev` they took the value of cell 1,
   which is `NA` on the global datasets but not on cropped or custom ones.
 
+### From the PR review (CodeRabbit)
+
+- `location_slice()`, `location_series()`,
+  `location_slice_from_region_series()` on projected custom datasets:
+  coordinates named as longitude/latitude (with values in range) are
+  projected to the CRS of the dataset, as `terra::extract()` did on `dev`,
+  now with pastclim's warning ("transforming longitude/latitude coordinates
+  to the CRS of the raster") instead of terra's. With `nn_interpol` or
+  `buffer`, `dev` used the raw coordinates for the neighbours and gave wrong
+  values (the neighbours of cell 0); they are now right, and the warning
+  also appears with `buffer = TRUE`.
+
 ### On odd inputs (found by the independent check, not changed back)
 
 - `time_bp_to_index()` with dates of `Inf` or `-Inf`: `dev` gave the first
@@ -133,6 +153,11 @@ change no hot path and were not timed.
 - `delta_downscale()` accepts `range_limits = c(NA, NA)` given as a logical
   vector (`dev` stopped); the numeric `c(NA_real_, NA_real_)` that `range()`
   returns behaves as on `dev` (no change).
+- `location_slice_from_region_series()` on a custom dataset without a CRS,
+  with coordinates named as longitude/latitude (values in range): `dev`
+  stopped with "missing value where TRUE/FALSE needed" (from
+  `terra::is.lonlat()` on an unknown CRS) without `buffer`; the branch uses
+  the coordinates as they are (since `1e6dbcf9`).
 
 ## Fixes by area
 
@@ -157,6 +182,17 @@ change no hot path and were not timed.
   was found by computing the distance to every time step in an R loop; now
   a binary search (`findInterval()`) with the same tie-breaking, and a clear
   error for `NA` dates *[25x on 200,000 dates; behaviour change for `NA`]*
+- [ ] `1222bfec` · `location_slice_from_region_series()`, new internal
+  `project_lonlat_coords()` — since `1e6dbcf9`, longitude/latitude
+  locations in projected custom datasets were not projected to the CRS of
+  the dataset (as `terra::extract()` did) and became `NA`; now projected,
+  with a warning, before the cells are computed, which also fixes
+  `nn_interpol` and `buffer` for them (wrong on `dev`) *[regression found
+  by CodeRabbit; wrong values on `dev` with `nn_interpol`/`buffer`]*
+- [ ] `bbbaeb90` · `project_lonlat_coords()` docs — it checks the ranges on
+  complete coordinates only, unlike `terra::extract()` *[documentation]*
+- [ ] `19f6ab4e` · test of `1222bfec` — also checks a location whose own
+  cell has data, read without `nn_interpol` *[test]*
 
 ### Region series to data frames
 
@@ -198,7 +234,27 @@ change no hot path and were not timed.
   layer by layer costs about 7 ms per `terra::extract()` call (the file is
   opened at each call) plus 3 ms per layer subset, i.e. about 7 s per
   variable. A hybrid that reads layer by layer when there are few cells per
-  layer could roughly halve this case; it was not tried.
+  layer could roughly halve this case; it was not tried (later tried on the
+  local branch `speedreview2`: layer by layer is about 2x slower; see
+  `handover.md`). CodeRabbit raised
+  the same point on PR #102 (10,000 cells over 800 layers read 8 million
+  values to return 10,000). It is not a regression with current terra:
+  since terra 1.9-50, `terra::extract(layer = )` on points reads the whole
+  block of locations by distinct layers (up to 2^26 values), one row per
+  location rather than per distinct cell; only terra 1.8-93 to 1.9-34 read
+  layer by layer.
+
+### terra versions
+
+- On terra 1.8-93 to 1.9-0 (pastclim requires `terra (>= 1.8-93)`), a
+  projected custom dataset with coordinate columns named as
+  longitude/latitude but holding projected values makes
+  `project_lonlat_coords()` stop with "Expecting a single string value"
+  (`terra::vect()` leaves the CRS `NULL` when the values are out of range).
+  `dev` failed in the same way through `terra::extract()`. Inferred from
+  terra's source, not run on those versions. Requiring `terra (>= 1.9-1)`,
+  or a `tryCatch()` around `terra::vect()`, would avoid it. Resolved in
+  PR #104: pastclim requires `terra (>= 1.9-1)` (Andrea, 2026-12-06).
 
 ### Region series of categorical variables
 

@@ -21,7 +21,11 @@
 #' @param coords a vector of length two giving the names of the "x" and "y"
 #'   coordinates, as found in `data`. If left to NULL, the function will try to
 #'   guess the columns based on standard names `c("x", "y")`, `c("X","Y")`,
-#'   `c("longitude", "latitude")`, or `c("lon", "lat")`
+#'   `c("longitude", "latitude")`, or `c("lon", "lat")`. Coordinates whose
+#'   names contain "lon" and "lat" (e.g. `longitude` and `latitude`), with
+#'   values within the ranges of longitude and latitude, are taken as
+#'   geographic, and projected (with a warning) to the coordinate reference
+#'   system of the climate data if it is projected.
 #' @param bio_variables vector of names of variables to be extracted.
 #' @param dataset string defining the dataset to use. If set to "custom", then a
 #'   single nc file is used from "path_to_nc"

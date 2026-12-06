@@ -4,6 +4,7 @@
 * `location_slice()` and `location_series()` with `nn_interpol` (the default of `location_slice()` only) read the neighbours together with the locations, up to 1.5x faster over `Krapp2021`
 * `location_slice()` uses about half the memory with dates spread over many time steps (2000 locations over `Krapp2021`), and is slightly faster
 * fix `location_series()` with integer cell numbers
+* `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix `nn_interpol` and `buffer` for longitude/latitude locations in projected custom datasets
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix locations outside the raster (or with `NA` coordinates) getting the value of the first cell with `nn_interpol` or `buffer`, which gave wrong values for cropped or custom datasets
 * `location_slice()` and `location_series()` stop with an error for non-numeric coordinates, also with `buffer = TRUE` (where they were coerced to numbers)
 * speed up `delta_downscale()` with `range_limits`
@@ -18,9 +19,11 @@
 * remove dead `disagg()` branch in `delta_downscale()`
 * migrate CHELSA 2.1 present and future URLs to the 512x512 tiled Cloud-Optimized GeoTIFFs on `chelsa02` (faster `/vsicurl/` crops and extractions, and fixes 10x future `npp` scaling; monthly temperatures converted from Kelvin to degrees Celsius via VRT offset)
 * speed up `bioclim_vars()`, `koeppen_geiger()`, `location_slice_from_region_series()` (`nn_interpol`/`buffer`), `region_series()` (crop before mask), `distance_from_sea()`, `make_land_mask()`, and virtual CHELSA VRT setup
-* pastclim now requires terra >= 1.8-93: with earlier versions, extracting
+* pastclim now requires terra >= 1.9-1: with earlier versions, extracting
   categorical variables (e.g. `biome`) with `layer` in `location_slice()`
-  and `location_series()` returns incorrect results.
+  and `location_series()` returns incorrect results, and coordinates named
+  as longitude/latitude but holding projected values stop with an error on
+  projected custom datasets
 * `download_worldclim_future()`: download files sequentially at all resolutions (including `10m`) so `geodata.ucdavis.edu` does not time out concurrent requests, and fix VRT file naming for monthly variables (#93)
 * `download_worldclim_present()`: fix the check for missing files in downloaded zip archives
 * `clean_data_path()`: keep `worldclim_2.1` and `paleoclim_1.0` cache directories instead of flagging them as obsolete (#93)
