@@ -184,6 +184,45 @@ test_that("crop on region series", {
     dataset = "Example",
     crop = region_outline$Eurasia
   ), NA)
+
+  # sf and sfc crop objects also work
+  eurasia_sfc <- sf::st_sfc(region_outline$Eurasia, crs = 4326)
+  eurasia_sf <- sf::st_sf(name = "Eurasia", geometry = eurasia_sfc)
+  rs_sfg <- region_series(
+    time_bp = -20000,
+    bio_variables = "bio01",
+    dataset = "Example",
+    crop = region_outline$Eurasia
+  )
+  rs_sf <- region_series(
+    time_bp = -20000,
+    bio_variables = "bio01",
+    dataset = "Example",
+    crop = eurasia_sf
+  )
+  expect_equal(
+    as.vector(terra::values(rs_sf$bio01)),
+    as.vector(terra::values(rs_sfg$bio01))
+  )
+
+  # custom dataset fast path preserves layer names, ext, and crop
+  example_filename <- getOption("pastclim.dataset_list")$file_name[
+    getOption("pastclim.dataset_list")$dataset == "Example"
+  ][1]
+  path_to_example_nc <- system.file("/extdata/", example_filename,
+    package = "pastclim"
+  )
+  rs_custom <- region_series(
+    time_bp = c(-20000, -10000),
+    bio_variables = c("BIO1", "BIO12"),
+    dataset = "custom",
+    path_to_nc = path_to_example_nc,
+    ext = region_extent$Europe,
+    crop = region_outline$Europe
+  )
+  expect_equal(names(rs_custom$BIO1), c("BIO1_-20000", "BIO1_-10000"))
+  expect_equal(terra::varnames(rs_custom$BIO1), "BIO1")
+  expect_equal(time_bp(rs_custom), c(-20000, -10000))
 })
 
 ################################################################################
