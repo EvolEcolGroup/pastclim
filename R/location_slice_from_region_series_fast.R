@@ -366,9 +366,11 @@ location_slice_from_region_series <- # nolint
 #'   GeoTIFFs) and layers held in memory: all the needed layers in as few
 #'   calls as `max_values` allows. With `n_cores` above 1, the needed layers
 #'   of a single multi-band VRT on disk (e.g. the virtual `CHELSA` datasets)
-#'   are instead split among up to `n_cores` parallel workers, if `x` keeps
-#'   the geometry of the VRT. Each worker reads the bands of the VRT that its
-#'   layers of `x` come from, in as few calls as `max_values` allows.
+#'   are instead split among up to `n_cores` parallel workers, if `x` reads
+#'   the bands of the VRT as they are stored (the same geometry, and no
+#'   missing-value flag, scale or offset set on `x` with [terra::NAflag()] or
+#'   [terra::scoff()]). Each worker reopens the VRT and reads the bands that
+#'   its layers of `x` come from, in as few calls as `max_values` allows.
 #' * NetCDF files whose chunks hold a single time step (e.g. `Krapp2021`,
 #'   `Beyer2020`), and NetCDF data whose chunks are not known (e.g. layers
 #'   from several files): windows of consecutive layers of `x` (layers 1 to
@@ -431,16 +433,24 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   if (n_cores > 1L && length(needed_layers) > 1L &&
         !terra::inMemory(x) && length(x_source) == 1L &&
         is_vrt_file(x_source)) {
+    # the VRT as stored on disk, as the workers open it
+    r_src <- terra::rast(x_source)
     # the band of the VRT that each layer of x reads (x may be a subset of the
     # VRT, in any order, and its time steps may have been changed, so they
     # cannot be used to find the bands)
     orig_bands <- terra::sources(x, bands = TRUE)$bands
-    geom_ok <- length(orig_bands) == terra::nlyr(x) && !anyNA(orig_bands) &&
-      isTRUE(terra::compareGeom(
-        x[[1L]], terra::rast(x_source)[[1L]],
-        stopOnError = FALSE
-      ))
-    if (geom_ok) {
+    # the workers reopen the VRT, so x must read its bands as they are stored:
+    # the same geometry, and no missing-value flag, scale or offset set on x
+    # alone (with terra::NAflag<- or terra::scoff<-), which the workers would
+    # not apply; otherwise the serial path below is used
+    reopen_ok <- length(orig_bands) == terra::nlyr(x) && !anyNA(orig_bands) &&
+      isTRUE(terra::compareGeom(x[[1L]], r_src[[1L]], stopOnError = FALSE)) &&
+      identical(terra::NAflag(x), terra::NAflag(r_src)) &&
+      identical(
+        terra::scoff(x),
+        terra::scoff(r_src)[orig_bands, , drop = FALSE]
+      )
+    if (reopen_ok) {
       n_workers <- min(as.integer(n_cores), length(needed_layers))
       chunk_groups <- cut(seq_along(needed_layers), n_workers, labels = FALSE)
       layer_chunks <- split(needed_layers, chunk_groups)

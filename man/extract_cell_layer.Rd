@@ -71,9 +71,11 @@ decompressed once per call.
 GeoTIFFs) and layers held in memory: all the needed layers in as few
 calls as \code{max_values} allows. With \code{n_cores} above 1, the needed layers
 of a single multi-band VRT on disk (e.g. the virtual \code{CHELSA} datasets)
-are instead split among up to \code{n_cores} parallel workers, if \code{x} keeps
-the geometry of the VRT. Each worker reads the bands of the VRT that its
-layers of \code{x} come from, in as few calls as \code{max_values} allows.
+are instead split among up to \code{n_cores} parallel workers, if \code{x} reads
+the bands of the VRT as they are stored (the same geometry, and no
+missing-value flag, scale or offset set on \code{x} with \code{\link[terra:NAflag]{terra::NAflag()}} or
+\code{\link[terra:scoff]{terra::scoff()}}). Each worker reopens the VRT and reads the bands that
+its layers of \code{x} come from, in as few calls as \code{max_values} allows.
 \item NetCDF files whose chunks hold a single time step (e.g. \code{Krapp2021},
 \code{Beyer2020}), and NetCDF data whose chunks are not known (e.g. layers
 from several files): windows of consecutive layers of \code{x} (layers 1 to

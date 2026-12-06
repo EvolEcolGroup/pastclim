@@ -166,6 +166,23 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     v_ser
   )
 
+  # a missing-value flag, or a scale and offset, set on the raster (not in
+  # the VRT, which the workers reopen) are applied with n_cores > 1 too;
+  # NAflag<- changes every copy of a raster (terra 1.9-60), so r_flag is
+  # opened on its own
+  r_flag <- terra::rast(vrt_file)
+  terra::NAflag(r_flag) <- 12
+  expect_equal(
+    extract_cell_layer(r_flag, cells, layers, n_cores = 2L),
+    replace(v_ser, v_ser == 12, NA)
+  )
+  r_scaled <- r_full
+  terra::scoff(r_scaled) <- cbind(2, 1)
+  expect_equal(
+    extract_cell_layer(r_scaled, cells, layers, n_cores = 2L),
+    v_ser * 2 + 1
+  )
+
   # 3. the workers keep a GDAL option set by the user
   opts <- vsi_gdal_opts()
   orig <- vapply(
@@ -178,9 +195,14 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     add = TRUE
   )
   terra::setGDALconfig("VSI_CACHE", "FALSE")
-  # run the workers in this process, to see the options that they set
+  # run the workers in this process, to see the options that they set (and
+  # count the parallel runs, to check that the parallel paths are taken)
+  n_parallel <- 0L
   local_mocked_bindings(
-    parallel_lapply = function(x, fun, n_cores = 1L) lapply(x, fun)
+    parallel_lapply = function(x, fun, n_cores = 1L) {
+      n_parallel <<- n_parallel + 1L
+      lapply(x, fun)
+    }
   )
   crop_vrt_parallel(
     vrt_file = vrt_file,
@@ -212,6 +234,8 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   )
   expect_length(n_read, 3L)
   expect_true(all(n_read <= 4))
+  # crop_vrt_parallel() and the two extract_cell_layer() calls ran workers
+  expect_identical(n_parallel, 3L)
 })
 
 test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {
