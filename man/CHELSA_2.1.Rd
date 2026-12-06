@@ -20,8 +20,9 @@ resolution for the Earth land surface areas. Scientific Data. 4 170122.
 \strong{Present-day reconstructions} are based on the mean for
 the period 1981-2010
 and are available at the high resolution of 0.5 arc-minutes
-(\emph{CHELSA_2.1_0.5m}). In \code{pastclim}, the datasets are given a date of 1990 CE
-(the mid-point of the period of interest). There are 19 “bioclimatic”
+(\emph{CHELSA_2.1_0.5m}). In \code{pastclim}, the datasets are given a date of 1990 CE,
+as in earlier versions of the package (the mid-point of the period is
+1995). There are 19 “bioclimatic”
 variables, as well as monthly estimates for mean temperature, and
 precipitation. The dataset is very large, as it includes estimates for the
 oceans as well as the land masses. An alternative to downloading the very
