@@ -7,7 +7,7 @@
 time_bp_to_index(time_bp, time_steps)
 }
 \arguments{
-\item{time_bp}{vector of times BP}
+\item{time_bp}{vector of times BP (without \code{NA})}
 
 \item{time_steps}{time steps for which reconstructions are available}
 }
@@ -16,5 +16,12 @@ the indeces for the relevant time steps
 }
 \description{
 Internal function
+}
+\details{
+For each date, the closest time step is found with a binary search
+(\code{\link[=findInterval]{findInterval()}}) among the sorted time steps, rather than by computing
+the distance to every time step. When a date is equally close to two time
+steps, the one that comes first in \code{time_steps} is chosen, as
+\code{which.min(abs(time_bp - time_steps))} would.
 }
 \keyword{internal}

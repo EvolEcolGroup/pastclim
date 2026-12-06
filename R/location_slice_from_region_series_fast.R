@@ -16,7 +16,11 @@
 #' @param coords a vector of length two giving the names of the "x" and "y"
 #'   coordinates, as found in `data`. If left to NULL, the function will try to
 #'   guess the columns based on standard names `c("x", "y")`, `c("X","Y")`,
-#'   `c("longitude", "latitude")`, or `c("lon", "lat")`
+#'   `c("longitude", "latitude")`, or `c("lon", "lat")`. Coordinates whose
+#'   names contain "lon" and "lat" (e.g. `longitude` and `latitude`), with
+#'   values within the ranges of longitude and latitude, are taken as
+#'   geographic, and projected (with a warning) to the coordinate reference
+#'   system of the climate data if it is projected.
 #' @param region_series a [`terra::SpatRasterDataset`] obtained with
 #'   [region_series()]
 #' @param nn_interpol boolean determining whether nearest neighbour
@@ -67,6 +71,10 @@ location_slice_from_region_series <- # nolint
     # if we have a data.frame
     if (inherits(x, "data.frame")) {
       coords <- check_coords_names(x, coords)
+      # coordinates have to be numbers (strings are not coerced)
+      if (!all(vapply(x[coords], is.numeric, logical(1)))) {
+        stop("coordinates must be numeric")
+      }
 
       # check how time has been provided
       # first make sure that, if there is a column, only one is provided
@@ -134,17 +142,28 @@ location_slice_from_region_series <- # nolint
     )
     locations_data$time_bp_slice <- times[time_indeces]
 
+    # the coordinates of each location, in the CRS of the raster: longitude
+    # and latitude are projected if the raster is projected, as
+    # terra::extract() does for a data.frame of coordinates (cell numbers are
+    # already in the CRS of the raster)
+    location_xy <- as.matrix(coords_df)
+    if (inherits(x, "data.frame")) {
+      location_xy <- project_lonlat_coords(location_xy, climate_brick[[1]])
+    }
+    # the raster cell of each location (NA if outside the raster)
+    location_cells <- terra::cellFromXY(climate_brick[[1]], location_xy)
+
     # if we are not using a buffer, we try to get all the values from
     # specific locations directly
     if (!buffer) {
-      locations_climate <- terra::extract(climate_brick,
-        y = coords_df,
-        layer = time_indeces
-      )
-      # for each bio_variable (the list element), extract the value column from
-      # the data.frame and assign to locations_data
+      # for each bio_variable, extract the value of each location's cell in
+      # the layer of its time slice
       for (var in bio_variables) {
-        locations_data[[var]] <- locations_climate[[var]]$value
+        locations_data[[var]] <- extract_cell_layer(
+          climate_brick[[var]],
+          cells = location_cells,
+          layers = time_indeces
+        )
       }
     } else {
       # if we are using a buffer, set to NA as we will compute them later
@@ -155,16 +174,17 @@ location_slice_from_region_series <- # nolint
 
     # if we interpolate or use a buffer, we have to find the incomplete cases
     if (nn_interpol || buffer) {
+      # locations without data, among those that fall within the raster (a
+      # location outside the raster has no cell, and terra::adjacent() would
+      # treat its NA cell as cell 0, whose neighbour is cell 1)
       loc_id_to_move <- which(
-        !stats::complete.cases(locations_data[, bio_variables])
+        !stats::complete.cases(locations_data[, bio_variables]) &
+          !is.na(location_cells)
       )
       # only do something if we have some locations for which we have no data
       if (length(loc_id_to_move) != 0) {
         # for each id, get the appropriate list of neighbours
-        rast_id_to_move <- terra::cellFromXY(
-          climate_brick[[1]],
-          as.matrix(coords_df[loc_id_to_move, ])
-        )
+        rast_id_to_move <- location_cells[loc_id_to_move]
         neighbours_mat <- terra::adjacent(
           climate_brick[[1]],
           rast_id_to_move,
@@ -178,25 +198,19 @@ location_slice_from_region_series <- # nolint
         # focal location)
         neighbour_ids <- as.vector(t(neighbours_mat))
         neighbour_layers <- rep(time_indeces[loc_id_to_move], each = n_nb)
-        # there is a BUG terra does not seem to cope with using layer when
-        # extracting from sds if y is cellID, y has to be a data.frame
-        neighbours_coords <- as.data.frame(terra::xyFromCell(
-          climate_brick[[1]],
-          neighbour_ids
-        ))
-        # extract the climate for all neighbours
-        neighbours_values <-
-          terra::extract(
-            x = climate_brick,
-            y = neighbours_coords,
-            layer = neighbour_layers
-          )
 
         # for each variable, compute the mean (or mode for biome) across
         # neighbours using vectorized matrix ops instead of tapply()
         for (i_var in bio_variables) {
+          # extract the climate for all neighbours, in the layer of the time
+          # slice of their focal location
+          neighbours_values <- extract_cell_layer(
+            climate_brick[[i_var]],
+            cells = neighbour_ids,
+            layers = neighbour_layers
+          )
           val_mat <- matrix(
-            neighbours_values[[i_var]]$value,
+            neighbours_values,
             nrow = n_move,
             ncol = n_nb,
             byrow = TRUE
@@ -268,6 +282,123 @@ location_slice_from_region_series <- # nolint
     }
     return(locations_data)
   }
+
+
+#' Extract the values of pairs of cells and layers
+#'
+#' Internal function to extract, for each element of `cells`, the value of
+#' that cell in the matching element of `layers`.
+#'
+#' Each cell is read once for all the layers it is needed in, and only the
+#' layers that are needed are read. [terra::extract()] with `layer` instead
+#' reads one row of values per location (with all the needed layers), so a
+#' time series of `n` locations over `t` time steps reads `n * t * t` values
+#' rather than `n * t`. Layers are processed in chunks of
+#' `floor(max_values / n_cells)` layers (`n_cells` being the number of unique
+#' cells), so that each chunk reads at most `max_values` values; when there are
+#' more unique cells than `max_values`, each chunk is a single layer and reads
+#' one value per cell.
+#'
+#' @param x a [`terra::SpatRaster`]
+#' @param cells a vector of cell numbers (`NA` for locations outside `x`)
+#' @param layers a vector of layer indices, of the same length as `cells`
+#' @param max_values the number of values (unique cells by layers) read in a
+#'   single chunk, unless one layer has more cells than that
+#' @returns a numeric vector with the raw value (e.g. the id of a category for
+#'   categorical rasters) of each cell in its layer, `NA` for missing cells
+#' @keywords internal
+
+extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
+  values <- rep(NA_real_, length(cells))
+  # cells outside the raster have no values
+  valid <- which(!is.na(cells))
+  if (length(valid) == 0L) {
+    return(values)
+  }
+  # the layers that we need, in increasing order
+  needed_layers <- sort(unique(layers[valid]))
+  # split the layers into chunks, so that the matrix of unique cells by
+  # layers extracted for each chunk has at most max_values values
+  n_cells <- length(unique(cells[valid]))
+  chunk_size <- max(1L, floor(max_values / n_cells))
+  layer_chunks <- split(
+    needed_layers,
+    ceiling(seq_along(needed_layers) / chunk_size)
+  )
+  for (chunk in layer_chunks) {
+    # locations whose layer is in this chunk
+    in_chunk <- valid[layers[valid] %in% chunk]
+    chunk_cells <- unique(cells[in_chunk])
+    # read each cell once, for the layers of this chunk only
+    chunk_values <- as.matrix(
+      terra::extract(x[[chunk]], chunk_cells, raw = TRUE)
+    )
+    # pick the value of each location from its cell (row) and layer (column)
+    values[in_chunk] <- chunk_values[cbind(
+      match(cells[in_chunk], chunk_cells),
+      match(layers[in_chunk], chunk)
+    )]
+  }
+  values
+}
+
+
+#' Project longitude and latitude coordinates to the CRS of a raster
+#'
+#' Internal function to give coordinates in the coordinate reference system
+#' (CRS) of a raster, as [terra::extract()] does for a data.frame of
+#' coordinates.
+#'
+#' @details The coordinates are taken as longitude and latitude when
+#' [terra::vect()] guesses so from their names and values: the name of the
+#' first column contains "lon" and that of the second "lat" (e.g. `longitude`
+#' and `latitude`), and the values of the locations with complete coordinates
+#' are within the ranges of longitude and latitude. They are then projected
+#' (with a warning) to the CRS of `x`, if `x` has a CRS that is not
+#' longitude/latitude. Other coordinates, and all coordinates for a raster
+#' without a CRS or in longitude/latitude, are returned unchanged.
+#'
+#' @param xy a numeric matrix of coordinates, with two named columns (x and y)
+#' @param x a [`terra::SpatRaster`]
+#' @returns `xy`, projected to the CRS of `x` if needed (`NA` coordinates stay
+#'   `NA`)
+#' @keywords internal
+
+project_lonlat_coords <- function(xy, x) {
+  # nothing to do for a raster without a CRS, or in longitude/latitude
+  if (terra::crs(x) == "" || isTRUE(terra::is.lonlat(x, warn = FALSE))) {
+    return(xy)
+  }
+  # only complete coordinates can be projected (the others stay NA)
+  complete_xy <- stats::complete.cases(xy)
+  if (!any(complete_xy)) {
+    return(xy)
+  }
+  # guess whether the coordinates are longitude/latitude from their names and
+  # values, with the rules of terra::vect() that terra::extract() uses: the
+  # guessed CRS is either longitude/latitude or none. Unlike terra::extract(),
+  # only the complete coordinates are checked: the values of locations with an
+  # NA coordinate (which can not be projected, and stay NA) do not count
+  xy_crs <- terra::crs(terra::vect(
+    as.data.frame(xy[complete_xy, , drop = FALSE]),
+    geom = colnames(xy),
+    quiet = TRUE
+  ))
+  if (xy_crs == "") {
+    return(xy)
+  }
+  warning(
+    "transforming longitude/latitude coordinates to the CRS of the ",
+    "raster"
+  )
+  # project the complete coordinates to the CRS of the raster
+  xy[complete_xy, ] <- terra::project(
+    xy[complete_xy, , drop = FALSE],
+    from = xy_crs,
+    to = terra::crs(x)
+  )
+  xy
+}
 
 
 #' Mode

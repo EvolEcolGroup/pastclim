@@ -9,3 +9,4 @@
 ## Reports
 
 - `code_review_2026-10.md` — October 2026 code review checklist (all fixes F1–F18, tests T1–T2, requirements R1–R2, and decisions Q1–Q6 resolved and merged into `dev`).
+- `code_review_2026-12.md` — December 2026 speed review checklist (11 fix commits on `speedreview`, benchmark numbers, behaviour changes, findings not fixed).

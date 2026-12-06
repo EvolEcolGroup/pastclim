@@ -2,6 +2,22 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-06 (laptopX1): CodeRabbit review of PR #102, merged (`speedreview`)
+
+- **Done:** pushed `speedreview` as PR #102. CodeRabbit raised 2 points: (1) since `1e6dbcf`, longitude/latitude locations in projected custom datasets were no longer projected to the dataset's CRS (as `terra::extract()` did) and became `NA`: fixed in `1222bfe` with the internal `project_lonlat_coords()`, which also fixes `nn_interpol`/`buffer` for them (wrong on `dev`); an independent agent check led to a doc correction (`bbbaeb9`) and an extended test (`19f6ab4`). (2) Sparse `location_slice()` requests read the whole cells-by-layers block: not a regression with terra >= 1.9-50 (whose `extract(layer=)` does the same); deferred, CodeRabbit agreed.
+- **Where:** PR #102 squash-merged into `dev` (`a784023`, version `2.2.0.9014`); branch `speedreview` deleted.
+- **Result:** all 12 CI checks green (the `test-coverage` URL checks needed two re-runs: Zenodo, then PaleoClim, were briefly unreachable); CodeRabbit's re-review of the new commits had no comments.
+- **Decisions:** Andrea asked to deal with CodeRabbit's comments and merge once clean; within that, Claude fixed the CRS regression in the PR and deferred the sparse-read change (recorded in the report; layer-window reads are being tried on `speedreview2`).
+- **Notes changed:** `code_review_2026-12.md` (PR review fixes, terra finding), `handover.md`, `summary.md`.
+
+## 2026-12-06 (laptopX1): Speed review of the whole package (`speedreview`)
+
+- **Done:** profiled the main functions on Beyer2020/Krapp2021 and made 6 speed fixes (point extraction reads each cell once, binary-search time lookup, `df_from_region_series()` binds once, single-pass land/ice masks with `classify()`, `clamp()` in `delta_downscale()`); an independent agent check then led to 3 follow-ups and 2 bug fixes (non-numeric coordinates, locations outside the raster taking cell 1's value with `nn_interpol`/`buffer`).
+- **Where:** local branch `speedreview` (not pushed), `1e6dbcf`..`c3824b2` plus report `d300fa3`; version `2.2.0.9014`.
+- **Result:** `df_from_region_series()` world Beyer2020 123 s → 13.6 s; `location_series()` Krapp2021 100 locations 8.2 s → 4.3 s, 1.5 → 0.56 GB (laptop, indicative); 1508 tests pass, outputs identical to `dev` except the intended changes.
+- **Decisions:** branch name `speedreview`; `df_from_region_series()` rows numbered 1..n; clear error for `NA` dates; non-numeric coordinates error in all cases; fix the cell-1 bug on this branch (Andrea).
+- **Notes changed:** `code_review_2026-12.md` (new), `README.md`, `handover.md`, `summary.md`.
+
 ## 2026-12-05 (laptopX1gen14): Restrict CI live URL checks to `test-coverage` workflow (#77)
 
 - **Done:** Added `skip_if_not_checking_urls()` in `tests/testthat/helper-url_is_valid_retry.R` and applied it across all seven `test_filenames_*.R` files; enabled `PASTCLIM_CHECK_URLS=true` (and `NOT_CRAN=true`) only in `.github/workflows/test-coverage.yaml`.
