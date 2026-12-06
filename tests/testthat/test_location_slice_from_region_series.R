@@ -249,6 +249,49 @@ test_that("extract_cell_layer reads each cell in its own layer", {
   )
 })
 
+test_that("extract_cell_layer reads by NetCDF chunks of several time steps", {
+  # a small NetCDF file of 7 time steps, in chunks of 3 time steps (as
+  # Barreto2023, in chunks of 715)
+  nc_file <- tempfile(fileext = ".nc")
+  nc_var <- ncdf4::ncvar_def(
+    "bio01", "degC",
+    list(
+      ncdf4::ncdim_def("longitude", "degrees_east", seq(0.5, 9.5, by = 1)),
+      ncdf4::ncdim_def("latitude", "degrees_north", seq(0.5, 5.5, by = 1)),
+      ncdf4::ncdim_def("time", "years since 1950", -(0:6) * 10)
+    ),
+    missval = -9999, chunksizes = c(5, 3, 3), compression = 1
+  )
+  nc_out <- ncdf4::nc_create(nc_file, nc_var, force_v4 = TRUE)
+  ncdf4::ncvar_put(nc_out, nc_var, seq_len(10 * 6 * 7))
+  ncdf4::nc_close(nc_out)
+  this_rast <- terra::rast(nc_file)
+  expect_identical(netcdf_time_chunk(this_rast), 3L)
+  # repeated cells, NA cells and layers, layers in every chunk
+  cells <- c(1, 5, 60, 33, 1, NA, 17, 42)
+  layers <- c(1, 4, 7, 3, 6, 2, NA, 5)
+  expected <- as.numeric(terra::values(this_rast)[cbind(cells, layers)])
+  expect_identical(extract_cell_layer(this_rast, cells, layers), expected)
+  # also when the chunks are split by max_values
+  expect_identical(
+    extract_cell_layer(this_rast, cells, layers, max_values = 2),
+    expected
+  )
+  # and for a subset of layers in another order (their bands give the chunks)
+  this_subset <- this_rast[[c(7, 2, 5, 3)]]
+  expect_identical(
+    extract_cell_layer(this_subset, c(8, 8, 9, 10), c(1, 2, 3, 4)),
+    as.numeric(terra::values(this_rast)[cbind(c(8, 8, 9, 10), c(7, 2, 5, 3))])
+  )
+  # values in memory are not read from a NetCDF file, and give the same values
+  this_memory <- this_rast * 1
+  expect_true(is.na(netcdf_time_chunk(this_memory)))
+  expect_identical(extract_cell_layer(this_memory, cells, layers), expected)
+  # NetCDF files in chunks of a single time step (as Krapp2021)
+  example_series <- region_series(bio_variables = "bio01", dataset = "Example")
+  expect_identical(netcdf_time_chunk(example_series$bio01), 1L)
+})
+
 test_that("layer_chunk_size balances calls, spans and values read", {
   chunk_size <- function(cells, layers, blocks = rep(0, length(cells)),
                          max_values = 2^24, max_span = 128, call_cost = 1,

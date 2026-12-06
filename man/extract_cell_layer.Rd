@@ -49,10 +49,25 @@ reads one row of values per location (with all the needed layers), so a
 time series of \code{n} locations over \code{t} time steps reads \code{n * t * t} values
 rather than \code{n * t}.
 
-The needed layers are read in windows of consecutive layers of \code{x} (layers
-1 to \code{w}, \code{w + 1} to \code{2 * w}, and so on), one \code{\link[terra:extract]{terra::extract()}} call per
+The needed layers are read in windows, one \code{\link[terra:extract]{terra::extract()}} call per
 window with needed layers, which reads every cell needed in the window in
-all its needed layers. With a NetCDF file, GDAL reads a cell in all the
+all its needed layers. How the windows are made depends on how the file of
+\code{x} stores its layers (see \code{\link[=netcdf_time_chunk]{netcdf_time_chunk()}}):
+\itemize{
+\item NetCDF files whose chunks hold several time steps (e.g. 715 for
+\code{Barreto2023}): one window per chunk of the file, i.e. the layers of \code{x}
+whose bands fall in the same chunk. Each call decompresses every chunk
+that holds the cells it reads, so a chunk split across calls would be
+decompressed once per call.
+\item Files that are not NetCDF (e.g. the virtual \code{CHELSA} datasets, GeoTIFFs)
+and layers held in memory: all the needed layers in as few calls as
+\code{max_values} allows.
+\item NetCDF files whose chunks hold a single time step (e.g. \code{Krapp2021},
+\code{Beyer2020}): windows of consecutive layers of \code{x} (layers 1 to \code{w},
+\code{w + 1} to \code{2 * w}, and so on), as follows.
+}
+
+With a NetCDF file, GDAL reads a cell in all the
 layers from the first to the last of the call, so a call costs as much as
 reading the whole span of layers between them: the compressed blocks
 (chunks) that hold the cells are decompressed in every layer of the span.

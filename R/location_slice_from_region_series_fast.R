@@ -320,10 +320,24 @@ location_slice_from_region_series <- # nolint
 #' time series of `n` locations over `t` time steps reads `n * t * t` values
 #' rather than `n * t`.
 #'
-#' The needed layers are read in windows of consecutive layers of `x` (layers
-#' 1 to `w`, `w + 1` to `2 * w`, and so on), one [terra::extract()] call per
+#' The needed layers are read in windows, one [terra::extract()] call per
 #' window with needed layers, which reads every cell needed in the window in
-#' all its needed layers. With a NetCDF file, GDAL reads a cell in all the
+#' all its needed layers. How the windows are made depends on how the file of
+#' `x` stores its layers (see [netcdf_time_chunk()]):
+#'
+#' * NetCDF files whose chunks hold several time steps (e.g. 715 for
+#'   `Barreto2023`): one window per chunk of the file, i.e. the layers of `x`
+#'   whose bands fall in the same chunk. Each call decompresses every chunk
+#'   that holds the cells it reads, so a chunk split across calls would be
+#'   decompressed once per call.
+#' * Files that are not NetCDF (e.g. the virtual `CHELSA` datasets, GeoTIFFs)
+#'   and layers held in memory: all the needed layers in as few calls as
+#'   `max_values` allows.
+#' * NetCDF files whose chunks hold a single time step (e.g. `Krapp2021`,
+#'   `Beyer2020`): windows of consecutive layers of `x` (layers 1 to `w`,
+#'   `w + 1` to `2 * w`, and so on), as follows.
+#'
+#' With a NetCDF file, GDAL reads a cell in all the
 #' layers from the first to the last of the call, so a call costs as much as
 #' reading the whole span of layers between them: the compressed blocks
 #' (chunks) that hold the cells are decompressed in every layer of the span.
@@ -367,34 +381,64 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   }
   # the layers that we need, in increasing order
   needed_layers <- sort(unique(layers[valid]))
-  # the largest block (chunk) of the files of x; layers held in memory have
-  # no blocks (0 rows and columns), and nothing to decompress
-  block_size <- terra::fileBlocksize(x)
-  largest <- which.max(block_size[, 1] * block_size[, 2])
-  block_rows <- block_size[largest, 1]
-  block_cols <- block_size[largest, 2]
-  block_cost <- block_rows * block_cols * decompress_cost
-  one_block <- block_rows >= terra::nrow(x) && block_cols >= terra::ncol(x)
-  if (block_cost > 0 && !one_block) {
-    # the block that holds each cell (numbered from 0, by rows of blocks)
-    blocks <- ((terra::rowFromCell(x, cells[valid]) - 1) %/% block_rows) *
-      ceiling(terra::ncol(x) / block_cols) +
-      (terra::colFromCell(x, cells[valid]) - 1) %/% block_cols
+  # how many time steps each chunk of the NetCDF file of x holds (NA if x is
+  # not read from a single NetCDF file)
+  time_chunk <- netcdf_time_chunk(x)
+  if (is.na(time_chunk)) {
+    # not a NetCDF file (e.g. the virtual CHELSA datasets, GeoTIFFs, or layers
+    # in memory): read the needed layers in as few calls as max_values allows,
+    # as before the windows (which are tuned for NetCDF files) were introduced
+    chunk_size <- max(1L, floor(max_values / length(unique(cells[valid]))))
+    layer_chunks <- split(
+      needed_layers,
+      ceiling(seq_along(needed_layers) / chunk_size)
+    )
+  } else if (time_chunk > 1) {
+    # NetCDF chunks of several time steps (e.g. 715 for Barreto2023): a call
+    # decompresses every chunk of the cells it reads, so a chunk read by
+    # several calls is decompressed several times. One window per chunk of
+    # the file (the layers of x whose bands fall in it) decompresses each
+    # chunk once per cell (3 to 5 times faster than windows of 128 layers on
+    # Barreto2023, and faster than a single call over all layers)
+    needed_bands <- terra::sources(x, bands = TRUE)$bands[needed_layers]
+    layer_chunks <- split(needed_layers, (needed_bands - 1) %/% time_chunk)
+    # split the windows that would read more than max_values values
+    layer_chunks <- do.call(c, lapply(layer_chunks, function(chunk) {
+      n_cells <- length(unique(cells[valid][layers[valid] %in% chunk]))
+      chunk_size <- max(1L, floor(max_values / n_cells))
+      split(chunk, ceiling(seq_along(chunk) / chunk_size))
+    }))
   } else {
-    # a single block holds the whole layer (or there are no blocks)
-    blocks <- rep(0, length(valid))
+    # NetCDF chunks of a single time step (e.g. Krapp2021, Beyer2020): windows
+    # of consecutive layers, of a size chosen by their cost.
+    # The largest block (chunk) of the files of x
+    block_size <- terra::fileBlocksize(x)
+    largest <- which.max(block_size[, 1] * block_size[, 2])
+    block_rows <- block_size[largest, 1]
+    block_cols <- block_size[largest, 2]
+    block_cost <- block_rows * block_cols * decompress_cost
+    one_block <- block_rows >= terra::nrow(x) && block_cols >= terra::ncol(x)
+    if (block_cost > 0 && !one_block) {
+      # the block that holds each cell (numbered from 0, by rows of blocks)
+      blocks <- ((terra::rowFromCell(x, cells[valid]) - 1) %/% block_rows) *
+        ceiling(terra::ncol(x) / block_cols) +
+        (terra::colFromCell(x, cells[valid]) - 1) %/% block_cols
+    } else {
+      # a single block holds the whole layer (or there are no blocks)
+      blocks <- rep(0, length(valid))
+    }
+    # choose how many consecutive layers of x each window holds
+    window_size <- layer_chunk_size(
+      cells = cells[valid],
+      layers = layers[valid],
+      blocks = blocks,
+      max_values = max_values,
+      max_span = max_span,
+      call_cost = call_cost,
+      block_cost = block_cost
+    )
+    layer_chunks <- split(needed_layers, (needed_layers - 1) %/% window_size)
   }
-  # choose how many consecutive layers of x each window holds
-  window_size <- layer_chunk_size(
-    cells = cells[valid],
-    layers = layers[valid],
-    blocks = blocks,
-    max_values = max_values,
-    max_span = max_span,
-    call_cost = call_cost,
-    block_cost = block_cost
-  )
-  layer_chunks <- split(needed_layers, (needed_layers - 1) %/% window_size)
   for (chunk in layer_chunks) {
     # locations whose layer is in this window
     in_chunk <- valid[layers[valid] %in% chunk]
@@ -410,6 +454,67 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
     )]
   }
   values
+}
+
+#' Number of time steps in each chunk of the NetCDF file of a raster
+#'
+#' Internal function to find how the NetCDF file of a raster stores its
+#' layers (time steps). NetCDF-4 files are split into chunks, each compressed
+#' on its own, that hold a block of cells over one or more consecutive time
+#' steps: one in the files of `Krapp2021` or `Beyer2020`, 715 in those of
+#' `Barreto2023`.
+#'
+#' @details The chunk sizes are read with [ncdf4::nc_open()]. The name of the
+#' variable of `x` in the file is not known (pastclim renames the variables
+#' of its rasters), so the time chunk is the one shared by all the chunked
+#' variables of the file, which have three dimensions (x, y and time); 1 is
+#' returned if they differ, if none is chunked, or if a variable has more
+#' than three dimensions.
+#'
+#' @param x a [`terra::SpatRaster`]
+#' @returns the number of consecutive time steps in each chunk of the file
+#'   (1 if the time chunk is not known), or `NA` if `x` is not read from a
+#'   single local NetCDF file (e.g. a virtual dataset, a GeoTIFF, or values
+#'   held in memory)
+#' @keywords internal
+
+netcdf_time_chunk <- function(x) {
+  nc_file <- unique(terra::sources(x))
+  # only a single local NetCDF file
+  is_nc <- length(nc_file) == 1L &&
+    grepl("\\.nc$", nc_file, ignore.case = TRUE) && file.exists(nc_file)
+  if (!is_nc) {
+    return(NA_integer_)
+  }
+  # read the metadata only (not the values of the dimensions)
+  nc_in <- tryCatch(
+    ncdf4::nc_open(nc_file, readunlim = FALSE, suppress_dimvals = TRUE),
+    error = function(e) NULL
+  )
+  if (is.null(nc_in)) {
+    return(NA_integer_)
+  }
+  on.exit(ncdf4::nc_close(nc_in))
+  # variables with more than three dimensions are not single series of
+  # layers: their chunks can not be matched to the layers
+  n_dims <- vapply(nc_in$var, function(v) length(v$dim), integer(1))
+  if (any(n_dims > 3L)) {
+    return(1L)
+  }
+  # the time chunk (the last dimension in the order of ncdf4: x, y, time) of
+  # each chunked variable with three dimensions (NA for the others)
+  time_chunks <- vapply(nc_in$var, function(v) {
+    if (length(v$dim) == 3L && !anyNA(v$chunksizes)) {
+      as.numeric(v$chunksizes[3])
+    } else {
+      NA_real_
+    }
+  }, numeric(1))
+  time_chunks <- unique(time_chunks[!is.na(time_chunks)])
+  if (length(time_chunks) != 1L) {
+    return(1L)
+  }
+  as.integer(time_chunks)
 }
 
 #' Choose the number of layers in each window read by extract_cell_layer()
