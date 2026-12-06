@@ -82,12 +82,14 @@
   [`distance_from_sea()`](https://evolecolgroup.github.io/pastclim/dev/reference/distance_from_sea.md),
   [`make_land_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_land_mask.md),
   and virtual CHELSA VRT setup
-- pastclim now requires terra \>= 1.8-93: with earlier versions,
+- pastclim now requires terra \>= 1.9-1: with earlier versions,
   extracting categorical variables (e.g. `biome`) with `layer` in
   [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
   and
   [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
-  returns incorrect results.
+  returns incorrect results, and coordinates named as longitude/latitude
+  but holding projected values stop with an error on projected custom
+  datasets
 - [`download_worldclim_future()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_worldclim_future.md):
   download files sequentially at all resolutions (including `10m`) so
   `geodata.ucdavis.edu` does not time out concurrent requests, and fix
