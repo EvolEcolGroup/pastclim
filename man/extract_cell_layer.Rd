@@ -11,7 +11,8 @@ extract_cell_layer(x, cells, layers, max_values = 2^24, call_cost = 2^15)
 
 \item{cells}{a vector of cell numbers (\code{NA} for locations outside \code{x})}
 
-\item{layers}{a vector of layer indices, of the same length as \code{cells}}
+\item{layers}{a vector of layer indices, of the same length as \code{cells}
+(\code{NA} for none)}
 
 \item{max_values}{the largest number of values (unique cells by layers)
 read in a single chunk, unless one layer has more cells than that}
@@ -22,6 +23,7 @@ read in a single chunk, unless one layer has more cells than that}
 \value{
 a numeric vector with the raw value (e.g. the id of a category for
 categorical rasters) of each cell in its layer, \code{NA} for missing cells
+or layers
 }
 \description{
 Internal function to extract, for each element of \code{cells}, the value of

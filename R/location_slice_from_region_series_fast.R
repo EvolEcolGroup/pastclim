@@ -327,19 +327,21 @@ location_slice_from_region_series <- # nolint
 #' @param x a [`terra::SpatRaster`]
 #' @param cells a vector of cell numbers (`NA` for locations outside `x`)
 #' @param layers a vector of layer indices, of the same length as `cells`
+#'   (`NA` for none)
 #' @param max_values the largest number of values (unique cells by layers)
 #'   read in a single chunk, unless one layer has more cells than that
 #' @param call_cost the cost of one [terra::extract()] call, in values read
 #'   (about 2^15 for the NetCDF files of Krapp2021 and Beyer2020)
 #' @returns a numeric vector with the raw value (e.g. the id of a category for
 #'   categorical rasters) of each cell in its layer, `NA` for missing cells
+#'   or layers
 #' @keywords internal
 
 extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
                                call_cost = 2^15) {
   values <- rep(NA_real_, length(cells))
-  # cells outside the raster have no values
-  valid <- which(!is.na(cells))
+  # cells outside the raster, or without a layer, have no values
+  valid <- which(!is.na(cells) & !is.na(layers))
   if (length(valid) == 0L) {
     return(values)
   }
@@ -428,7 +430,7 @@ layer_chunk_size <- function(cells, layer_rank, n_layers, max_values,
       }
     }
     # stop once a single chunk holds all the layers
-    if (n_chunks == 1) {
+    if (n_chunks <= 1) {
       break
     }
     # double the chunk size

@@ -224,11 +224,25 @@ test_that("extract_cell_layer reads each cell in its own layer", {
       extract_cell_layer(this_series[[var]], cells, layers, call_cost = Inf),
       as.numeric(expected)
     )
+    # and in chunks of two layers
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers, call_cost = 4),
+      as.numeric(expected)
+    )
   }
   # all locations outside the raster
   expect_identical(
     extract_cell_layer(this_series[["bio01"]], c(NA, NA), c(1, 2)),
     c(NA_real_, NA_real_)
+  )
+  # locations without a layer
+  expect_identical(
+    extract_cell_layer(this_series[["bio01"]], c(5, 6), c(NA, NA)),
+    c(NA_real_, NA_real_)
+  )
+  expect_identical(
+    extract_cell_layer(this_series[["bio01"]], c(10000, 20000), c(NA, 2)),
+    c(NA_real_, unname(terra::values(this_series[["bio01"]])[20000, 2]))
   )
 })
 
