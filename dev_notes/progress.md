@@ -2,6 +2,14 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-06 (laptopX1): PR #106 merged, PR #105 merged with `dev`, Krapp2021 biome file fixed (not yet published)
+
+- **Done:** squash-merged PR #106 (`a949648`, `2.2.0.9017`; CI green; CodeRabbit's one nitpick answered); merged `dev` into PR #105 `chelsa-vrt-speed` (`8e57925`: conflicts in `NEWS.md`, `extract_cell_layer()` and the single pass of `location_slice_from_region_series()`; the parallel VRT path kept before the chunk-aware windows, `n_cores` passed to the single read), a doc fix (`bf9cd8b`) and the bump to `2.2.0.9018` (`dae5d15`), pushed. Built `Krapp2021_biome_v2.3.0.nc`: `missing_value = -2147483648` added to `biome`, data unchanged.
+- **Where:** `dev`; PR #105 (open); fixed file in `/media/andrea/annex/tmp/claude/pastclim/krapp_fix/` on laptopX1.
+- **Result:** the merge was checked by an independent agent (nothing lost, `n_cores = 1` identical to `dev` in 33 data frames, `n_cores = 2` identical to 1 on a TraCE21k VRT); 1960 tests pass, 0 lints. Krapp2021 biome: 400 European locations with `nn_interpol` 104 → 66 biome `NA`; `distance_from_sea("Krapp2021")` errors with v1.2.2 and works with v2.3.0; land and ice masks hold the same cells.
+- **Decisions:** Andrea merged PR #106 as is (the `directions` error stays); Andrea chose to fix the Krapp2021 file and publish a new Zenodo version (file and record version 2.3.0, published by Claude via the API with Andrea's token, after Andrea checks the draft), and to leave the `dataset_list` branch alone until the release.
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-06 (laptopX1): `speedreview2` finished: Barreto2023 fixed, merged with `dev`, PR opened
 
 - **Done:** merged `dev` (PR #102 squash, PR #104) into `speedreview2` without rewriting history (`aa85e3d`, merge-tree with base `3e5875a`), and again after PR #103 (`594fc4c`); fixed the Barreto2023 regression of the layer windows (`bd873bd`): files whose NetCDF chunks hold several time steps (Barreto2023: 715) are read one chunk per call, single-step files keep the windows, and non-NetCDF sources (CHELSA VRTs, in memory) go back to `dev`'s single call (new internal `netcdf_time_chunk()`, via `ncdf4`); contiguous variables ignored (`d931212`), NetCDF data with unknown chunks read in windows (`8272bfe`), custom datasets opened with `terra::sds()` read by their file's chunks (`650a392`); version `2.2.0.9017`.

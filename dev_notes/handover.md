@@ -1,6 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-06 (laptopX1), after `speedreview2` was opened as PR #106.
+Updated 2026-12-06 (laptopX1), after PR #106 was merged, PR #105 was merged
+with `dev`, and the fixed Krapp2021 biome file was built.
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -8,74 +9,103 @@ For the next session: read this and `summary.md` first. History is in
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9016`, `3d96d53`, PRs #102, #103 and #104 merged) | `main` | yes | — |
-| `speedreview2` | follow-up to the speed review: windows of layers in `extract_cell_layer()`, chunk-aware reads of `Barreto2023`, neighbours in one pass, `biome` levels from one layer, integer cells in `location_series()`; version `2.2.0.9017` | `dev` `3d96d53` (merged in `aa85e3d` and `594fc4c`) | yes | no (PR #106) |
-| `dataset_list` | hosts updated `dataset_list_included.csv` for `update_dataset_list()` — **keep** | — | yes | — |
+| `dev` | active development branch (`2.2.0.9017`, `a949648`, PRs #102, #103, #104 and #106 merged) | `main` | yes | — |
+| `chelsa-vrt-speed` | PR #105: GDAL VSI options for CHELSA VRTs, `n_cores` parallel reads, CHELSA 2.1 `1m`/`2m`/`4m`/`8m` VSI datasets; `dev` merged in (`8e57925`), version `2.2.0.9018` | `dev` `a949648` | yes | no (PR #105) |
+| `speedreview2` | PR #106, squash-merged (`a949648`); delete once Andrea agrees | `dev` | yes | yes (#106) |
+| `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `region_slice` | Michela's crop-before-mask change (already cherry-picked in PR #97) | `dev` | yes | cherry-picked (#97) |
 | `chelsa_links` | Michela's `chelsa01` URL test (returns 404 on both Switch hosts; TraCE21k stays on `chelsav1`) | `dev` | yes | obsolete (do not merge) |
 
-`speedreview2` started from the pre-squash tip of PR #102 (`3e5875a`); `dev`
-was merged into it (`aa85e3d`, with `git merge-tree --merge-base=3e5875a`),
-so its PR shows only its own changes; `dev` was merged again after PR #103
-(`594fc4c`). Squash-merge it like the others. The hashes in the first
-sections of `code_review_2026-12.md` are those of PR #102's commits
-(listed on its page on GitHub; locally, `1e6dbcf`..`3e5875a` are
-ancestors of `speedreview2`).
+The hashes in `code_review_2026-12.md` are those of the commits of PRs #102
+and #106 (listed on their pages on GitHub).
 
 ## Next tasks
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Review and merge PR #106 (`speedreview2`), and decide on `directions`
+### 1. **P2** [andrea] Create a Zenodo token for the Krapp2021 record
 
-- **Branch:** `speedreview2` (pushed; local worktree
-  `/media/andrea/annex/tmp/claude/pastclim/wt` on laptopX1).
-- **Read first:** the last section of `dev_notes/code_review_2026-12.md`
-  ("Follow-up: branch `speedreview2`"), which is also the PR's description.
-- **Decision needed:** since `787376b` reads the neighbours of all locations
-  up front, an invalid `directions` gives terra's error whenever
-  `nn_interpol` or `buffer` is used, even if no location needs neighbours.
-  Keep the error (recommended; then add a NEWS item) or check `directions`
-  only when a location needs neighbours?
-- **Do:** wait for CI and CodeRabbit; answer its comments (fix in new
-  commits, one per fix, each checked by an independent agent); merge with
-  `gh api -X PUT repos/EvolEcolGroup/pastclim/pulls/<n>/merge -f
-  merge_method=squash` once Andrea approves. Any extra commit that changes
-  the built package keeps the single bump (`2.2.0.9017`).
-- **Check:** `TMPDIR=/media/andrea/annex/tmp/claude/pastclim/rtmp
-  NOT_CRAN=true Rscript -e 'devtools::test()'` (1637 expectations at
-  `650a392`).
-- **Done when:** merged into `dev`, with the `directions` decision recorded.
+- **Do:** at https://zenodo.org/account/settings/applications/tokens/new/
+  create a token with the scopes `deposit:write` and `deposit:actions`, and
+  save it in a terminal (not in a Claude chat):
+  `mkdir -p ~/.config/zenodo && (umask 077; read -rs -p "Zenodo token: " t && printf '%s' "$t" > ~/.config/zenodo/token); echo`.
+- **Done when:** `~/.config/zenodo/token` exists; revoke the token after
+  the new version is published.
 
-### 2. **P2** [decide] Delete stale remote branches `region_slice` and `chelsa_links`?
+### 2. **P2** [claude] Publish the fixed Krapp2021 biome file and point pastclim at it
 
-- **Branch:** remote branches on `origin`.
-- **Do:** Ask Andrea whether to delete `origin/region_slice` (already
-  cherry-picked in PR #97) and `origin/chelsa_links` (404 `chelsa01` URLs).
-  Keep `origin/dataset_list` (used by `update_dataset_list()`). The stale
-  `origin/extract_benchmark` (an old copy of `dev`, no commits of its own)
-  and `origin/codereview` (merged in #92) could go too. Delete
-  `speedreview2` after PR #106 is merged.
+- **Plan:** `~/.claude/plans/sunny-exploring-puddle.md` on laptopX1 (steps
+  3–5; steps 1–2 are done).
+- **The problem:** `Krapp2021_biome_v1.2.2.nc` stores the sea cells as
+  -2147483648 (R's `NA_integer_`) without a `_FillValue` or
+  `missing_value`, so terra reads them as numbers. With `nn_interpol` or
+  `buffer`, sea neighbours count in the modal biome (400 European
+  locations: 104 biome `NA` with `nn_interpol`, 66 with the fix), and
+  `distance_from_sea("Krapp2021")` stops with "no locations to compute
+  distance from". Only this file is affected (the other Krapp2021 files and
+  Example declare missing values).
+- **The fixed file:**
+  `/media/andrea/annex/tmp/claude/pastclim/krapp_fix/Krapp2021_biome_v2.3.0.nc`
+  (md5 `794a7d08fff2733629e0aff25b5f8e38`), made with `ncatted -h -a
+  missing_value,biome,c,l,-2147483648` plus `pastclim_version`,
+  `description` and `history` attributes. Raw data identical to v1.2.2 in
+  all 800 layers; with terra, the sea is `NA` and every other value is
+  identical; land and ice masks hold the same cells (missing cells NaN, as
+  for Example); `distance_from_sea()` works; `bio01` unchanged. Check script:
+  `krapp_fix/check_pastclim.R`.
+- **Zenodo:** record 8415273 (concept 7065054, v1.4.0) is the latest
+  version. With the token, via the InvenioRDM API: new version, import the
+  25 files, replace the biome file, version "2.3.0" with a changelog line,
+  then **stop for Andrea to check the draft**, and publish only on Andrea's
+  go-ahead.
+- **pastclim:** on a branch from `dev` after PR #105: the biome row of
+  `data-raw/data_files/dataset_list_included.csv` (file name, URL, version)
+  and `dataset_list_v` (2.3.0 → 2.3.1), `R/sysdata.rda` via
+  `data-raw/make_data/make_internal_datasets.R`, a `missing_value` line in
+  `data-raw/to_update/repackage_krapp2021.sh`, NEWS, a test that skips
+  without the file; version bump; PR.
+- **Done when:** the new Zenodo version is published and the PR is merged.
+
+### 3. **P2** [decide] CodeRabbit's comments on PR #105
+
+- **Branch:** `chelsa-vrt-speed` (worktree
+  `/media/andrea/annex/tmp/claude/pastclim/wt105` on laptopX1).
+- **The comments** (8, none answered):
+  - major:
+    - the parallel path finds the VRT's bands by matching `time_bp`, so
+      `time_bp<-` relabelling gives the wrong bands;
+    - it ignores `max_values`, so large extractions with `n_cores > 1` can
+      exhaust memory;
+    - `sf::gdal_utils(config_options = )` needs sf >= 1.0-10 (DESCRIPTION
+      allows 1.0-9);
+  - minor:
+    - `make_custom_nc()`: `n_cores` placed before `verbose` breaks
+      positional calls;
+    - `make_custom_nc()`: parallel fetching overrides
+      `strategy = "per_variable"`;
+    - user-set GDAL options are overwritten in workers and in the VRT probe;
+    - the CHELSA 2.1 1990 timestamp wording.
+- **Do:** if Andrea agrees, fix the real ones, one commit each with a test,
+  each checked by an independent agent; reply to all; keep the single bump
+  (`2.2.0.9018`).
+- **Done when:** PR #105 is merged.
+
+### 4. **P2** [decide] Delete stale remote branches?
+
+- **Do:** ask Andrea whether to delete `origin/region_slice` (cherry-picked
+  in PR #97), `origin/chelsa_links` (404 URLs), `origin/extract_benchmark`
+  (an old copy of `dev`), `origin/codereview` (merged in #92) and
+  `origin/speedreview2` (merged in #106). Keep `origin/dataset_list`.
 - **Check:** `git ls-remote --heads origin`.
-- **Done when:** Stale branches are deleted or explicitly kept.
+- **Done when:** deleted or explicitly kept.
 
-### 3. **P3** [decide] Set an `NAflag` for the sea cells of the `Krapp2021` biome file?
-
-- **Read first:** "Findings not fixed" in the last section of
-  `code_review_2026-12.md`.
-- **Do:** the sea cells hold -2147483648, not `NA`, so they count in the
-  modal biome of `nn_interpol`/`buffer` (many coastal locations come out
-  `NA`). Options: set `NAflag` when `region_series()` opens `biome`, or
-  ignore values that are not categories in the mode. Same on `dev`.
-- **Done when:** decided, and fixed on a branch from `dev` with a test.
-
-### 4. **P3** [decide] Prepare next CRAN release from `dev`?
+### 5. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
-- **Do:** Once Andrea confirms `dev` is ready (after PR #106), run the
+- **Do:** once PR #105 and the Krapp2021 fix are in, run the
   `submit-to-cran` checklist (R CMD check `--as-cran`, spelling, URLs,
-  win/mac-builder, R-hub).
+  win/mac-builder, R-hub). The fixed biome file reaches CRAN users with it.
 - **Done when:** Package passes all CRAN pre-submission checks.
 
 ## Desktop queue
@@ -84,6 +114,10 @@ None currently queued.
 
 ## Backlog
 
+- `directions`: PR #106 was merged as is, so an invalid `directions` gives
+  terra's error whenever `nn_interpol` or `buffer` is used, even if no
+  location needs neighbours (the recommended option); a NEWS item could
+  say so.
 - terra bug, not reported: `terra::extract()` stops with "length of
   'dimnames' [2] not equal to array extent" on a raster mixing layers on
   file and in memory (or a GeoTIFF), when a call spans both (terra 1.9-50,
