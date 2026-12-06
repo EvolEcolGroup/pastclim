@@ -482,10 +482,8 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
 #' NetCDF sources are recognised by their extension (`.nc`, `.nc4`, `.cdf` or
 #' `.netcdf`, in any case) or by GDAL's `NETCDF:` prefix, which terra gives
 #' to a variable of a file with several variables opened with
-#' [terra::sds()] (e.g. by [region_series()] for custom datasets, such as
-#' those made by [make_custom_nc()], whose files the netCDF library chunks
-#' over many time steps by default). The chunks are read only when `x`
-#' comes from a single local file. If `x` has other sources too
+#' [terra::sds()] (as [region_series()] opens custom datasets). The chunks
+#' are read only when `x` comes from a single local file. If `x` has other sources too
 #' (e.g. layers from several files, or layers held in memory), its chunks are
 #' not known, and 1 is returned, so that [extract_cell_layer()] reads windows
 #' of consecutive layers: reading the layers of a NetCDF file in a single
