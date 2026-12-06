@@ -85,7 +85,7 @@ location_series(
   will be returned for that location. The number of neighbours can be
   changed with the argument `directions`. `nn_interpol` defaults to
   FALSE (this is DIFFERENT from
-  [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md).
+  [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)).
 
 - buffer:
 

@@ -77,6 +77,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/is_region_series.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/koeppen_classes.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/koeppen_geiger-methods.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/layer_chunk_size.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/list_available_datasets.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/load_dataset_list.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/load_etopo.html</loc></url>
@@ -88,6 +89,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/make_land_mask.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/mis_boundaries.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/mode.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/netcdf_time_chunk.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/paleoclim_1.0.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/pastclim-package.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/pastclim_rast.html</loc></url>

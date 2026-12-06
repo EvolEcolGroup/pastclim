@@ -2,6 +2,33 @@
 
 ## pastclim (development version)
 
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  and
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  are much faster for locations spread around the globe with `Krapp2021`
+  (100 locations at different time steps: about 6 s rather than 39
+  minutes)
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  is much faster for `Barreto2023` with dates spread over many time
+  steps (2000 locations: about 6 s rather than 145 s)
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  and
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  with `biome` are faster for long series (about 3 s less for
+  `Krapp2021`)
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  and
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  with `nn_interpol` (the default of
+  [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  only) read the neighbours together with the locations, up to 1.5x
+  faster over `Krapp2021`
+- [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md)
+  uses about half the memory with dates spread over many time steps
+  (2000 locations over `Krapp2021`), and is slightly faster
+- fix
+  [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
+  with integer cell numbers
 - new
   [`make_custom_nc()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_custom_nc.md)
   extracts a regional subset of any `pastclim` dataset (including

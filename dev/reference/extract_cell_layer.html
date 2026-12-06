@@ -9,7 +9,7 @@ that cell in the matching element of layers."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9016</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9017</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,15 @@ that cell in the matching element of <code>layers</code>.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">extract_cell_layer</span><span class="op">(</span><span class="va">x</span>, <span class="va">cells</span>, <span class="va">layers</span>, max_values <span class="op">=</span> <span class="fl">2</span><span class="op">^</span><span class="fl">24</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">extract_cell_layer</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">cells</span>,</span>
+<span>  <span class="va">layers</span>,</span>
+<span>  max_values <span class="op">=</span> <span class="fl">2</span><span class="op">^</span><span class="fl">24</span>,</span>
+<span>  max_span <span class="op">=</span> <span class="fl">128</span>,</span>
+<span>  call_cost <span class="op">=</span> <span class="fl">2</span><span class="op">^</span><span class="fl">17</span>,</span>
+<span>  decompress_cost <span class="op">=</span> <span class="fl">1</span><span class="op">/</span><span class="fl">4</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -66,18 +74,37 @@ that cell in the matching element of <code>layers</code>.</p>
 
 
 <dt id="arg-layers">layers<a class="anchor" aria-label="anchor" href="#arg-layers"></a></dt>
-<dd><p>a vector of layer indices, of the same length as <code>cells</code></p></dd>
+<dd><p>a vector of layer indices, of the same length as <code>cells</code>
+(<code>NA</code> for none)</p></dd>
 
 
 <dt id="arg-max-values">max_values<a class="anchor" aria-label="anchor" href="#arg-max-values"></a></dt>
-<dd><p>the number of values (unique cells by layers) read in a
-single chunk, unless one layer has more cells than that</p></dd>
+<dd><p>the largest number of values (unique cells by needed
+layers) read in a single window, unless the window has a single layer</p></dd>
+
+
+<dt id="arg-max-span">max_span<a class="anchor" aria-label="anchor" href="#arg-max-span"></a></dt>
+<dd><p>the largest number of consecutive layers in a window of
+consecutive layers (not used for the other layouts)</p></dd>
+
+
+<dt id="arg-call-cost">call_cost<a class="anchor" aria-label="anchor" href="#arg-call-cost"></a></dt>
+<dd><p>the cost of one <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">terra::extract()</a></code> call, in values read
+(about 2^17 for the NetCDF files of <code>Krapp2021</code> and <code>Beyer2020</code>), used
+to size the windows of consecutive layers</p></dd>
+
+
+<dt id="arg-decompress-cost">decompress_cost<a class="anchor" aria-label="anchor" href="#arg-decompress-cost"></a></dt>
+<dd><p>the cost of decompressing one value of a block, in
+values read (about 1/4 for <code>Krapp2021</code>), used to size the windows of
+consecutive layers</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>a numeric vector with the raw value (e.g. the id of a category for
-categorical rasters) of each cell in its layer, <code>NA</code> for missing cells</p>
+categorical rasters) of each cell in its layer, <code>NA</code> for missing cells
+or layers</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -85,11 +112,37 @@ categorical rasters) of each cell in its layer, <code>NA</code> for missing cell
 layers that are needed are read. <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">terra::extract()</a></code> with <code>layer</code> instead
 reads one row of values per location (with all the needed layers), so a
 time series of <code>n</code> locations over <code>t</code> time steps reads <code>n * t * t</code> values
-rather than <code>n * t</code>. Layers are processed in chunks of
-<code>floor(max_values / n_cells)</code> layers (<code>n_cells</code> being the number of unique
-cells), so that each chunk reads at most <code>max_values</code> values; when there are
-more unique cells than <code>max_values</code>, each chunk is a single layer and reads
-one value per cell.</p>
+rather than <code>n * t</code>.</p>
+<p>The needed layers are read in windows, one <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">terra::extract()</a></code> call per
+window with needed layers, which reads every cell needed in the window in
+all its needed layers. How the windows are made depends on how the file of
+<code>x</code> stores its layers (see <code><a href="netcdf_time_chunk.html">netcdf_time_chunk()</a></code>):</p><ul><li><p>NetCDF files whose chunks hold several time steps (e.g. 715 for
+<code>Barreto2023</code>): one window per chunk of the file, i.e. the layers of <code>x</code>
+whose bands fall in the same chunk. Each call decompresses every chunk
+that holds the cells it reads, so a chunk split across calls would be
+decompressed once per call.</p></li>
+<li><p>Sources that are not NetCDF files (e.g. the virtual <code>CHELSA</code> datasets,
+GeoTIFFs) and layers held in memory: all the needed layers in as few
+calls as <code>max_values</code> allows.</p></li>
+<li><p>NetCDF files whose chunks hold a single time step (e.g. <code>Krapp2021</code>,
+<code>Beyer2020</code>), and NetCDF data whose chunks are not known (e.g. layers
+from several files): windows of consecutive layers of <code>x</code> (layers 1 to
+<code>w</code>, <code>w + 1</code> to <code>2 * w</code>, and so on), as follows.</p></li>
+</ul><p>With a NetCDF file, GDAL reads a cell in all the
+layers from the first to the last of the call, so a call costs as much as
+reading the whole span of layers between them: the compressed blocks
+(chunks) that hold the cells are decompressed in every layer of the span.
+A window size is chosen by <code><a href="layer_chunk_size.html">layer_chunk_size()</a></code>, which balances the cost of
+each call (about <code>call_cost</code> values read), of the blocks decompressed in
+each layer of each span (<code>decompress_cost</code> per value of a block, as given
+by <code><a href="https://rspatial.github.io/terra/reference/readwrite.html" class="external-link">terra::fileBlocksize()</a></code>), and of the values read (cells by layers of
+each span). Few large windows mean few calls, but long spans when the
+needed layers are far apart (e.g. a few locations with dates spread over
+many time steps); many small windows mean many calls.</p>
+<p>These windows hold at most <code>max_span</code> layers: GDAL slows down by orders of
+magnitude when a call reads cells spread across the whole width of
+<code>Krapp2021</code> over more than about 350 layers (each block is then
+decompressed again for every cell).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
