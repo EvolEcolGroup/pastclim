@@ -24,10 +24,10 @@ coordinates.
 The coordinates are taken as longitude and latitude when
 \code{\link[terra:vect]{terra::vect()}} guesses so from their names and values: the name of the
 first column contains "lon" and that of the second "lat" (e.g. \code{longitude}
-and \code{latitude}), and their values are within the ranges of longitude and
-latitude. They are then projected (with a warning) to the CRS of \code{x}, if \code{x}
-has a CRS that is not longitude/latitude. Other coordinates, and all
-coordinates for a raster without a CRS or in longitude/latitude, are
-returned unchanged.
+and \code{latitude}), and the values of the locations with complete coordinates
+are within the ranges of longitude and latitude. They are then projected
+(with a warning) to the CRS of \code{x}, if \code{x} has a CRS that is not
+longitude/latitude. Other coordinates, and all coordinates for a raster
+without a CRS or in longitude/latitude, are returned unchanged.
 }
 \keyword{internal}

@@ -352,11 +352,11 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
 #' @details The coordinates are taken as longitude and latitude when
 #' [terra::vect()] guesses so from their names and values: the name of the
 #' first column contains "lon" and that of the second "lat" (e.g. `longitude`
-#' and `latitude`), and their values are within the ranges of longitude and
-#' latitude. They are then projected (with a warning) to the CRS of `x`, if `x`
-#' has a CRS that is not longitude/latitude. Other coordinates, and all
-#' coordinates for a raster without a CRS or in longitude/latitude, are
-#' returned unchanged.
+#' and `latitude`), and the values of the locations with complete coordinates
+#' are within the ranges of longitude and latitude. They are then projected
+#' (with a warning) to the CRS of `x`, if `x` has a CRS that is not
+#' longitude/latitude. Other coordinates, and all coordinates for a raster
+#' without a CRS or in longitude/latitude, are returned unchanged.
 #'
 #' @param xy a numeric matrix of coordinates, with two named columns (x and y)
 #' @param x a [`terra::SpatRaster`]
@@ -375,8 +375,10 @@ project_lonlat_coords <- function(xy, x) {
     return(xy)
   }
   # guess whether the coordinates are longitude/latitude from their names and
-  # values, with the same rules as terra::extract() (via terra::vect()): the
-  # guessed CRS is either longitude/latitude or none
+  # values, with the rules of terra::vect() that terra::extract() uses: the
+  # guessed CRS is either longitude/latitude or none. Unlike terra::extract(),
+  # only the complete coordinates are checked: the values of locations with an
+  # NA coordinate (which can not be projected, and stay NA) do not count
   xy_crs <- terra::crs(terra::vect(
     as.data.frame(xy[complete_xy, , drop = FALSE]),
     geom = colnames(xy),
