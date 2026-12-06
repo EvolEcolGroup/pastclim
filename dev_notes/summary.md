@@ -16,11 +16,11 @@ The review profiled the main functions on Beyer2020 (72 steps) and Krapp2021 (80
 `dev` has the eight PRs of the 2026-12-05 session (#92, #94, #95, #97, #98, #99, #100, #101) and PR #102 merged with green CI, and `0` open GitHub issues.
 
 **Next steps**
-- [ ] **P2** [claude] Finish `speedreview2` (layer-window reads in `extract_cell_layer()`, 13 local commits on the pre-merge branch): move it onto `dev`, benchmark on Krapp2021 and Barreto2023 against `dev` (2000 locations over many steps: 21 s), and open a PR: done when a gain above 5% with identical outputs is merged, or recorded as tried.
+- [ ] **P2** [claude] Finish `speedreview2` (13 local commits: layer windows in `extract_cell_layer()`, neighbours in one pass, `biome` levels from one layer; `location_slice()` over Krapp2021 19 → 8–12 s): fix its regression on Barreto2023 (up to 4x slower than before the windows), move it onto `dev`, benchmark and open a PR: done when merged without regressions, or recorded as tried.
 - [ ] **P2** [decide] Delete stale remote branches `region_slice` and `chelsa_links` (and `extract_benchmark`, `codereview`)? Options: delete them, or keep for Michela to inspect. Recommended: delete them (keep `dataset_list`).
-- [ ] **P3** [decide] Require `terra (>= 1.9-1)`? On 1.8-93 to 1.9-0, longitude/latitude-named columns holding projected values on a projected custom dataset stop with a cryptic error (as before PR #102). Options: raise the requirement, wrap `terra::vect()` in `tryCatch()`, or leave it. Recommended: raise it at the next release.
 - [ ] **P3** [decide] Prepare a CRAN release from `dev`? Options: release after `speedreview2`, release now, or wait for more changes.
 
 **Done**
+- Require `terra (>= 1.9-1)` (Andrea's decision): PR #104, 2026-12-06.
 - December 2026 speed review, with CodeRabbit's review addressed: PR #102 (`a784023`), 2026-12-06.
 - Restrict CI live URL validity tests to `test-coverage` workflow and skip on CRAN (closes #77): PR #101 (`99aa7a8`), 2026-12-05.

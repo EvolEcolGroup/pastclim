@@ -234,7 +234,9 @@ change no hot path and were not timed.
   layer by layer costs about 7 ms per `terra::extract()` call (the file is
   opened at each call) plus 3 ms per layer subset, i.e. about 7 s per
   variable. A hybrid that reads layer by layer when there are few cells per
-  layer could roughly halve this case; it was not tried. CodeRabbit raised
+  layer could roughly halve this case; it was not tried (later tried on the
+  local branch `speedreview2`: layer by layer is about 2x slower; see
+  `handover.md`). CodeRabbit raised
   the same point on PR #102 (10,000 cells over 800 layers read 8 million
   values to return 10,000). It is not a regression with current terra:
   since terra 1.9-50, `terra::extract(layer = )` on points reads the whole
@@ -251,7 +253,8 @@ change no hot path and were not timed.
   (`terra::vect()` leaves the CRS `NULL` when the values are out of range).
   `dev` failed in the same way through `terra::extract()`. Inferred from
   terra's source, not run on those versions. Requiring `terra (>= 1.9-1)`,
-  or a `tryCatch()` around `terra::vect()`, would avoid it.
+  or a `tryCatch()` around `terra::vect()`, would avoid it. Resolved in
+  PR #104: pastclim requires `terra (>= 1.9-1)` (Andrea, 2026-12-06).
 
 ### Region series of categorical variables
 
