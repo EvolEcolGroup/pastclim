@@ -1,6 +1,6 @@
 # pastclim: handover
 
-Updated 2026-12-06 (laptopX1), after PR #102 was merged. For the next session: read this and
+Updated 2026-12-06 (laptopX1gen14), after PR #103 was merged. For the next session: read this and
 `summary.md` first. History is in `progress.md`; designs and reports are listed
 in `README.md`.
 
@@ -8,8 +8,7 @@ in `README.md`.
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9014`, `6b2c3c1`, PR #102 merged) | `main` | yes | — |
-| `terra_requirement` | require `terra (>= 1.9-1)`, version `2.2.0.9015` (PR #104) | `dev` `6b2c3c1` | yes | — |
+| `dev` | active development branch (`2.2.0.9016`, `7e18419`, PRs #102, #104, #103 merged) | `main` | yes | — |
 | `speedreview2` | follow-up to the speed review: how many layers `extract_cell_layer()` reads per call (windows of at most 128 consecutive layers), locations and neighbours read in one pass, integer cell numbers in `location_series()` (13 commits, tip `73e727e`) | `speedreview` `3e5875a` (before the squash merge) | **no** (local; worktree `/media/andrea/annex/tmp/claude/pastclim/wt` on laptopX1) | — |
 | `dataset_list` | hosts updated `dataset_list_included.csv` for `update_dataset_list()` — **keep** | — | yes | — |
 | `region_slice` | Michela's crop-before-mask change (already cherry-picked in PR #97) | `dev` | yes | cherry-picked (#97) |
@@ -73,8 +72,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
   regression in new commits; benchmark Barreto2023, Krapp2021 and Beyer2020
   against `dev` following the `benchmarking` skill (outputs identical); run
   the independent check, the full tests, lint, examples and vignettes;
-  write the follow-up report; bump the version (`2.2.0.9016` if PR #104 is
-  merged first) and open the PR.
+  write the follow-up report; bump the version (`2.2.0.9017`) and open the PR.
 - **Done when:** merged with gains on Krapp2021 and Beyer2020 and no
   regression on Barreto2023, or the attempt is recorded.
 

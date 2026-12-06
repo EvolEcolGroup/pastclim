@@ -2,6 +2,14 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-06 (laptopX1gen14): Add `make_custom_nc()` and custom netcdf fast path in `region_series()` (PR #103)
+
+- **Done:** Integrated Michela Leonardi's regional netCDF cache workflow (`EvolEcolGroup/forager_chestnut`) as exported `make_custom_nc()` (with auto-VRT creation for `*_vsi` datasets, atomic `.tmp.nc` writes, fixed 2D `get_resolution()` memory estimation, true `overwrite = FALSE` append preserving existing variables, `validate_nc()`-compliant variable/global metadata, and optional resampling with nearest-neighbour for `biome`). Updated `region_series()` with a single-open `terra::sds()` fast path for `dataset = "custom"`, single-pass `terra::crop(..., mask = TRUE)`, and `sf`/`sfc` crop support. Added offline `Example` tests and a skipped-on-CRAN/offline tiny-chunk (`6×6` px) CHELSA 2.1 + TraCE21k test.
+- **Where:** PR #103 (branch `chelsacustom`, deleted) squash-merged into `dev` (`7e18419`, version `2.2.0.9016`), co-authored with Michela Leonardi (`Co-authored-by:` trailer preserved).
+- **Result:** Local `lint_package()` 0 lints, `1472` tests pass (incl. live CHELSA test; skipped on CRAN when `NOT_CRAN` unset), `R CMD check --as-cran` 0 errors / 0 notes; CI green on `lint`, all 5 `R-CMD-check` platforms, `no-suggests`, and `pkgdown` (`test-coverage` had 3 unrelated transient Zenodo failures in `test_filenames_hyde.R`; Andrea chose to merge).
+- **Decisions:** Name `make_custom_nc()`, single `path_to_nc` argument with netCDF global attributes (no `.rds` sidecar) and `keep_temp = FALSE` default, auto-create missing VRTs for `*_vsi` datasets, and credit Michela Leonardi as GitHub co-author (Andrea).
+- **Notes changed:** `progress.md`, `handover.md`, `summary.md`.
+
 ## 2026-12-06 (laptopX1): CodeRabbit review of PR #102, merged (`speedreview`)
 
 - **Done:** pushed `speedreview` as PR #102. CodeRabbit raised 2 points: (1) since `1e6dbcf`, longitude/latitude locations in projected custom datasets were no longer projected to the dataset's CRS (as `terra::extract()` did) and became `NA`: fixed in `1222bfe` with the internal `project_lonlat_coords()`, which also fixes `nn_interpol`/`buffer` for them (wrong on `dev`); an independent agent check led to a doc correction (`bbbaeb9`) and an extended test (`19f6ab4`). (2) Sparse `location_slice()` requests read the whole cells-by-layers block: not a regression with terra >= 1.9-50 (whose `extract(layer=)` does the same); deferred, CodeRabbit agreed.
