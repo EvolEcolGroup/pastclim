@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `location_slice()` and `location_series()` with `nn_interpol` (the default) or `buffer` read the neighbours together with the locations (`location_slice()` 1.4x faster for 2000 locations over `Krapp2021`)
 * `location_slice()` uses about half the memory with dates spread over many time steps (2000 locations over `Krapp2021`), and is slightly faster
 * fix `location_series()` with integer cell numbers
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix locations outside the raster (or with `NA` coordinates) getting the value of the first cell with `nn_interpol` or `buffer`, which gave wrong values for cropped or custom datasets

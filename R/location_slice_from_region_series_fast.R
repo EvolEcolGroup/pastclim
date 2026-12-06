@@ -145,68 +145,90 @@ location_slice_from_region_series <- # nolint
       as.matrix(coords_df)
     )
 
-    # if we are not using a buffer, we try to get all the values from
-    # specific locations directly
+    # the locations that fall within the raster (a location outside the
+    # raster has no cell, and terra::adjacent() would treat its NA cell as
+    # cell 0, whose neighbour is cell 1)
+    in_raster <- which(!is.na(location_cells))
+    # if we interpolate or use a buffer, we read the neighbours of every
+    # location within the raster together with the locations themselves:
+    # reading each layer once rather than twice (once for the locations,
+    # then for the neighbours of those without data) is faster, as each read
+    # of a compressed layer decompresses it, while the extra cells cost little
+    neighbour_ids <- numeric(0)
+    neighbour_layers <- integer(0)
+    n_nb <- 0L
+    if ((nn_interpol || buffer) && length(in_raster) > 0L) {
+      # the neighbours of each location (and its own cell with a buffer)
+      neighbours_mat <- terra::adjacent(
+        climate_brick[[1]],
+        location_cells[in_raster],
+        directions = directions,
+        pairs = FALSE,
+        include = buffer
+      )
+      n_nb <- ncol(neighbours_mat)
+      # flatten neighbours in row-major order (n_nb consecutive entries per
+      # focal location), each in the layer of its focal location
+      neighbour_ids <- as.vector(t(neighbours_mat))
+      neighbour_layers <- rep(time_indeces[in_raster], each = n_nb)
+    }
+    # the cells to read: each location's own cell, unless we use a buffer,
+    # then the neighbours
     if (!buffer) {
-      # for each bio_variable, extract the value of each location's cell in
-      # the layer of its time slice
-      for (var in bio_variables) {
-        locations_data[[var]] <- extract_cell_layer(
-          climate_brick[[var]],
-          cells = location_cells,
-          layers = time_indeces
-        )
-      }
+      n_own <- length(location_cells)
+      read_cells <- c(location_cells, neighbour_ids)
+      read_layers <- c(time_indeces, neighbour_layers)
     } else {
-      # if we are using a buffer, set to NA as we will compute them later
-      for (var in bio_variables) {
+      n_own <- 0L
+      read_cells <- neighbour_ids
+      read_layers <- neighbour_layers
+    }
+
+    # for each bio_variable, extract the value of each cell in the layer of
+    # its time slice
+    neighbours_values <- list()
+    for (var in bio_variables) {
+      var_values <- extract_cell_layer(
+        climate_brick[[var]],
+        cells = read_cells,
+        layers = read_layers
+      )
+      if (!buffer) {
+        # the values of the locations themselves
+        locations_data[[var]] <- var_values[seq_len(n_own)]
+      } else {
+        # if we are using a buffer, set to NA as we will compute them later
         locations_data[[var]] <- NA
+      }
+      # the values of the neighbours, one row per location within the raster
+      if (n_nb > 0L) {
+        neighbours_values[[var]] <- matrix(
+          var_values[n_own + seq_along(neighbour_ids)],
+          ncol = n_nb,
+          byrow = TRUE
+        )
       }
     }
 
     # if we interpolate or use a buffer, we have to find the incomplete cases
     if (nn_interpol || buffer) {
-      # locations without data, among those that fall within the raster (a
-      # location outside the raster has no cell, and terra::adjacent() would
-      # treat its NA cell as cell 0, whose neighbour is cell 1)
+      # locations without data, among those that fall within the raster
       loc_id_to_move <- which(
         !stats::complete.cases(locations_data[, bio_variables]) &
           !is.na(location_cells)
       )
       # only do something if we have some locations for which we have no data
       if (length(loc_id_to_move) != 0) {
-        # for each id, get the appropriate list of neighbours
-        rast_id_to_move <- location_cells[loc_id_to_move]
-        neighbours_mat <- terra::adjacent(
-          climate_brick[[1]],
-          rast_id_to_move,
-          directions = directions,
-          pairs = FALSE,
-          include = buffer
-        )
-        n_move <- nrow(neighbours_mat)
-        n_nb <- ncol(neighbours_mat)
-        # flatten neighbours in row-major order (n_nb consecutive entries per
-        # focal location)
-        neighbour_ids <- as.vector(t(neighbours_mat))
-        neighbour_layers <- rep(time_indeces[loc_id_to_move], each = n_nb)
+        n_move <- length(loc_id_to_move)
+        # the rows of these locations in the matrices of neighbour values
+        neighbour_rows <- match(loc_id_to_move, in_raster)
 
         # for each variable, compute the mean (or mode for biome) across
         # neighbours using vectorized matrix ops instead of tapply()
         for (i_var in bio_variables) {
-          # extract the climate for all neighbours, in the layer of the time
-          # slice of their focal location
-          neighbours_values <- extract_cell_layer(
-            climate_brick[[i_var]],
-            cells = neighbour_ids,
-            layers = neighbour_layers
-          )
-          val_mat <- matrix(
-            neighbours_values,
-            nrow = n_move,
-            ncol = n_nb,
-            byrow = TRUE
-          )
+          # the climate of the neighbours, in the layer of the time slice of
+          # their focal location
+          val_mat <- neighbours_values[[i_var]][neighbour_rows, , drop = FALSE]
           if (i_var == "biome") {
             # fast path when all non-NA neighbours share the same biome
             first_val <- val_mat[, 1L]

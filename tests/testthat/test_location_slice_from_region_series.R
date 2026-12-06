@@ -98,6 +98,64 @@ test_that("NAs in other columns do not trigger nn_interpol", {
   expect_equal(this_climate_single$bio01, this_climate$bio01)
 })
 
+test_that("nn_interpol and buffer average the neighbours in each time step", {
+  this_series <- region_series(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "Example"
+  )
+  # locations on land and at sea, near coasts, at different time steps
+  set.seed(123)
+  locations <- data.frame(
+    longitude = stats::runif(40, -15, 40),
+    latitude = stats::runif(40, 30, 70),
+    time_bp = sample(time_bp(this_series), 40, replace = TRUE)
+  )
+  cells <- terra::cellFromXY(
+    this_series[[1]],
+    as.matrix(locations[, c("longitude", "latitude")])
+  )
+  layers <- match(locations$time_bp, time_bp(this_series))
+  for (directions in c(4, 8)) {
+    with_nn <- location_slice_from_region_series(
+      x = locations, region_series = this_series, nn_interpol = TRUE,
+      directions = directions
+    )
+    with_buffer <- location_slice_from_region_series(
+      x = locations, region_series = this_series, buffer = TRUE,
+      directions = directions
+    )
+    for (var in c("bio01", "bio12")) {
+      var_values <- terra::values(this_series[[var]])
+      # reference: the cell's own value, or the mean of its neighbours
+      # (including the cell itself with a buffer) in its own layer
+      expected_nn <- expected_buffer <- rep(NA_real_, nrow(locations))
+      for (i in seq_len(nrow(locations))) {
+        neighbours <- terra::adjacent(
+          this_series[[1]], cells[i],
+          directions = directions
+        )[1, ]
+        own_value <- var_values[cells[i], layers[i]]
+        neighbour_values <- var_values[neighbours, layers[i]]
+        expected_nn[i] <- if (is.na(own_value)) {
+          mean(neighbour_values, na.rm = TRUE)
+        } else {
+          own_value
+        }
+        expected_buffer[i] <- mean(
+          c(own_value, neighbour_values),
+          na.rm = TRUE
+        )
+      }
+      expected_nn[is.nan(expected_nn)] <- NA
+      expected_buffer[is.nan(expected_buffer)] <- NA
+      expect_equal(with_nn[[var]], expected_nn)
+      expect_equal(with_buffer[[var]], expected_buffer)
+    }
+    # some locations are at sea, so the neighbours were used
+    expect_true(any(is.na(var_values[cbind(cells, layers)])))
+  }
+})
+
 test_that("location_slice_from_region_series works with cell numbers", {
   locations <- data.frame(
     longitude = c(0, 90, -9), latitude = c(20, 45, 37),
