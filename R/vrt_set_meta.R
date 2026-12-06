@@ -107,20 +107,27 @@ build_vrt_from_template <- function(source_urls, destination,
   if (file.exists(destination)) {
     file.remove(destination)
   }
-  # probe only the first file to get authoritative SRS/GeoTransform/etc,
-  # suppressing sidecar file probing on remote /vsicurl/ sources
-  gdal_cfg <- if (grepl("^/vsicurl/", source_urls[1L])) {
-    vsi_gdal_opts()
-  } else {
-    character(0)
+  # probe only the first file to get authoritative SRS/GeoTransform/etc
+  probe_vrt <- function() {
+    sf::gdal_utils(
+      util = "buildvrt",
+      source = source_urls[1L],
+      destination = destination,
+      options = c("-separate")
+    )
   }
-  sf::gdal_utils(
-    util = "buildvrt",
-    source = source_urls[1L],
-    destination = destination,
-    options = c("-separate"),
-    config_options = gdal_cfg
-  )
+  if (grepl("^/vsicurl/", source_urls[1L])) {
+    # suppress sidecar file probing on remote sources with the GDAL options
+    # of with_vsi_gdal_opts(), which keeps any value set by the user and
+    # restores the others afterwards (sf::gdal_utils(config_options = ) needs
+    # sf >= 1.0-10, and unsets the options it is given after the call). The
+    # options are set through terra, so they reach sf only where both use the
+    # same GDAL library (as on Linux); elsewhere, probing this single file
+    # only makes a few more requests
+    with_vsi_gdal_opts(probe_vrt())
+  } else {
+    probe_vrt()
+  }
 
   if (!is.null(overview_level) || length(source_urls) > 1L) {
     x <- xml2::read_xml(destination)

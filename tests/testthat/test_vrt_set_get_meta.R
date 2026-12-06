@@ -91,6 +91,56 @@ test_that("build_vrt_from_template matches gdalbuildvrt output", {
   )
 })
 
+test_that("build_vrt_from_template keeps the user's GDAL options", {
+  opts <- vsi_gdal_opts()
+  # record the current values, and restore them at the end
+  orig <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  on.exit(
+    for (k in names(orig)) terra::setGDALconfig(k, orig[[k]]),
+    add = TRUE
+  )
+  for (k in names(opts)) {
+    terra::setGDALconfig(k, "")
+  }
+  # the user sets one of the options
+  terra::setGDALconfig("GDAL_DISABLE_READDIR_ON_OPEN", "FALSE")
+  # record what sf::gdal_utils() is given, and the options while it runs
+  seen <- NULL
+  local_mocked_bindings(
+    gdal_utils = function(util, source, destination, options, ...) {
+      seen <<- list(
+        dots = list(...),
+        gdal = vapply(
+          names(opts),
+          function(k) terra::getGDALconfig(k),
+          character(1)
+        )
+      )
+      invisible(TRUE)
+    },
+    .package = "sf"
+  )
+  build_vrt_from_template(
+    "/vsicurl/https://example.org/a.tif",
+    tempfile(fileext = ".vrt")
+  )
+  # no config_options (an argument of sf >= 1.0-10 only)
+  expect_null(seen$dots$config_options)
+  # the user's value is kept during the probe, the others are set
+  expect_identical(unname(seen$gdal), c("FALSE", unname(opts[-1])))
+  # and afterwards the user's value is still there, the others are unset
+  after <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  expect_identical(unname(after), c("FALSE", "", ""))
+})
+
 test_that("vrt_set_meta applies optional band offset", {
   tif_files <- list.files(
     system.file("extdata/CHELSA_bio01", package = "pastclim"),
