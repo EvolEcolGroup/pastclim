@@ -2,6 +2,14 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-06 (laptopX1): `speedreview2` finished: Barreto2023 fixed, merged with `dev`, PR opened
+
+- **Done:** merged `dev` (PR #102 squash, PR #104) into `speedreview2` without rewriting history (`aa85e3d`, merge-tree with base `3e5875a`), and again after PR #103 (`594fc4c`); fixed the Barreto2023 regression of the layer windows (`bd873bd`): files whose NetCDF chunks hold several time steps (Barreto2023: 715) are read one chunk per call, single-step files keep the windows, and non-NetCDF sources (CHELSA VRTs, in memory) go back to `dev`'s single call (new internal `netcdf_time_chunk()`, via `ncdf4`); contiguous variables ignored (`d931212`), NetCDF data with unknown chunks read in windows (`8272bfe`), custom datasets opened with `terra::sds()` read by their file's chunks (`650a392`); version `2.2.0.9017`.
+- **Where:** branch `speedreview2` (pushed), PR #106 into `dev` (open).
+- **Result:** whole calls, `dev` → tip (laptop, indicative; outputs identical in all 14 workloads): 100 global locations over Krapp2021 2313 s (one run, 131 GB read) → 6.4 s; 2000 locations over Barreto2023 145 s → 5.8 s; Krapp2021 2000-location slice 19.2 → 10.6 s, 612 → 325 MB; Barreto2023 series 2.78 → 2.63 s (10.1 s before the fix). Tests: 1637 expectations, 0 failures at `650a392`; five independent agent checks.
+- **Decisions:** speed up Barreto2023 assuming terra >= 1.9-1 (Andrea); keep the dev layout for CHELSA and other non-NetCDF sources, after Andrea asked whether the change affects CHELSA (Claude, within Andrea's instruction); accept the 50 ms that `ncdf4::nc_open()` adds per Beyer2020 call (Claude); still open for Andrea: `directions` errors with `nn_interpol`/`buffer`, and the biome sea value.
+- **Notes changed:** `code_review_2026-12.md` (follow-up section, first-round findings marked fixed), `.claude/CLAUDE.md` (Barreto2023 chunks and slow `rast()`), `handover.md`, `summary.md`.
+
 ## 2026-12-06 (laptopX1gen14): Add `make_custom_nc()` and custom netcdf fast path in `region_series()` (PR #103)
 
 - **Done:** Integrated Michela Leonardi's regional netCDF cache workflow (`EvolEcolGroup/forager_chestnut`) as exported `make_custom_nc()` (with auto-VRT creation for `*_vsi` datasets, atomic `.tmp.nc` writes, fixed 2D `get_resolution()` memory estimation, true `overwrite = FALSE` append preserving existing variables, `validate_nc()`-compliant variable/global metadata, and optional resampling with nearest-neighbour for `biome`). Updated `region_series()` with a single-open `terra::sds()` fast path for `dataset = "custom"`, single-pass `terra::crop(..., mask = TRUE)`, and `sf`/`sfc` crop support. Added offline `Example` tests and a skipped-on-CRAN/offline tiny-chunk (`6×6` px) CHELSA 2.1 + TraCE21k test.
