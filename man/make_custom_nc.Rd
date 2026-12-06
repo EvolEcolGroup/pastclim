@@ -19,8 +19,8 @@ make_custom_nc(
   max_mem_gb = 4,
   strategy = NULL,
   compression = 5,
-  n_cores = 1L,
-  verbose = TRUE
+  verbose = TRUE,
+  n_cores = 1L
 )
 }
 \arguments{
@@ -90,14 +90,14 @@ variable at a time).}
 \item{compression}{integer between \code{0} (no compression) and \code{9} (maximum
 deflate compression) for the output netcdf-4 file (default \code{5}).}
 
+\item{verbose}{logical; if \code{TRUE} (default), print progress messages.}
+
 \item{n_cores}{positive integer giving the number of parallel worker
 processes used when fetching from virtual (\code{.vrt}) datasets such as CHELSA
 \verb{*_vsi} (default \code{1}, sequential). When multiple variables are requested
 with fewer time steps than \code{n_cores} (e.g. CHELSA 2.1 present or future),
 variables are fetched concurrently; otherwise time steps within each
 variable are cropped in parallel. Ignored for non-VRT datasets.}
-
-\item{verbose}{logical; if \code{TRUE} (default), print progress messages.}
 }
 \value{
 Invisibly, a list of metadata describing the created file:

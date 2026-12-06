@@ -9,6 +9,17 @@ set_data_path(
 )
 ################################################################################
 
+test_that("make_custom_nc keeps verbose in its place for positional calls", {
+  out_nc <- file.path(data_path, "positional_test.nc")
+  # verbose is the 15th argument, as before n_cores was added after it
+  expect_silent(make_custom_nc(
+    "bio01", "Example", out_nc, NULL, NULL, NULL, NULL, NULL,
+    TRUE, FALSE, NULL, 4, NULL, 5, FALSE
+  ))
+  expect_true(file.exists(out_nc))
+  unlink(out_nc)
+})
+
 test_that("make_custom_nc validates inputs", {
   out_nc <- file.path(data_path, "invalid_test.nc")
 

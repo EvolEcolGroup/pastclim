@@ -61,13 +61,13 @@
 #'   variable at a time).
 #' @param compression integer between `0` (no compression) and `9` (maximum
 #'   deflate compression) for the output netcdf-4 file (default `5`).
+#' @param verbose logical; if `TRUE` (default), print progress messages.
 #' @param n_cores positive integer giving the number of parallel worker
 #'   processes used when fetching from virtual (`.vrt`) datasets such as CHELSA
 #'   `*_vsi` (default `1`, sequential). When multiple variables are requested
 #'   with fewer time steps than `n_cores` (e.g. CHELSA 2.1 present or future),
 #'   variables are fetched concurrently; otherwise time steps within each
 #'   variable are cropped in parallel. Ignored for non-VRT datasets.
-#' @param verbose logical; if `TRUE` (default), print progress messages.
 #'
 #' @details
 #' ## Resuming interrupted runs
@@ -170,8 +170,8 @@ make_custom_nc <- function(
   max_mem_gb = 4,
   strategy = NULL,
   compression = 5,
-  n_cores = 1L,
-  verbose = TRUE
+  verbose = TRUE,
+  n_cores = 1L
 ) {
   # ---------------------------------------------------------------------------
   # Input validation
