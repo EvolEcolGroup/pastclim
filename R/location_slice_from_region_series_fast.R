@@ -366,12 +366,14 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   block_rows <- block_size[largest, 1]
   block_cols <- block_size[largest, 2]
   block_cost <- block_rows * block_cols * decompress_cost
-  if (block_cost > 0) {
+  one_block <- block_rows >= terra::nrow(x) && block_cols >= terra::ncol(x)
+  if (block_cost > 0 && !one_block) {
     # the block that holds each cell (numbered from 0, by rows of blocks)
     blocks <- ((terra::rowFromCell(x, cells[valid]) - 1) %/% block_rows) *
       ceiling(terra::ncol(x) / block_cols) +
       (terra::colFromCell(x, cells[valid]) - 1) %/% block_cols
   } else {
+    # a single block holds the whole layer (or there are no blocks)
     blocks <- rep(0, length(valid))
   }
   # choose how many consecutive layers of x each window holds
@@ -440,10 +442,14 @@ layer_chunk_size <- function(cells, layers, blocks, max_values, max_span,
   first_in_window <- !duplicated(window * cell_base + cells)
   cell_window <- window[first_in_window]
   cells <- cells[first_in_window]
-  # the unique pairs of window and block
-  first_in_window <- !duplicated(window * block_base + blocks)
-  block_window <- window[first_in_window]
-  blocks <- blocks[first_in_window]
+  # the unique pairs of window and block (with a single block, one per
+  # window: skip counting them)
+  single_block <- all(blocks == blocks[1])
+  if (!single_block) {
+    first_in_window <- !duplicated(window * block_base + blocks)
+    block_window <- window[first_in_window]
+    blocks <- blocks[first_in_window]
+  }
   # the needed layers (numbered from 0), in increasing order, and their window
   needed <- sort(unique(window))
   needed_window <- needed
@@ -459,7 +465,11 @@ layer_chunk_size <- function(cells, layers, blocks, max_values, max_span,
     # the unique cells, blocks and needed layers of each window
     n_bins <- max(used) + 1L
     window_cells <- tabulate(cell_window + 1L, nbins = n_bins)[used + 1L]
-    window_blocks <- tabulate(block_window + 1L, nbins = n_bins)[used + 1L]
+    window_blocks <- if (single_block) {
+      1
+    } else {
+      tabulate(block_window + 1L, nbins = n_bins)[used + 1L]
+    }
     window_layers <- tabulate(needed_window + 1L, nbins = n_bins)[used + 1L]
     # windows larger than max_values are not allowed (except single layers)
     if (window_size == 1 || max(window_cells * window_layers) <= max_values) {
@@ -480,10 +490,12 @@ layer_chunk_size <- function(cells, layers, blocks, max_values, max_span,
     first_in_window <- !duplicated(cell_window * cell_base + cells)
     cell_window <- cell_window[first_in_window]
     cells <- cells[first_in_window]
-    block_window <- block_window %/% 2L
-    first_in_window <- !duplicated(block_window * block_base + blocks)
-    block_window <- block_window[first_in_window]
-    blocks <- blocks[first_in_window]
+    if (!single_block) {
+      block_window <- block_window %/% 2L
+      first_in_window <- !duplicated(block_window * block_base + blocks)
+      block_window <- block_window[first_in_window]
+      blocks <- blocks[first_in_window]
+    }
     needed_window <- needed_window %/% 2L
   }
   best_size
