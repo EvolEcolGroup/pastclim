@@ -34,7 +34,7 @@
 #'   is only performed from the first ring of nearest neighbours; if climate is
 #'   not available, NA will be returned for that location. The number of
 #'   neighbours can be changed with the argument `directions`. `nn_interpol`
-#'   defaults to FALSE (this is DIFFERENT from [location_slice()].
+#'   defaults to FALSE (this is DIFFERENT from [location_slice()]).
 #' @param buffer boolean determining whether the variable will be returned as
 #'   the mean (or modal category for `biome`) of a buffer that includes the
 #'   focal cell and its neighbours, applied to all locations (including those
