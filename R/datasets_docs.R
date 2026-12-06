@@ -69,6 +69,9 @@ NULL
 #'
 #' Changelog
 #'
+#' v2.3.0 The sea cells of `biome` are declared as missing values (the other
+#' files are unchanged). \url{https://zenodo.org/records/24906555}
+#'
 #' v1.4.0 Change units to match WorldClim. Fix variable duplication found on
 #' earlier versions of the dataset. \url{https://zenodo.org/records/8415273}
 #'
