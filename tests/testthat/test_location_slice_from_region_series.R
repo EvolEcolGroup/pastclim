@@ -305,6 +305,38 @@ test_that("locations outside the raster stay NA with nn_interpol or buffer", {
   }
 })
 
+test_that("neighbours match their locations after a location outside", {
+  this_series <- region_series(
+    bio_variables = "bio01", dataset = "Example",
+    ext = c(10, 40, 40, 60)
+  )
+  # a location outside the raster, then one at sea next to the coast
+  locations <- data.frame(
+    longitude = c(100, 19.5), latitude = c(0, 59.5),
+    time_bp = c(-20000, 0)
+  )
+  cell <- terra::cellFromXY(this_series[[1]], cbind(19.5, 59.5))
+  layer <- match(0, time_bp(this_series))
+  var_values <- terra::values(this_series[[1]])
+  neighbours <- terra::adjacent(this_series[[1]], cell, directions = 8)[1, ]
+  # the cell is at sea, so nn_interpol uses its neighbours
+  expect_true(is.na(var_values[cell, layer]))
+  with_nn <- location_slice_from_region_series(
+    x = locations, region_series = this_series, nn_interpol = TRUE
+  )
+  expect_equal(
+    with_nn$bio01,
+    c(NA, mean(var_values[neighbours, layer], na.rm = TRUE))
+  )
+  with_buffer <- location_slice_from_region_series(
+    x = locations, region_series = this_series, buffer = TRUE
+  )
+  expect_equal(
+    with_buffer$bio01,
+    c(NA, mean(var_values[c(cell, neighbours), layer], na.rm = TRUE))
+  )
+})
+
 test_that("nn_interpol with biome keeps numeric variables numeric", {
   locations <- data.frame(
     name = c("A", "B", "C", "D"),
