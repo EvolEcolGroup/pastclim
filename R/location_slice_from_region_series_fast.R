@@ -480,8 +480,12 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
 #' are grouped into calls, not the values read.
 #'
 #' NetCDF sources are recognised by their extension (`.nc`, `.nc4`, `.cdf` or
-#' `.netcdf`, in any case) or by GDAL's `NETCDF:` prefix. The chunks are read
-#' only when `x` comes from a single local file. If `x` has other sources too
+#' `.netcdf`, in any case) or by GDAL's `NETCDF:` prefix, which terra gives
+#' to a variable of a file with several variables opened with
+#' [terra::sds()] (e.g. by [region_series()] for custom datasets, such as
+#' those made by [make_custom_nc()], whose files the netCDF library chunks
+#' over many time steps by default). The chunks are read only when `x`
+#' comes from a single local file. If `x` has other sources too
 #' (e.g. layers from several files, or layers held in memory), its chunks are
 #' not known, and 1 is returned, so that [extract_cell_layer()] reads windows
 #' of consecutive layers: reading the layers of a NetCDF file in a single
@@ -495,9 +499,15 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
 
 netcdf_time_chunk <- function(x) {
   nc_file <- unique(terra::sources(x))
+  # a variable of a file opened with terra::sds() is given by GDAL's
+  # subdataset name, NETCDF:"<file>":<variable> (or without the quotes)
+  is_subdataset <- startsWith(nc_file, "NETCDF:")
+  nc_file[is_subdataset] <- sub(
+    "^NETCDF:(\"(.*)\"|(.*)):[^:]*$", "\\2\\3", nc_file[is_subdataset]
+  )
   # the NetCDF sources, by their extension or by GDAL's prefix
   is_nc <- grepl("\\.(nc|nc4|cdf|netcdf)$", nc_file, ignore.case = TRUE) |
-    startsWith(nc_file, "NETCDF:")
+    is_subdataset
   if (!any(is_nc)) {
     # no NetCDF source (e.g. a virtual dataset, GeoTIFFs, or values in memory)
     return(NA_integer_)

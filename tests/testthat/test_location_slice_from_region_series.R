@@ -306,11 +306,18 @@ test_that("extract_cell_layer reads by NetCDF chunks of several time steps", {
   nc_out <- ncdf4::nc_create(mixed_file, list(contiguous_var, nc_var),
     force_v4 = TRUE
   )
+  ncdf4::ncvar_put(nc_out, nc_var, seq_len(10 * 6 * 7))
   ncdf4::nc_close(nc_out)
   expect_identical(
     netcdf_time_chunk(terra::rast(mixed_file, subds = "bio12")),
     3L
   )
+  # a variable opened with terra::sds() (as region_series() does for custom
+  # datasets) has the source NETCDF:"<file>":<variable>
+  sds_var <- terra::sds(mixed_file)[["bio01"]]
+  expect_true(startsWith(terra::sources(sds_var), "NETCDF:"))
+  expect_identical(netcdf_time_chunk(sds_var), 3L)
+  expect_identical(extract_cell_layer(sds_var, cells, layers), expected)
   # NetCDF files with another extension are read by chunk too
   nc4_file <- tempfile(fileext = ".nc4")
   file.copy(nc_file, nc4_file)

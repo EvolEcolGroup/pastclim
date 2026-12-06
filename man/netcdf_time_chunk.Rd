@@ -33,8 +33,12 @@ that GDAL reads as bands. A wrong time chunk only changes how the layers
 are grouped into calls, not the values read.
 
 NetCDF sources are recognised by their extension (\code{.nc}, \code{.nc4}, \code{.cdf} or
-\code{.netcdf}, in any case) or by GDAL's \verb{NETCDF:} prefix. The chunks are read
-only when \code{x} comes from a single local file. If \code{x} has other sources too
+\code{.netcdf}, in any case) or by GDAL's \verb{NETCDF:} prefix, which terra gives
+to a variable of a file with several variables opened with
+\code{\link[terra:sds]{terra::sds()}} (e.g. by \code{\link[=region_series]{region_series()}} for custom datasets, such as
+those made by \code{\link[=make_custom_nc]{make_custom_nc()}}, whose files the netCDF library chunks
+over many time steps by default). The chunks are read only when \code{x}
+comes from a single local file. If \code{x} has other sources too
 (e.g. layers from several files, or layers held in memory), its chunks are
 not known, and 1 is returned, so that \code{\link[=extract_cell_layer]{extract_cell_layer()}} reads windows
 of consecutive layers: reading the layers of a NetCDF file in a single
