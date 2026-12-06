@@ -284,11 +284,14 @@ location_slice_from_region_series <- # nolint
 
     # reintroduce the factor
     if ("biome" %in% bio_variables) {
-      biome_levels <- levels(region_series$biome)[[1]]$category
+      # the categories of the first layer (all layers share them); levels()
+      # of the whole series would build the table of every layer
+      biome_cats <- levels(region_series$biome[[1]])[[1]]
+      biome_levels <- biome_cats$category
       # get the levels from the numeric values
       biome_numeric <- match(
         locations_data$biome,
-        levels(region_series$biome)[[1]]$id
+        biome_cats$id
       )
       locations_data$biome <- factor(biome_levels[biome_numeric],
         levels = biome_levels
