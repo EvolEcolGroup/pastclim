@@ -483,11 +483,12 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
 #' `.netcdf`, in any case) or by GDAL's `NETCDF:` prefix, which terra gives
 #' to a variable of a file with several variables opened with
 #' [terra::sds()] (as [region_series()] opens custom datasets). The chunks
-#' are read only when `x` comes from a single local file. If `x` has other sources too
-#' (e.g. layers from several files, or layers held in memory), its chunks are
-#' not known, and 1 is returned, so that [extract_cell_layer()] reads windows
-#' of consecutive layers: reading the layers of a NetCDF file in a single
-#' call can be orders of magnitude slower.
+#' are read only when `x` comes from a single local file. If `x` has other
+#' sources too (e.g. layers from several files, or layers held in memory),
+#' its chunks are not known, and 1 is returned, so that
+#' [extract_cell_layer()] reads windows of consecutive layers: reading the
+#' layers of a NetCDF file in a single call can be orders of magnitude
+#' slower.
 #'
 #' @param x a [`terra::SpatRaster`]
 #' @returns the number of consecutive time steps in each chunk of the NetCDF

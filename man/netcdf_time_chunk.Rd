@@ -36,10 +36,11 @@ NetCDF sources are recognised by their extension (\code{.nc}, \code{.nc4}, \code
 \code{.netcdf}, in any case) or by GDAL's \verb{NETCDF:} prefix, which terra gives
 to a variable of a file with several variables opened with
 \code{\link[terra:sds]{terra::sds()}} (as \code{\link[=region_series]{region_series()}} opens custom datasets). The chunks
-are read only when \code{x} comes from a single local file. If \code{x} has other sources too
-(e.g. layers from several files, or layers held in memory), its chunks are
-not known, and 1 is returned, so that \code{\link[=extract_cell_layer]{extract_cell_layer()}} reads windows
-of consecutive layers: reading the layers of a NetCDF file in a single
-call can be orders of magnitude slower.
+are read only when \code{x} comes from a single local file. If \code{x} has other
+sources too (e.g. layers from several files, or layers held in memory),
+its chunks are not known, and 1 is returned, so that
+\code{\link[=extract_cell_layer]{extract_cell_layer()}} reads windows of consecutive layers: reading the
+layers of a NetCDF file in a single call can be orders of magnitude
+slower.
 }
 \keyword{internal}
