@@ -50,6 +50,29 @@ test_that("with_vsi_gdal_opts sets defaults, restores, and respects user", {
   )
 })
 
+test_that("vsi_worker_gdal_opts keeps the values set by the user", {
+  opts <- vsi_gdal_opts()
+  orig <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  on.exit(
+    for (k in names(orig)) terra::setGDALconfig(k, orig[[k]]),
+    add = TRUE
+  )
+  for (k in names(opts)) {
+    terra::setGDALconfig(k, "")
+  }
+  # the defaults when the user has set nothing
+  expect_identical(vsi_worker_gdal_opts(), opts)
+  # the user's value replaces its default
+  terra::setGDALconfig("VSI_CACHE", "FALSE")
+  expected <- opts
+  expected[["VSI_CACHE"]] <- "FALSE"
+  expect_identical(vsi_worker_gdal_opts(), expected)
+})
+
 test_that("validate_n_cores checks inputs", {
   expect_equal(validate_n_cores(1), 1L)
   expect_equal(validate_n_cores(4L), 4L)
@@ -133,6 +156,35 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     extract_cell_layer(r_sub, sub_cells, sub_layers, n_cores = 2L),
     extract_cell_layer(r_sub, sub_cells, sub_layers, n_cores = 1L)
   )
+
+  # 3. the workers keep a GDAL option set by the user
+  opts <- vsi_gdal_opts()
+  orig <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  on.exit(
+    for (k in names(orig)) terra::setGDALconfig(k, orig[[k]]),
+    add = TRUE
+  )
+  terra::setGDALconfig("VSI_CACHE", "FALSE")
+  # run the workers in this process, to see the options that they set
+  local_mocked_bindings(
+    parallel_lapply = function(x, fun, n_cores = 1L) lapply(x, fun)
+  )
+  crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L),
+    var_times = c(-300, -100),
+    var_names = c("bio01_-300", "bio01_-100"),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    n_cores = 2L
+  )
+  expect_identical(unname(terra::getGDALconfig("VSI_CACHE")), "FALSE")
+  extract_cell_layer(r_full, cells = cells, layers = layers, n_cores = 2L)
+  expect_identical(unname(terra::getGDALconfig("VSI_CACHE")), "FALSE")
 })
 
 test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {

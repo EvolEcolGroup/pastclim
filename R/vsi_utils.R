@@ -16,6 +16,29 @@ vsi_gdal_opts <- function() {
 }
 
 
+#' GDAL options for worker processes reading VRTs
+#'
+#' The options of `vsi_gdal_opts()`, with the values set by the user (via
+#' `terra::setGDALconfig()`) in place of the defaults. Worker processes set
+#' them all: forked workers inherit the options of the parent, but PSOCK
+#' workers (on Windows) start without them.
+#'
+#' @returns named character vector of GDAL configuration options
+#' @noRd
+vsi_worker_gdal_opts <- function() {
+  opts <- vsi_gdal_opts()
+  # the values already set (by the user), "" when unset
+  user_opts <- vapply(
+    names(opts),
+    function(k) terra::getGDALconfig(k),
+    character(1)
+  )
+  is_set <- nzchar(user_opts)
+  opts[is_set] <- user_opts[is_set]
+  opts
+}
+
+
 #' Evaluate an expression with GDAL options tuned for `/vsicurl/` VRT reads
 #'
 #' Sets each option in `vsi_gdal_opts()` only when it is not already

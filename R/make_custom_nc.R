@@ -763,7 +763,8 @@ fetch_vars_parallel <- function(
   data_path <- get_data_path()
   ext_vec <- if (!is.null(ext)) as.vector(ext) else NULL
   crop_packed <- if (!is.null(crop)) terra::wrap(crop) else NULL
-  vsi_opts <- vsi_gdal_opts()
+  # the GDAL options for the workers, keeping any set by the user
+  vsi_opts <- vsi_worker_gdal_opts()
 
   # check target_res against native resolution in parent so warnings surface
   if (!is.null(target_res)) {

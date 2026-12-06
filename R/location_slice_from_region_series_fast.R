@@ -446,7 +446,8 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
       n_workers <- min(as.integer(n_cores), length(needed_layers))
       chunk_groups <- cut(seq_along(needed_layers), n_workers, labels = FALSE)
       layer_chunks <- split(needed_layers, chunk_groups)
-      vsi_opts <- vsi_gdal_opts()
+      # the GDAL options for the workers, keeping any set by the user
+      vsi_opts <- vsi_worker_gdal_opts()
 
       # build plain-data job list so Windows PSOCK workers need no terra ptrs
       jobs <- lapply(layer_chunks, function(chunk) {

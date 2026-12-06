@@ -279,7 +279,8 @@ crop_vrt_parallel <- function(
   ext_vec <- if (!is.null(ext)) as.vector(ext) else NULL
   crop_packed <- if (!is.null(crop)) terra::wrap(crop) else NULL
   parent_tmpdir <- tempdir()
-  vsi_opts <- vsi_gdal_opts()
+  # the GDAL options for the workers, keeping any set by the user
+  vsi_opts <- vsi_worker_gdal_opts()
 
   worker_fn <- function(chunk_idx) {
     for (k in names(vsi_opts)) {
