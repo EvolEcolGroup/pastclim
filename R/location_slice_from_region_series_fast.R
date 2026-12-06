@@ -365,8 +365,10 @@ location_slice_from_region_series <- # nolint
 #' * Sources that are not NetCDF files (e.g. the virtual `CHELSA` datasets,
 #'   GeoTIFFs) and layers held in memory: all the needed layers in as few
 #'   calls as `max_values` allows. With `n_cores` above 1, the needed layers
-#'   of a single multi-band VRT (e.g. the virtual `CHELSA` datasets) are
-#'   instead split among `n_cores` parallel workers, one call each.
+#'   of a single multi-band VRT on disk (e.g. the virtual `CHELSA` datasets)
+#'   are instead split among up to `n_cores` parallel workers, one call each,
+#'   if `x` keeps the geometry of the VRT and its time steps are found in the
+#'   VRT's metadata.
 #' * NetCDF files whose chunks hold a single time step (e.g. `Krapp2021`,
 #'   `Beyer2020`), and NetCDF data whose chunks are not known (e.g. layers
 #'   from several files): windows of consecutive layers of `x` (layers 1 to
