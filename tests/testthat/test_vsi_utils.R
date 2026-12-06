@@ -157,6 +157,15 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     extract_cell_layer(r_sub, sub_cells, sub_layers, n_cores = 1L)
   )
 
+  # the bands are found from the sources, not from the time steps, which
+  # can be changed (here reversed) without changing the bands read
+  r_relab <- r_full
+  time_bp(r_relab) <- rev(time_bp(r_full))
+  expect_equal(
+    extract_cell_layer(r_relab, cells, layers, n_cores = 2L),
+    v_ser
+  )
+
   # 3. the workers keep a GDAL option set by the user
   opts <- vsi_gdal_opts()
   orig <- vapply(

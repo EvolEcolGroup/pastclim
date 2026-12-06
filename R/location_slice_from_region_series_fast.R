@@ -367,8 +367,8 @@ location_slice_from_region_series <- # nolint
 #'   calls as `max_values` allows. With `n_cores` above 1, the needed layers
 #'   of a single multi-band VRT on disk (e.g. the virtual `CHELSA` datasets)
 #'   are instead split among up to `n_cores` parallel workers, one call each,
-#'   if `x` keeps the geometry of the VRT and its time steps are found in the
-#'   VRT's metadata.
+#'   if `x` keeps the geometry of the VRT (each worker reads the bands of the
+#'   VRT that the layers of `x` come from).
 #' * NetCDF files whose chunks hold a single time step (e.g. `Krapp2021`,
 #'   `Beyer2020`), and NetCDF data whose chunks are not known (e.g. layers
 #'   from several files): windows of consecutive layers of `x` (layers 1 to
@@ -430,18 +430,15 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   if (n_cores > 1L && length(needed_layers) > 1L &&
         !terra::inMemory(x) && length(x_source) == 1L &&
         is_vrt_file(x_source)) {
-    vrt_meta <- tryCatch(vrt_get_meta(x_source), error = function(e) NULL)
-    orig_bands <- if (!is.null(vrt_meta)) {
-      match(time_bp(x), vrt_meta$time_bp)
-    } else {
-      NA_integer_
-    }
-    geom_ok <- !any(is.na(orig_bands)) && isTRUE(
-      terra::compareGeom(
+    # the band of the VRT that each layer of x reads (x may be a subset of the
+    # VRT, in any order, and its time steps may have been changed, so they
+    # cannot be used to find the bands)
+    orig_bands <- terra::sources(x, bands = TRUE)$bands
+    geom_ok <- length(orig_bands) == terra::nlyr(x) && !anyNA(orig_bands) &&
+      isTRUE(terra::compareGeom(
         x[[1L]], terra::rast(x_source)[[1L]],
         stopOnError = FALSE
-      )
-    )
+      ))
     if (geom_ok) {
       n_workers <- min(as.integer(n_cores), length(needed_layers))
       chunk_groups <- cut(seq_along(needed_layers), n_workers, labels = FALSE)
