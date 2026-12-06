@@ -58,7 +58,7 @@ information (i.e. they are under water or ice). By default, interpolation
 is only performed from the first ring of nearest neighbours; if climate is
 not available, NA will be returned for that location. The number of
 neighbours can be changed with the argument \code{directions}. \code{nn_interpol}
-defaults to FALSE (this is DIFFERENT from \code{\link[=location_slice]{location_slice()}}.}
+defaults to FALSE (this is DIFFERENT from \code{\link[=location_slice]{location_slice()}}).}
 
 \item{buffer}{boolean determining whether the variable will be returned as
 the mean (or modal category for \code{biome}) of a buffer that includes the

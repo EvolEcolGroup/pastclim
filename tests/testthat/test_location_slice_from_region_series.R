@@ -98,6 +98,64 @@ test_that("NAs in other columns do not trigger nn_interpol", {
   expect_equal(this_climate_single$bio01, this_climate$bio01)
 })
 
+test_that("nn_interpol and buffer average the neighbours in each time step", {
+  this_series <- region_series(
+    bio_variables = c("bio01", "bio12"),
+    dataset = "Example"
+  )
+  # locations on land and at sea, near coasts, at different time steps
+  set.seed(123)
+  locations <- data.frame(
+    longitude = stats::runif(40, -15, 40),
+    latitude = stats::runif(40, 30, 70),
+    time_bp = sample(time_bp(this_series), 40, replace = TRUE)
+  )
+  cells <- terra::cellFromXY(
+    this_series[[1]],
+    as.matrix(locations[, c("longitude", "latitude")])
+  )
+  layers <- match(locations$time_bp, time_bp(this_series))
+  for (directions in c(4, 8)) {
+    with_nn <- location_slice_from_region_series(
+      x = locations, region_series = this_series, nn_interpol = TRUE,
+      directions = directions
+    )
+    with_buffer <- location_slice_from_region_series(
+      x = locations, region_series = this_series, buffer = TRUE,
+      directions = directions
+    )
+    for (var in c("bio01", "bio12")) {
+      var_values <- terra::values(this_series[[var]])
+      # reference: the cell's own value, or the mean of its neighbours
+      # (including the cell itself with a buffer) in its own layer
+      expected_nn <- expected_buffer <- rep(NA_real_, nrow(locations))
+      for (i in seq_len(nrow(locations))) {
+        neighbours <- terra::adjacent(
+          this_series[[1]], cells[i],
+          directions = directions
+        )[1, ]
+        own_value <- var_values[cells[i], layers[i]]
+        neighbour_values <- var_values[neighbours, layers[i]]
+        expected_nn[i] <- if (is.na(own_value)) {
+          mean(neighbour_values, na.rm = TRUE)
+        } else {
+          own_value
+        }
+        expected_buffer[i] <- mean(
+          c(own_value, neighbour_values),
+          na.rm = TRUE
+        )
+      }
+      expected_nn[is.nan(expected_nn)] <- NA
+      expected_buffer[is.nan(expected_buffer)] <- NA
+      expect_equal(with_nn[[var]], expected_nn)
+      expect_equal(with_buffer[[var]], expected_buffer)
+    }
+    # some locations are at sea, so the neighbours were used
+    expect_true(any(is.na(var_values[cbind(cells, layers)])))
+  }
+})
+
 test_that("location_slice_from_region_series works with cell numbers", {
   locations <- data.frame(
     longitude = c(0, 90, -9), latitude = c(20, 45, 37),
@@ -152,9 +210,26 @@ test_that("extract_cell_layer reads each cell in its own layer", {
       extract_cell_layer(this_series[[var]], cells, layers),
       as.numeric(expected)
     )
-    # same values when the layers are read in chunks of one layer
+    # same values when the layers are read in windows of one layer
     expect_identical(
       extract_cell_layer(this_series[[var]], cells, layers, max_values = 1),
+      as.numeric(expected)
+    )
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers, max_span = 1),
+      as.numeric(expected)
+    )
+    # of two layers
+    expect_identical(
+      extract_cell_layer(
+        this_series[[var]], cells, layers,
+        max_span = 2, call_cost = 1e9
+      ),
+      as.numeric(expected)
+    )
+    # and of all layers at once (costly calls)
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers, call_cost = 1e9),
       as.numeric(expected)
     )
   }
@@ -162,6 +237,142 @@ test_that("extract_cell_layer reads each cell in its own layer", {
   expect_identical(
     extract_cell_layer(this_series[["bio01"]], c(NA, NA), c(1, 2)),
     c(NA_real_, NA_real_)
+  )
+  # locations without a layer
+  expect_identical(
+    extract_cell_layer(this_series[["bio01"]], c(5, 6), c(NA, NA)),
+    c(NA_real_, NA_real_)
+  )
+  expect_identical(
+    extract_cell_layer(this_series[["bio01"]], c(10000, 20000), c(NA, 2)),
+    c(NA_real_, unname(terra::values(this_series[["bio01"]])[20000, 2]))
+  )
+})
+
+test_that("extract_cell_layer reads by NetCDF chunks of several time steps", {
+  # a small NetCDF file of 7 time steps, in chunks of 3 time steps (as
+  # Barreto2023, in chunks of 715)
+  nc_file <- tempfile(fileext = ".nc")
+  nc_var <- ncdf4::ncvar_def(
+    "bio01", "degC",
+    list(
+      ncdf4::ncdim_def("longitude", "degrees_east", seq(0.5, 9.5, by = 1)),
+      ncdf4::ncdim_def("latitude", "degrees_north", seq(0.5, 5.5, by = 1)),
+      ncdf4::ncdim_def("time", "years since 1950", -(0:6) * 10)
+    ),
+    missval = -9999, chunksizes = c(5, 3, 3), compression = 1
+  )
+  nc_out <- ncdf4::nc_create(nc_file, nc_var, force_v4 = TRUE)
+  ncdf4::ncvar_put(nc_out, nc_var, seq_len(10 * 6 * 7))
+  ncdf4::nc_close(nc_out)
+  this_rast <- terra::rast(nc_file)
+  expect_identical(netcdf_time_chunk(this_rast), 3L)
+  # repeated cells, NA cells and layers, layers in every chunk
+  cells <- c(1, 5, 60, 33, 1, NA, 17, 42)
+  layers <- c(1, 4, 7, 3, 6, 2, NA, 5)
+  expected <- as.numeric(terra::values(this_rast)[cbind(cells, layers)])
+  expect_identical(extract_cell_layer(this_rast, cells, layers), expected)
+  # also when the chunks are split by max_values
+  expect_identical(
+    extract_cell_layer(this_rast, cells, layers, max_values = 2),
+    expected
+  )
+  # and for a subset of layers in another order (their bands give the chunks)
+  this_subset <- this_rast[[c(7, 2, 5, 3)]]
+  expect_identical(
+    extract_cell_layer(this_subset, c(8, 8, 9, 10), c(1, 2, 3, 4)),
+    as.numeric(terra::values(this_rast)[cbind(c(8, 8, 9, 10), c(7, 2, 5, 3))])
+  )
+  # values in memory are not read from a NetCDF file, and give the same values
+  this_memory <- this_rast * 1
+  expect_true(is.na(netcdf_time_chunk(this_memory)))
+  expect_identical(extract_cell_layer(this_memory, cells, layers), expected)
+  # NetCDF files in chunks of a single time step (as Krapp2021)
+  example_series <- region_series(bio_variables = "bio01", dataset = "Example")
+  expect_identical(netcdf_time_chunk(example_series$bio01), 1L)
+  # contiguous (unchunked) variables have no time chunk: 1 for a file with a
+  # contiguous variable only, and the chunk of the chunked variable for a
+  # file with both
+  contiguous_file <- tempfile(fileext = ".nc")
+  contiguous_var <- ncdf4::ncvar_def(
+    "bio12", "mm", nc_var$dim,
+    missval = -9999, chunksizes = NA
+  )
+  nc_out <- ncdf4::nc_create(contiguous_file, contiguous_var, force_v4 = TRUE)
+  ncdf4::ncvar_put(nc_out, contiguous_var, seq_len(10 * 6 * 7))
+  ncdf4::nc_close(nc_out)
+  expect_identical(netcdf_time_chunk(terra::rast(contiguous_file)), 1L)
+  mixed_file <- tempfile(fileext = ".nc")
+  nc_out <- ncdf4::nc_create(mixed_file, list(contiguous_var, nc_var),
+    force_v4 = TRUE
+  )
+  ncdf4::ncvar_put(nc_out, nc_var, seq_len(10 * 6 * 7))
+  ncdf4::nc_close(nc_out)
+  expect_identical(
+    netcdf_time_chunk(terra::rast(mixed_file, subds = "bio12")),
+    3L
+  )
+  # a variable opened with terra::sds() (as region_series() does for custom
+  # datasets) has the source NETCDF:"<file>":<variable>
+  sds_var <- terra::sds(mixed_file)[["bio01"]]
+  expect_true(startsWith(terra::sources(sds_var), "NETCDF:"))
+  expect_identical(netcdf_time_chunk(sds_var), 3L)
+  expect_identical(extract_cell_layer(sds_var, cells, layers), expected)
+  # NetCDF files with another extension are read by chunk too
+  nc4_file <- tempfile(fileext = ".nc4")
+  file.copy(nc_file, nc4_file)
+  expect_identical(netcdf_time_chunk(terra::rast(nc4_file)), 3L)
+  # layers from two files (or from a file and memory) are read in windows of
+  # consecutive layers, as their chunks are not known
+  two_files <- c(this_rast, terra::rast(nc4_file))
+  expect_identical(netcdf_time_chunk(two_files), 1L)
+  expect_identical(
+    extract_cell_layer(two_files, cells, layers + 7),
+    expected
+  )
+  expect_identical(netcdf_time_chunk(c(this_rast, this_memory)), 1L)
+})
+
+test_that("layer_chunk_size balances calls, spans and values read", {
+  chunk_size <- function(cells, layers, blocks = rep(0, length(cells)),
+                         max_values = 2^24, max_span = 128, call_cost = 1,
+                         block_cost = 0) {
+    layer_chunk_size(
+      cells = cells, layers = layers, blocks = blocks,
+      max_values = max_values, max_span = max_span, call_cost = call_cost,
+      block_cost = block_cost
+    )
+  }
+  # a different cell in each of 4 layers: windows of 1, 2 and 4 layers mean
+  # 4, 2 and 1 calls, reading 4, 8 and 16 values
+  expect_identical(chunk_size(1:4, 1:4, call_cost = 1), 1)
+  expect_identical(chunk_size(1:4, 1:4, call_cost = 4), 2)
+  expect_identical(chunk_size(1:4, 1:4, call_cost = 1e6), 4)
+  # windows may not read more than max_values values, nor hold more than
+  # max_span layers
+  expect_identical(chunk_size(1:4, 1:4, max_values = 4, call_cost = 1e6), 2)
+  expect_identical(chunk_size(1:4, 1:4, max_values = 1, call_cost = 1e6), 1)
+  expect_identical(chunk_size(1:4, 1:4, max_span = 2, call_cost = 1e6), 2)
+  # the same cell in every layer (a time series): one call for all layers
+  expect_identical(chunk_size(rep(7, 4), 1:4, call_cost = 2^17), 4)
+  # a single layer
+  expect_identical(chunk_size(c(3, 5), c(1, 1), call_cost = 2^17), 1)
+  # two layers far apart: one window spans 100 layers, whose blocks are all
+  # decompressed, so two calls are cheaper unless blocks cost nothing
+  expect_identical(
+    chunk_size(c(1, 2), c(1, 100), call_cost = 100, block_cost = 10), 1
+  )
+  expect_identical(chunk_size(c(1, 2), c(1, 100), call_cost = 1e6), 128)
+  expect_identical(
+    chunk_size(c(1, 2), c(1, 100), max_span = 64, call_cost = 1e6), 1
+  )
+  # two cells in consecutive layers: one window is cheaper if they share
+  # a block, two windows if each needs its own block in both layers
+  expect_identical(
+    chunk_size(c(1, 2), c(1, 2), c(0, 0), call_cost = 10, block_cost = 10), 2
+  )
+  expect_identical(
+    chunk_size(c(1, 2), c(1, 2), c(0, 1), call_cost = 10, block_cost = 10), 1
   )
 })
 
@@ -207,6 +418,38 @@ test_that("locations outside the raster stay NA with nn_interpol or buffer", {
     )
     expect_true(all(is.na(this_climate_cells$bio01)))
   }
+})
+
+test_that("neighbours match their locations after a location outside", {
+  this_series <- region_series(
+    bio_variables = "bio01", dataset = "Example",
+    ext = c(10, 40, 40, 60)
+  )
+  # a location outside the raster, then one at sea next to the coast
+  locations <- data.frame(
+    longitude = c(100, 19.5), latitude = c(0, 59.5),
+    time_bp = c(-20000, 0)
+  )
+  cell <- terra::cellFromXY(this_series[[1]], cbind(19.5, 59.5))
+  layer <- match(0, time_bp(this_series))
+  var_values <- terra::values(this_series[[1]])
+  neighbours <- terra::adjacent(this_series[[1]], cell, directions = 8)[1, ]
+  # the cell is at sea, so nn_interpol uses its neighbours
+  expect_true(is.na(var_values[cell, layer]))
+  with_nn <- location_slice_from_region_series(
+    x = locations, region_series = this_series, nn_interpol = TRUE
+  )
+  expect_equal(
+    with_nn$bio01,
+    c(NA, mean(var_values[neighbours, layer], na.rm = TRUE))
+  )
+  with_buffer <- location_slice_from_region_series(
+    x = locations, region_series = this_series, buffer = TRUE
+  )
+  expect_equal(
+    with_buffer$bio01,
+    c(NA, mean(var_values[c(cell, neighbours), layer], na.rm = TRUE))
+  )
 })
 
 test_that("longitude/latitude are projected to the CRS of a projected series", {

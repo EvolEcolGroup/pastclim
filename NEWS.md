@@ -1,6 +1,12 @@
 # pastclim (development version)
 * add coarser virtual CHELSA 2.1 resolutions (`1m`, `2m`, `4m`, and `8m`, e.g. `CHELSA_2.1_8m_vsi` and `CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi`) reading precomputed Cloud-Optimized GeoTIFF overviews directly from `chelsa02` for much faster and smaller regional/global extractions
 * speed up remote virtual (`.vrt` / `*_vsi`) CHELSA reads by temporarily configuring GDAL (`GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR`, `VSI_CACHE=TRUE`, `GDAL_HTTP_MERGE_CONSECUTIVE_RANGES=YES`) to eliminate wasted sidecar HTTP 404 probes, and add `n_cores` parallel fetching to `make_custom_nc()`, `region_series()`, `location_series()`, `location_slice()`, and `location_slice_from_region_series()`
+* `location_slice()` and `location_series()` are much faster for locations spread around the globe with `Krapp2021` (100 locations at different time steps: about 6 s rather than 39 minutes)
+* `location_slice()` is much faster for `Barreto2023` with dates spread over many time steps (2000 locations: about 6 s rather than 145 s)
+* `location_slice()` and `location_series()` with `biome` are faster for long series (about 3 s less for `Krapp2021`)
+* `location_slice()` and `location_series()` with `nn_interpol` (the default of `location_slice()` only) read the neighbours together with the locations, up to 1.5x faster over `Krapp2021`
+* `location_slice()` uses about half the memory with dates spread over many time steps (2000 locations over `Krapp2021`), and is slightly faster
+* fix `location_series()` with integer cell numbers
 * new `make_custom_nc()` extracts a regional subset of any `pastclim` dataset (including virtual CHELSA `*_vsi` datasets) into a single local custom netcdf-4 file with per-variable recovery, automatic memory-aware fetch strategy, and optional resampling
 * `region_series()` now opens `dataset = "custom"` netcdf files once via `terra::sds()`, combines `crop` and `mask` into a single pass, and accepts `sf`/`sfc` crop polygons
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix `nn_interpol` and `buffer` for longitude/latitude locations in projected custom datasets

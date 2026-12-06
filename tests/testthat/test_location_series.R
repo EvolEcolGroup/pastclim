@@ -161,6 +161,26 @@ test_that("location_series", {
   )
 })
 
+test_that("location_series accepts integer cell numbers", {
+  cells <- c(20000, 30000)
+  by_double <- location_series(
+    x = cells, bio_variables = "bio01", dataset = "Example"
+  )
+  by_integer <- location_series(
+    x = as.integer(cells), bio_variables = "bio01", dataset = "Example"
+  )
+  expect_equal(by_integer$bio01, by_double$bio01)
+  expect_equal(by_integer$time_bp, by_double$time_bp)
+  # a numeric matrix (e.g. of coordinates) is not a vector of cell numbers
+  expect_error(
+    location_series(
+      x = cbind(c(10, 20), c(50, 45)), bio_variables = "bio01",
+      dataset = "Example"
+    ),
+    "x should be either a data.frame or a numeric vector"
+  )
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)

@@ -38,7 +38,7 @@
 #'   is only performed from the first ring of nearest neighbours; if climate is
 #'   not available, NA will be returned for that location. The number of
 #'   neighbours can be changed with the argument `directions`. `nn_interpol`
-#'   defaults to FALSE (this is DIFFERENT from [location_slice()].
+#'   defaults to FALSE (this is DIFFERENT from [location_slice()]).
 #' @param buffer boolean determining whether the variable will be returned as
 #'   the mean (or modal category for `biome`) of a buffer that includes the
 #'   focal cell and its neighbours, applied to all locations (including those
@@ -115,7 +115,9 @@ location_series <-
       n_loc <- nrow(x)
       # now repeat it for each time step
       x <- x[rep(seq_len(nrow(x)), length(time_bp)), ]
-    } else if (inherits(x, "numeric")) {
+    } else if (is.numeric(x) && is.null(dim(x))) {
+      # a vector of cell numbers (double or integer); a matrix (e.g. of
+      # coordinates) is not a vector of cell numbers
       n_loc <- length(x)
       x <- rep(x, length(time_bp))
     } else {
