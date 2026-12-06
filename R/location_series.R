@@ -105,7 +105,8 @@ location_series <-
       n_loc <- nrow(x)
       # now repeat it for each time step
       x <- x[rep(seq_len(nrow(x)), length(time_bp)), ]
-    } else if (inherits(x, "numeric")) {
+    } else if (is.numeric(x)) {
+      # a vector of cell numbers (double or integer)
       n_loc <- length(x)
       x <- rep(x, length(time_bp))
     } else {

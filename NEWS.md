@@ -1,4 +1,5 @@
 # pastclim (development version)
+* fix `location_series()` with integer cell numbers
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix locations outside the raster (or with `NA` coordinates) getting the value of the first cell with `nn_interpol` or `buffer`, which gave wrong values for cropped or custom datasets
 * `location_slice()` and `location_series()` stop with an error for non-numeric coordinates, also with `buffer = TRUE` (where they were coerced to numbers)
 * speed up `delta_downscale()` with `range_limits`
