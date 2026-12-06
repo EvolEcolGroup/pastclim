@@ -170,15 +170,17 @@ test_that("build_vrt_from_template supports COG overview_level", {
   for (i in seq_len(2)) {
     raw_tif <- file.path(tmp, paste0("raw_", i, ".tif"))
     cog_tif <- file.path(tmp, paste0("cog_", i, ".tif"))
+    # physical values of 280 and 290 K, stored as 2800 and 2900 with a scale
+    # of 0.1 (scoff<- on a raster in memory would rescale its values, and
+    # write them with a scale of 1)
     r <- terra::rast(
       nrows = 256, ncols = 256,
       xmin = 0, xmax = 25.6, ymin = 40, ymax = 65.6,
       crs = "EPSG:4326",
-      vals = rep(2800L + (i - 1L) * 100L, 256L * 256L)
+      vals = rep(280 + (i - 1) * 10, 256L * 256L)
     )
-    terra::scoff(r) <- cbind(0.1, 0)
     terra::writeRaster(r, raw_tif, datatype = "INT2U", NAflag = 65535,
-                       overwrite = TRUE)
+                       scale = 0.1, offset = 0, overwrite = TRUE)
     sf::gdal_utils(
       util = "translate",
       source = raw_tif,
@@ -191,6 +193,10 @@ test_that("build_vrt_from_template supports COG overview_level", {
     )
     cog_files[i] <- cog_tif
   }
+
+  # the COGs store their values with a scale of 0.1
+  expect_equal(unname(terra::scoff(terra::rast(cog_files))[, "scale"]),
+               c(0.1, 0.1))
 
   vrt_ov <- file.path(tmp, "cog_ov0.vrt")
   build_vrt_from_template(
@@ -221,6 +227,8 @@ test_that("build_vrt_from_template supports COG overview_level", {
     c(xmin = 0, xmax = 25.6, ymin = 40, ymax = 65.6),
     tolerance = 1e-6
   )
+  # the overview VRT keeps the scale of 0.1, with the offset of -273.15
+  expect_equal(unname(terra::scoff(r_ov)), cbind(c(0.1, 0.1), -273.15))
   # expected values after scale 0.1 and offset -273.15: 6.85 and 16.85 C
   expect_equal(mean(terra::values(r_ov[[1]])), 6.85, tolerance = 1e-4)
   expect_equal(mean(terra::values(r_ov[[2]])), 16.85, tolerance = 1e-4)
