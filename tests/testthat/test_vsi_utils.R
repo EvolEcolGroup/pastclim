@@ -183,6 +183,15 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     v_ser * 2 + 1
   )
 
+  # a raster made from two sources (here two layers of the VRT) uses the
+  # serial path with n_cores > 1, rather than stopping with an error
+  r_two <- c(r_full[[1]], r_full[[3]])
+  expect_length(terra::sources(r_two), 2L)
+  expect_equal(
+    extract_cell_layer(r_two, c(12, 45, 12), c(1L, 2L, 2L), n_cores = 2L),
+    c(12, 245, 212)
+  )
+
   # 3. the workers keep a GDAL option set by the user
   opts <- vsi_gdal_opts()
   orig <- vapply(

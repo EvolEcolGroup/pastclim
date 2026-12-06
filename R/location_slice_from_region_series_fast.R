@@ -430,8 +430,10 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
 
   # parallel path for multi-band VRT rasters backed by remote /vsicurl/ files
   x_source <- terra::sources(x)
+  # (inMemory() gives one value per source, so the number of sources is
+  # checked first: rasters from several sources use the serial path)
   if (n_cores > 1L && length(needed_layers) > 1L &&
-        !terra::inMemory(x) && length(x_source) == 1L &&
+        length(x_source) == 1L && !terra::inMemory(x) &&
         is_vrt_file(x_source)) {
     # the VRT as stored on disk, as the workers open it
     r_src <- terra::rast(x_source)
