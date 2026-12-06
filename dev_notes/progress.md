@@ -2,6 +2,14 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-06 (laptopX1): Krapp2021 biome v2.3.0 published on Zenodo; CodeRabbit's comments on PR #105 fixed
+
+- **Done:** published the fixed biome file as version 2.3.0 of the Krapp2021 Zenodo record: Claude made the draft through the API with Andrea's token (25 files imported, the biome file replaced, version and changelog), and Andrea checked and published it. The record is 24906555 (DOI 10.5281/zenodo.24906555); the old version keeps v1.2.2. Fixed all of CodeRabbit's comments on PR #105, one commit each (`4b7c9f4`..`7a69d42`): 8 inline comments in the first review, 5 in a second review (posted after the push of `dae5d15`) and a nitpick. Also fixed a bug that the check found (`97c4cf0`: rasters from several sources stopped with an error with `n_cores > 1`). Replied to every thread and posted a summary on the PR.
+- **Where:** PR #105 `chelsa-vrt-speed` at `97c4cf0` (pushed; the version stays `2.2.0.9018`).
+- **Result:** two independent agent passes: every test fails on its parent and passes on its commit (the docs-only commit and the two test-only commits were checked directly); 1988 tests pass, 0 lints, CI green on `97c4cf0`. Parallel VRT extraction (local 24-band VRT, 20000 locations, laptop, indicative): 26.4 s before and 27.4 s after with `n_cores = 2`, within the run-to-run range, and identical values.
+- **Decisions:** Andrea asked to fix CodeRabbit's comments; within that, Claude also fixed the second review's comments and the multi-source bug. Andrea published the Zenodo version.
+- **Notes changed:** `terra_naflag_copy.md` (new: a report for terra, with a reprex, of `NAflag<-` changing every copy of a raster; asked by Andrea), `handover.md`, `summary.md`.
+
 ## 2026-12-06 (laptopX1): PR #106 merged, PR #105 merged with `dev`, Krapp2021 biome file fixed (not yet published)
 
 - **Done:** squash-merged PR #106 (`a949648`, `2.2.0.9017`; CI green; CodeRabbit's one nitpick answered); merged `dev` into PR #105 `chelsa-vrt-speed` (`8e57925`: conflicts in `NEWS.md`, `extract_cell_layer()` and the single pass of `location_slice_from_region_series()`; the parallel VRT path kept before the chunk-aware windows, `n_cores` passed to the single read), a doc fix (`bf9cd8b`) and the bump to `2.2.0.9018` (`dae5d15`), pushed. Built `Krapp2021_biome_v2.3.0.nc`: `missing_value = -2147483648` added to `biome`, data unchanged.

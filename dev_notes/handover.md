@@ -1,7 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-06 (laptopX1), after PR #106 was merged, PR #105 was merged
-with `dev`, and the fixed Krapp2021 biome file was built.
+Updated 2026-12-06 (laptopX1), after CodeRabbit's comments on PR #105 were
+fixed and pushed, and the fixed Krapp2021 biome file was published on Zenodo.
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -10,8 +10,8 @@ For the next session: read this and `summary.md` first. History is in
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9017`, `a949648`, PRs #102, #103, #104 and #106 merged) | `main` | yes | — |
-| `chelsa-vrt-speed` | PR #105: GDAL VSI options for CHELSA VRTs, `n_cores` parallel reads, CHELSA 2.1 `1m`/`2m`/`4m`/`8m` VSI datasets; `dev` merged in (`8e57925`), version `2.2.0.9018` | `dev` `a949648` | yes | no (PR #105) |
-| `speedreview2` | PR #106, squash-merged (`a949648`); delete once Andrea agrees | `dev` | yes | yes (#106) |
+| `chelsa-vrt-speed` | PR #105: GDAL VSI options for CHELSA VRTs, `n_cores` parallel reads, CHELSA 2.1 `1m`/`2m`/`4m`/`8m` VSI datasets; `dev` merged in, version `2.2.0.9018`, CodeRabbit's comments fixed (`97c4cf0`) | `dev` `a949648` | yes | no (PR #105) |
+| `speedreview2` | PR #106, squash-merged (`a949648`); local worktree removed; delete the branch once Andrea agrees | `dev` | yes | yes (#106) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `region_slice` | Michela's crop-before-mask change (already cherry-picked in PR #97) | `dev` | yes | cherry-picked (#97) |
 | `chelsa_links` | Michela's `chelsa01` URL test (returns 404 on both Switch hosts; TraCE21k stays on `chelsav1`) | `dev` | yes | obsolete (do not merge) |
@@ -23,74 +23,51 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [andrea] Create a Zenodo token for the Krapp2021 record
-
-- **Do:** at https://zenodo.org/account/settings/applications/tokens/new/
-  create a token with the scopes `deposit:write` and `deposit:actions`, and
-  save it in a terminal (not in a Claude chat):
-  `mkdir -p ~/.config/zenodo && (umask 077; read -rs -p "Zenodo token: " t && printf '%s' "$t" > ~/.config/zenodo/token); echo`.
-- **Done when:** `~/.config/zenodo/token` exists; revoke the token after
-  the new version is published.
-
-### 2. **P2** [claude] Publish the fixed Krapp2021 biome file and point pastclim at it
-
-- **Plan:** `~/.claude/plans/sunny-exploring-puddle.md` on laptopX1 (steps
-  3–5; steps 1–2 are done).
-- **The problem:** `Krapp2021_biome_v1.2.2.nc` stores the sea cells as
-  -2147483648 (R's `NA_integer_`) without a `_FillValue` or
-  `missing_value`, so terra reads them as numbers. With `nn_interpol` or
-  `buffer`, sea neighbours count in the modal biome (400 European
-  locations: 104 biome `NA` with `nn_interpol`, 66 with the fix), and
-  `distance_from_sea("Krapp2021")` stops with "no locations to compute
-  distance from". Only this file is affected (the other Krapp2021 files and
-  Example declare missing values).
-- **The fixed file:**
-  `/media/andrea/annex/tmp/claude/pastclim/krapp_fix/Krapp2021_biome_v2.3.0.nc`
-  (md5 `794a7d08fff2733629e0aff25b5f8e38`), made with `ncatted -h -a
-  missing_value,biome,c,l,-2147483648` plus `pastclim_version`,
-  `description` and `history` attributes. Raw data identical to v1.2.2 in
-  all 800 layers; with terra, the sea is `NA` and every other value is
-  identical; land and ice masks hold the same cells (missing cells NaN, as
-  for Example); `distance_from_sea()` works; `bio01` unchanged. Check script:
-  `krapp_fix/check_pastclim.R`.
-- **Zenodo:** record 8415273 (concept 7065054, v1.4.0) is the latest
-  version. With the token, via the InvenioRDM API: new version, import the
-  25 files, replace the biome file, version "2.3.0" with a changelog line,
-  then **stop for Andrea to check the draft**, and publish only on Andrea's
-  go-ahead.
-- **pastclim:** on a branch from `dev` after PR #105: the biome row of
-  `data-raw/data_files/dataset_list_included.csv` (file name, URL, version)
-  and `dataset_list_v` (2.3.0 → 2.3.1), `R/sysdata.rda` via
-  `data-raw/make_data/make_internal_datasets.R`, a `missing_value` line in
-  `data-raw/to_update/repackage_krapp2021.sh`, NEWS, a test that skips
-  without the file; version bump; PR.
-- **Done when:** the new Zenodo version is published and the PR is merged.
-
-### 3. **P2** [decide] CodeRabbit's comments on PR #105
+### 1. **P2** [review] Merge PR #105
 
 - **Branch:** `chelsa-vrt-speed` (worktree
-  `/media/andrea/annex/tmp/claude/pastclim/wt105` on laptopX1).
-- **The comments** (8, none answered):
-  - major:
-    - the parallel path finds the VRT's bands by matching `time_bp`, so
-      `time_bp<-` relabelling gives the wrong bands;
-    - it ignores `max_values`, so large extractions with `n_cores > 1` can
-      exhaust memory;
-    - `sf::gdal_utils(config_options = )` needs sf >= 1.0-10 (DESCRIPTION
-      allows 1.0-9);
-  - minor:
-    - `make_custom_nc()`: `n_cores` placed before `verbose` breaks
-      positional calls;
-    - `make_custom_nc()`: parallel fetching overrides
-      `strategy = "per_variable"`;
-    - user-set GDAL options are overwritten in workers and in the VRT probe;
-    - the CHELSA 2.1 1990 timestamp wording.
-- **Do:** if Andrea agrees, fix the real ones, one commit each with a test,
-  each checked by an independent agent; reply to all; keep the single bump
-  (`2.2.0.9018`).
+  `/media/andrea/annex/tmp/claude/pastclim/wt105` on laptopX1; check
+  worktree `chk105` there too).
+- **State:** the 12 fix commits (`4b7c9f4`..`97c4cf0`) answer CodeRabbit's
+  two reviews (13 inline comments and a nitpick, each answered on its
+  thread, plus a summary comment); checked by two independent agent passes
+  (reports: `/media/andrea/annex/tmp/claude/pastclim/verify105_cr/RESULTS.txt`
+  and `RESULTS2.txt` on laptopX1); 1988 tests pass, 0 lints.
+- **Do:** CI is green on `97c4cf0` (all 5 workflows); check for new
+  CodeRabbit comments on the push; answer or fix new comments (one commit each, checked by an independent agent, the bump stays
+  `2.2.0.9018`); squash-merge on Andrea's approval
+  (`gh api -X PUT repos/EvolEcolGroup/pastclim/pulls/105/merge -f
+  merge_method=squash`).
 - **Done when:** PR #105 is merged.
 
-### 4. **P2** [decide] Delete stale remote branches?
+### 2. **P2** [claude] Point pastclim at the new Krapp2021 biome file
+
+- **Plan:** `~/.claude/plans/sunny-exploring-puddle.md` on laptopX1 (step
+  4; steps 1–3 are done).
+- **The new file:** `Krapp2021_biome_v2.3.0.nc` (md5
+  `794a7d08fff2733629e0aff25b5f8e38`), in Zenodo record 24906555 (DOI
+  10.5281/zenodo.24906555, version 2.3.0, the latest of concept 7065054):
+  `https://zenodo.org/record/24906555/files/Krapp2021_biome_v2.3.0.nc?download=1`.
+  It adds `missing_value = -2147483648` to `biome`; the data are unchanged.
+  The old version (record 8415273) keeps v1.2.2, so old pastclim versions
+  still work. A local copy and the check script (`check_pastclim.R`) are in
+  `/media/andrea/annex/tmp/claude/pastclim/krapp_fix/` on laptopX1.
+- **Do:** on a branch from `dev` after PR #105 (e.g. `krapp_biome_na`):
+  - in `data-raw/data_files/dataset_list_included.csv`, the `biome,Krapp2021`
+    row: `file_name`, `download_path` (the URL above), `version` `2.3.0`;
+    bump `dataset_list_v` in the first row only (2.3.0 → 2.3.1);
+  - regenerate `R/sysdata.rda` with
+    `data-raw/make_data/make_internal_datasets.R`;
+  - add the `ncatted` line for `missing_value` to
+    `data-raw/to_update/repackage_krapp2021.sh` (after line 43);
+  - a NEWS item (re-download with `download_dataset("Krapp2021", "biome")`),
+    and a test that the sea cells are `NA`, which skips without the file;
+  - version bump; PR; merge on Andrea's approval.
+- **Then:** mark the biome finding resolved in `code_review_2026-12.md`;
+  delete `krapp_fix/`.
+- **Done when:** the PR is merged.
+
+### 3. **P2** [decide] Delete stale remote branches?
 
 - **Do:** ask Andrea whether to delete `origin/region_slice` (cherry-picked
   in PR #97), `origin/chelsa_links` (404 URLs), `origin/extract_benchmark`
@@ -99,7 +76,25 @@ The next steps of `summary.md`, in the same order and with the same labels.
 - **Check:** `git ls-remote --heads origin`.
 - **Done when:** deleted or explicitly kept.
 
-### 5. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
+### 4. **P3** [decide] File the terra report on `NAflag<-`?
+
+- **Report:** `dev_notes/terra_naflag_copy.md`: title, body with a
+  rendered reprex (terra only), session info, and a fix tested in a
+  session (`x@pntr <- x@pntr$deepcopy()` in `NAflag<-`). Reproduces with
+  terra 1.9-60 and 1.9-64 (master); no existing issue (searched
+  2026-12-06).
+- **Do:** if Andrea agrees, Andrea files it on rspatial/terra (or asks
+  Claude to, with `gh issue create`); note the issue number in the report.
+- **Done when:** filed, or Andrea decides not to.
+
+### 5. **P3** [andrea] Revoke the Zenodo token
+
+- **Do:** revoke it at https://zenodo.org/account/settings/applications/
+  and delete `~/.config/zenodo/token` on laptopX1, unless more uploads are
+  planned.
+- **Done when:** revoked.
+
+### 6. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
@@ -114,6 +109,24 @@ None currently queued.
 
 ## Backlog
 
+- terra bug, not reported: `NAflag<-` changes every copy of a raster
+  (`b <- a; NAflag(b) <- 12` sets it on `a` too), because it does not
+  `deepcopy()`, unlike `scoff<-` (terra 1.9-60 and 1.9-64). Report ready to
+  file, with a reprex and a tested fix: `dev_notes/terra_naflag_copy.md`
+  (Andrea decides whether to file it).
+- terra bug, already fixed: `extract()` on a multi-band file whose bands
+  have different scales/offsets applies the first band's to every band
+  (found by the check agent with terra 1.9-60); reported as
+  rspatial/terra#2242 and fixed on master (closed 2026-11-24, after the
+  CRAN release). pastclim's VRTs give all bands the same scale.
+- Serial extraction from a local 24-band VRT of tiled GeoTIFFs took 117 s
+  for 20000 locations, against 26 s with `n_cores = 2`: much more than two
+  cores explain. Possibly GDAL's block cache (64 MB) thrashing, as cells in
+  random order are read in all 24 bands; reading the serial path of VRTs in
+  groups of bands (as the parallel workers do) might speed up CHELSA.
+  Scripts: `/media/andrea/annex/tmp/claude/pastclim/verify105_cr/bench/`.
+- PR #105's PSOCK path (Windows) was only simulated on Linux
+  (`makePSOCKcluster`); never run on Windows.
 - `directions`: PR #106 was merged as is, so an invalid `directions` gives
   terra's error whenever `nn_interpol` or `buffer` is used, even if no
   location needs neighbours (the recommended option); a NEWS item could
@@ -150,7 +163,7 @@ None currently queued.
 - Note on CI: the live URL checks in `test-coverage` fail when a data host
   is briefly down (Zenodo and PaleoClim on 2026-12-06); check the host, then
   re-run the failed job (`gh run rerun <id> --failed`).
-- Note on local lint: `lintr::lint_package()` reports 5
-  `object_usage_linter` lints in `download_chelsa*.R` when an older pastclim
-  is installed in the user library; CI (which installs the local package)
-  reports none.
+- Note on local lint: `lintr::lint_package()` reports `object_usage_linter`
+  lints for functions that the pastclim installed in the library used by
+  lintr lacks; lint with the branch installed (`R_LIBS=<lib>`); CI (which
+  installs the local package) reports none.
