@@ -231,3 +231,51 @@ test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {
   )
   expect_equal(ls_tr_p, ls_tr_s)
 })
+
+test_that("CHELSA 2.1 coarse VSI overview datasets work end-to-end", {
+  skip_on_cran()
+  skip_if_offline()
+
+  data_path <- file.path(tempdir(), "pastclim_chelsa_ov_live")
+  unlink(data_path, recursive = TRUE)
+  on.exit(unlink(data_path, recursive = TRUE), add = TRUE)
+  set_data_path(
+    path_to_nc = data_path,
+    ask = FALSE,
+    write_config = FALSE,
+    copy_example = FALSE
+  )
+
+  # present 8m_vsi: bio01 + monthly temperature_01 (checks -273.15 C offset)
+  expect_true(download_dataset(
+    "CHELSA_2.1_8m_vsi",
+    bio_variables = c("bio01", "temperature_01")
+  ))
+  expect_equal(
+    get_resolution("CHELSA_2.1_8m_vsi"),
+    c(8 / 60, 8 / 60),
+    tolerance = 1e-4
+  )
+  rs_8m <- region_series(
+    bio_variables = c("bio01", "temperature_01"),
+    dataset = "CHELSA_2.1_8m_vsi",
+    ext = c(-2, 12, 45, 53)
+  )
+  expect_true(all(terra::values(rs_8m$bio01) > -40 &
+                    terra::values(rs_8m$bio01) < 40))
+  expect_true(all(terra::values(rs_8m$temperature_01) > -40 &
+                    terra::values(rs_8m$temperature_01) < 40))
+
+  # future 8m_vsi (3 time slices)
+  ds_fut <- "CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi"
+  expect_true(download_dataset(ds_fut, bio_variables = "temperature_01"))
+  expect_equal(get_time_ce_steps(ds_fut), c(2025, 2055, 2075))
+  pts <- data.frame(longitude = c(0.1, 8.5), latitude = c(51.5, 46.5))
+  ls_fut <- location_slice(
+    pts,
+    time_ce = 2055,
+    bio_variables = "temperature_01",
+    dataset = ds_fut
+  )
+  expect_true(all(ls_fut$temperature_01 > -30 & ls_fut$temperature_01 < 30))
+})

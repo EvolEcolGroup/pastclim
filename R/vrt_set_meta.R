@@ -78,12 +78,32 @@ vrt_set_meta <- function(vrt_path, description, time_vector, time_bp = TRUE,
 #' slices of a single CHELSA variable). This avoids opening hundreds of remote
 #' `/vsicurl/` headers sequentially over HTTP.
 #'
+#' When `overview_level` is provided (e.g. `0L` for 2x, `1L` for 4x, `2L` for
+#' 8x, `3L` for 16x on Cloud-Optimized GeoTIFFs), the template probe is still
+#' run on main IFD 0 so that dataset metadata (`SRS`, `NoDataValue`, `Offset`,
+#' and `Scale`) are preserved, and the VRT XML is then rewritten to point each
+#' source directly at that overview IFD via `<OpenOptions>`
+#' (`OVERVIEW_LEVEL`).
+#'
 #' @param source_urls character vector of source file paths or `/vsicurl/` URLs
 #' @param destination path to the output `.vrt` file
+#' @param overview_level optional non-negative integer COG overview index
+#'   (`0L` = 2x coarser, `1L` = 4x, `2L` = 8x, `3L` = 16x), or `NULL`
+#'   (default) for native resolution
 #' @returns `destination` invisibly
 #'
 #' @keywords internal
-build_vrt_from_template <- function(source_urls, destination) {
+build_vrt_from_template <- function(source_urls, destination,
+                                    overview_level = NULL) {
+  if (!is.null(overview_level)) {
+    if (!is.numeric(overview_level) || length(overview_level) != 1L ||
+          !is.finite(overview_level) || overview_level < 0 ||
+          overview_level != floor(overview_level)) {
+      stop("overview_level must be NULL or a single non-negative integer")
+    }
+    overview_level <- as.integer(overview_level)
+  }
+
   if (file.exists(destination)) {
     file.remove(destination)
   }
@@ -101,14 +121,70 @@ build_vrt_from_template <- function(source_urls, destination) {
     options = c("-separate"),
     config_options = gdal_cfg
   )
-  if (length(source_urls) > 1L) {
+
+  if (!is.null(overview_level) || length(source_urls) > 1L) {
     x <- xml2::read_xml(destination)
-    template_band <- xml2::xml_find_first(x, "./VRTRasterBand")
-    for (i in 2:length(source_urls)) {
-      new_band <- xml2::xml_add_child(x, template_band)
-      xml2::xml_set_attr(new_band, "band", as.character(i))
-      src_node <- xml2::xml_find_first(new_band, ".//SourceFilename")
-      xml2::xml_text(src_node) <- source_urls[i]
+
+    if (!is.null(overview_level)) {
+      rx <- as.integer(xml2::xml_attr(x, "rasterXSize"))
+      ry <- as.integer(xml2::xml_attr(x, "rasterYSize"))
+      ov_factor <- 2L^(overview_level + 1L)
+      new_rx <- as.integer(rx %/% ov_factor)
+      new_ry <- as.integer(ry %/% ov_factor)
+      if (new_rx < 1L || new_ry < 1L) {
+        stop(
+          "overview_level ", overview_level, " is too coarse for raster ",
+          "dimensions ", rx, " x ", ry
+        )
+      }
+
+      # update dataset dimensions and scale GeoTransform pixel sizes
+      xml2::xml_set_attr(x, "rasterXSize", as.character(new_rx))
+      xml2::xml_set_attr(x, "rasterYSize", as.character(new_ry))
+
+      gt_node <- xml2::xml_find_first(x, "./GeoTransform")
+      gt <- as.numeric(trimws(strsplit(xml2::xml_text(gt_node), ",")[[1L]]))
+      gt[2L] <- gt[2L] * (rx / new_rx)
+      gt[6L] <- gt[6L] * (ry / new_ry)
+      xml2::xml_text(gt_node) <- paste(
+        sprintf("%.16e", gt),
+        collapse = ", "
+      )
+
+      # update source geometry and bind each band to the COG overview IFD
+      template_band <- xml2::xml_find_first(x, "./VRTRasterBand")
+      src_props <- xml2::xml_find_first(template_band, ".//SourceProperties")
+      if (!inherits(src_props, "xml_missing")) {
+        xml2::xml_set_attr(src_props, "RasterXSize", as.character(new_rx))
+        xml2::xml_set_attr(src_props, "RasterYSize", as.character(new_ry))
+      }
+      for (rect_tag in c(".//SrcRect", ".//DstRect")) {
+        rect_node <- xml2::xml_find_first(template_band, rect_tag)
+        if (!inherits(rect_node, "xml_missing")) {
+          xml2::xml_set_attr(rect_node, "xSize", as.character(new_rx))
+          xml2::xml_set_attr(rect_node, "ySize", as.character(new_ry))
+        }
+      }
+      src_file_node <- xml2::xml_find_first(template_band, ".//SourceFilename")
+      oo_node <- xml2::xml_add_sibling(
+        src_file_node, "OpenOptions",
+        .where = "after"
+      )
+      xml2::xml_add_child(
+        oo_node, "OOI",
+        as.character(overview_level),
+        key = "OVERVIEW_LEVEL"
+      )
+    }
+
+    if (length(source_urls) > 1L) {
+      template_band <- xml2::xml_find_first(x, "./VRTRasterBand")
+      for (i in 2:length(source_urls)) {
+        new_band <- xml2::xml_add_child(x, template_band)
+        xml2::xml_set_attr(new_band, "band", as.character(i))
+        src_node <- xml2::xml_find_first(new_band, ".//SourceFilename")
+        xml2::xml_text(src_node) <- source_urls[i]
+      }
     }
     xml2::write_xml(x, destination)
   }
