@@ -157,12 +157,36 @@ test_that("extract_cell_layer reads each cell in its own layer", {
       extract_cell_layer(this_series[[var]], cells, layers, max_values = 1),
       as.numeric(expected)
     )
+    # and when calls are cheap (small chunks) or costly (all layers at once)
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers, call_cost = 1),
+      as.numeric(expected)
+    )
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers, call_cost = Inf),
+      as.numeric(expected)
+    )
   }
   # all locations outside the raster
   expect_identical(
     extract_cell_layer(this_series[["bio01"]], c(NA, NA), c(1, 2)),
     c(NA_real_, NA_real_)
   )
+})
+
+test_that("layer_chunk_size balances calls and values read", {
+  # a different cell in each of 4 layers: chunks of 1, 2 and 4 layers mean
+  # 4, 2 and 1 calls, reading 4, 8 and 16 values
+  expect_identical(layer_chunk_size(1:4, 1:4, 4, 2^24, call_cost = 1), 1)
+  expect_identical(layer_chunk_size(1:4, 1:4, 4, 2^24, call_cost = 4), 2)
+  expect_identical(layer_chunk_size(1:4, 1:4, 4, 2^24, call_cost = Inf), 4)
+  # chunks may not read more than max_values values
+  expect_identical(layer_chunk_size(1:4, 1:4, 4, 4, call_cost = Inf), 2)
+  expect_identical(layer_chunk_size(1:4, 1:4, 4, 1, call_cost = Inf), 1)
+  # the same cell in every layer (a time series): one call for all layers
+  expect_identical(layer_chunk_size(rep(7, 4), 1:4, 4, 2^24, 2^15), 4)
+  # a single layer
+  expect_identical(layer_chunk_size(c(3, 5), c(1, 1), 1, 2^24, 2^15), 1)
 })
 
 test_that("non-numeric coordinates give an error", {

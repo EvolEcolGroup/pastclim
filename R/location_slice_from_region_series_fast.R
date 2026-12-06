@@ -285,22 +285,33 @@ location_slice_from_region_series <- # nolint
 #' layers that are needed are read. [terra::extract()] with `layer` instead
 #' reads one row of values per location (with all the needed layers), so a
 #' time series of `n` locations over `t` time steps reads `n * t * t` values
-#' rather than `n * t`. Layers are processed in chunks of
-#' `floor(max_values / n_cells)` layers (`n_cells` being the number of unique
-#' cells), so that each chunk reads at most `max_values` values; when there are
-#' more unique cells than `max_values`, each chunk is a single layer and reads
-#' one value per cell.
+#' rather than `n * t`.
+#'
+#' The needed layers are read in chunks of consecutive layers, one
+#' [terra::extract()] call per chunk, which reads every cell needed in the
+#' chunk in all the layers of the chunk. Few large chunks mean few calls, but
+#' many values read for nothing when each layer needs different cells (e.g.
+#' locations with dates spread over many time steps); many small chunks mean
+#' many calls. Each call costs about as much as reading `call_cost` values
+#' (the file is opened, and each layer of a compressed file is decompressed,
+#' once per call), so the chunk size is the power of two (or all the needed
+#' layers) that minimises the number of calls plus the number of values read
+#' divided by `call_cost`, among the sizes whose chunks read at most
+#' `max_values` values each (chunks of one layer are always allowed).
 #'
 #' @param x a [`terra::SpatRaster`]
 #' @param cells a vector of cell numbers (`NA` for locations outside `x`)
 #' @param layers a vector of layer indices, of the same length as `cells`
-#' @param max_values the number of values (unique cells by layers) read in a
-#'   single chunk, unless one layer has more cells than that
+#' @param max_values the largest number of values (unique cells by layers)
+#'   read in a single chunk, unless one layer has more cells than that
+#' @param call_cost the cost of one [terra::extract()] call, in values read
+#'   (about 2^15 for the NetCDF files of Krapp2021 and Beyer2020)
 #' @returns a numeric vector with the raw value (e.g. the id of a category for
 #'   categorical rasters) of each cell in its layer, `NA` for missing cells
 #' @keywords internal
 
-extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
+extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
+                               call_cost = 2^15) {
   values <- rep(NA_real_, length(cells))
   # cells outside the raster have no values
   valid <- which(!is.na(cells))
@@ -309,10 +320,14 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
   }
   # the layers that we need, in increasing order
   needed_layers <- sort(unique(layers[valid]))
-  # split the layers into chunks, so that the matrix of unique cells by
-  # layers extracted for each chunk has at most max_values values
-  n_cells <- length(unique(cells[valid]))
-  chunk_size <- max(1L, floor(max_values / n_cells))
+  # choose how many consecutive needed layers to read in each call
+  chunk_size <- layer_chunk_size(
+    cells = cells[valid],
+    layer_rank = match(layers[valid], needed_layers),
+    n_layers = length(needed_layers),
+    max_values = max_values,
+    call_cost = call_cost
+  )
   layer_chunks <- split(
     needed_layers,
     ceiling(seq_along(needed_layers) / chunk_size)
@@ -332,6 +347,73 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24) {
     )]
   }
   values
+}
+
+#' Choose the number of layers read in each call by extract_cell_layer()
+#'
+#' Internal function: for each candidate chunk size (the powers of two, up to
+#' a single chunk with all the `n_layers` layers), count the calls and the
+#' values (unique cells by layers of each chunk) that [extract_cell_layer()]
+#' would read, and return the size with the lowest cost,
+#' `calls + values / call_cost`, among those whose chunks read at most
+#' `max_values` values each. A chunk size of 1 is always allowed. Ties go to
+#' the smaller chunks.
+#'
+#' @param cells a vector of cell numbers, without `NA`
+#' @param layer_rank the rank of the layer of each cell among the `n_layers`
+#'   needed layers (from 1 to `n_layers`)
+#' @param n_layers the number of needed layers
+#' @param max_values the largest number of values read in one chunk
+#' @param call_cost the cost of one call, in values read
+#' @returns the number of consecutive needed layers to read in each call
+#' @keywords internal
+
+layer_chunk_size <- function(cells, layer_rank, n_layers, max_values,
+                             call_cost) {
+  # a key that is unique for each pair of chunk and cell (doubles are exact
+  # up to 2^53, far more than chunks times cells)
+  key_base <- max(cells) + 1
+  # the unique pairs of cell and chunk (numbered from 0) for chunks of one
+  # layer; doubling the chunk size halves the chunk numbers, so the pairs of
+  # each size are found among the (fewer) pairs of the previous size
+  # (integers, as integer division is much faster than that of doubles)
+  chunk <- as.integer(layer_rank) - 1L
+  first_in_chunk <- !duplicated(chunk * key_base + cells)
+  cells <- cells[first_in_chunk]
+  chunk <- chunk[first_in_chunk]
+  best_size <- 1
+  best_cost <- Inf
+  chunk_size <- 1
+  repeat {
+    n_chunks <- ceiling(n_layers / chunk_size)
+    # the number of unique cells read in each chunk
+    chunk_cells <- tabulate(chunk + 1L, nbins = n_chunks)
+    # the number of layers in each chunk (the last one may be shorter)
+    chunk_layers <- pmin(
+      chunk_size,
+      n_layers - (seq_len(n_chunks) - 1) * chunk_size
+    )
+    chunk_values <- chunk_cells * chunk_layers
+    # chunks larger than max_values are not allowed (except single layers)
+    if (chunk_size == 1 || max(chunk_values) <= max_values) {
+      cost <- n_chunks + sum(chunk_values) / call_cost
+      if (cost < best_cost) {
+        best_size <- chunk_size
+        best_cost <- cost
+      }
+    }
+    # stop once a single chunk holds all the layers
+    if (n_chunks == 1) {
+      break
+    }
+    # double the chunk size
+    chunk_size <- chunk_size * 2
+    chunk <- chunk %/% 2L
+    first_in_chunk <- !duplicated(chunk * key_base + cells)
+    cells <- cells[first_in_chunk]
+    chunk <- chunk[first_in_chunk]
+  }
+  min(best_size, n_layers)
 }
 
 

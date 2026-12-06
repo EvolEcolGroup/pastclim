@@ -4,7 +4,7 @@
 \alias{extract_cell_layer}
 \title{Extract the values of pairs of cells and layers}
 \usage{
-extract_cell_layer(x, cells, layers, max_values = 2^24)
+extract_cell_layer(x, cells, layers, max_values = 2^24, call_cost = 2^15)
 }
 \arguments{
 \item{x}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}}}
@@ -13,8 +13,11 @@ extract_cell_layer(x, cells, layers, max_values = 2^24)
 
 \item{layers}{a vector of layer indices, of the same length as \code{cells}}
 
-\item{max_values}{the number of values (unique cells by layers) read in a
-single chunk, unless one layer has more cells than that}
+\item{max_values}{the largest number of values (unique cells by layers)
+read in a single chunk, unless one layer has more cells than that}
+
+\item{call_cost}{the cost of one \code{\link[terra:extract]{terra::extract()}} call, in values read
+(about 2^15 for the NetCDF files of Krapp2021 and Beyer2020)}
 }
 \value{
 a numeric vector with the raw value (e.g. the id of a category for
@@ -29,10 +32,18 @@ Each cell is read once for all the layers it is needed in, and only the
 layers that are needed are read. \code{\link[terra:extract]{terra::extract()}} with \code{layer} instead
 reads one row of values per location (with all the needed layers), so a
 time series of \code{n} locations over \code{t} time steps reads \code{n * t * t} values
-rather than \code{n * t}. Layers are processed in chunks of
-\code{floor(max_values / n_cells)} layers (\code{n_cells} being the number of unique
-cells), so that each chunk reads at most \code{max_values} values; when there are
-more unique cells than \code{max_values}, each chunk is a single layer and reads
-one value per cell.
+rather than \code{n * t}.
+
+The needed layers are read in chunks of consecutive layers, one
+\code{\link[terra:extract]{terra::extract()}} call per chunk, which reads every cell needed in the
+chunk in all the layers of the chunk. Few large chunks mean few calls, but
+many values read for nothing when each layer needs different cells (e.g.
+locations with dates spread over many time steps); many small chunks mean
+many calls. Each call costs about as much as reading \code{call_cost} values
+(the file is opened, and each layer of a compressed file is decompressed,
+once per call), so the chunk size is the power of two (or all the needed
+layers) that minimises the number of calls plus the number of values read
+divided by \code{call_cost}, among the sizes whose chunks read at most
+\code{max_values} values each (chunks of one layer are always allowed).
 }
 \keyword{internal}
