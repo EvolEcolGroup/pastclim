@@ -132,6 +132,9 @@
   : Extract local climate for one or more locations for a given time
   slice.
 
+- [`make_custom_nc()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_custom_nc.md)
+  : Build a custom local netcdf file for a region
+
 - [`make_land_mask()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_land_mask.md)
   : Create a land mask
 

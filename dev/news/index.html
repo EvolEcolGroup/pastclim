@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,10 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
-<ul><li>
+<ul><li>new <code><a href="../reference/make_custom_nc.html">make_custom_nc()</a></code> extracts a regional subset of any <code>pastclim</code> dataset (including virtual CHELSA <code>*_vsi</code> datasets) into a single local custom netcdf-4 file with per-variable recovery, automatic memory-aware fetch strategy, and optional resampling</li>
+<li>
+<code><a href="../reference/region_series.html">region_series()</a></code> now opens <code>dataset = "custom"</code> netcdf files once via <code><a href="https://rspatial.github.io/terra/reference/sds.html" class="external-link">terra::sds()</a></code>, combines <code>crop</code> and <code>mask</code> into a single pass, and accepts <code>sf</code>/<code>sfc</code> crop polygons</li>
+<li>
 <code><a href="../reference/location_slice.html">location_slice()</a></code>, <code><a href="../reference/location_series.html">location_series()</a></code> and <code><a href="../reference/location_slice_from_region_series.html">location_slice_from_region_series()</a></code>: fix <code>nn_interpol</code> and <code>buffer</code> for longitude/latitude locations in projected custom datasets</li>
 <li>
 <code><a href="../reference/location_slice.html">location_slice()</a></code>, <code><a href="../reference/location_series.html">location_series()</a></code> and <code><a href="../reference/location_slice_from_region_series.html">location_slice_from_region_series()</a></code>: fix locations outside the raster (or with <code>NA</code> coordinates) getting the value of the first cell with <code>nn_interpol</code> or <code>buffer</code>, which gave wrong values for cropped or custom datasets</li>

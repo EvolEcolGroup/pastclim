@@ -2,6 +2,17 @@
 
 ## pastclim (development version)
 
+- new
+  [`make_custom_nc()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_custom_nc.md)
+  extracts a regional subset of any `pastclim` dataset (including
+  virtual CHELSA `*_vsi` datasets) into a single local custom netcdf-4
+  file with per-variable recovery, automatic memory-aware fetch
+  strategy, and optional resampling
+- [`region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/region_series.md)
+  now opens `dataset = "custom"` netcdf files once via
+  [`terra::sds()`](https://rspatial.github.io/terra/reference/sds.html),
+  combines `crop` and `mask` into a single pass, and accepts `sf`/`sfc`
+  crop polygons
 - [`location_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_slice.md),
   [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
   and

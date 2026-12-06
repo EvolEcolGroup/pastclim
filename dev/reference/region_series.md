@@ -64,8 +64,10 @@ region_series(
 - crop:
 
   a polygon used to crop the reconstructions (e.g. the outline of a
-  continental mass). A
-  [`sf::sfg`](https://r-spatial.github.io/sf/reference/st.html) or a
+  continental mass). An
+  [`sf::sf`](https://r-spatial.github.io/sf/reference/sf.html),
+  [`sf::sfc`](https://r-spatial.github.io/sf/reference/sfc.html),
+  [`sf::sfg`](https://r-spatial.github.io/sf/reference/st.html), or
   [terra::SpatVector](https://rspatial.github.io/terra/reference/SpatVector-class.html)
   object is used to define the polygon.
 
