@@ -41,8 +41,8 @@ order= xmin, xmax, ymin, ymax) or a \link[terra:SpatExtent]{terra::SpatExtent} o
 the full extent of the reconstruction is given.}
 
 \item{crop}{a polygon used to crop the reconstructions (e.g. the outline
-of a continental mass). A \code{\link[sf:st]{sf::sfg}} or a \link[terra:SpatVector]{terra::SpatVector} object
-is used to define the polygon.}
+of a continental mass). An \code{\link[sf:sf]{sf::sf}}, \code{\link[sf:sfc]{sf::sfc}}, \code{\link[sf:st]{sf::sfg}}, or
+\link[terra:SpatVector]{terra::SpatVector} object is used to define the polygon.}
 }
 \value{
 a
