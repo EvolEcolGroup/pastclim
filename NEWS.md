@@ -5,6 +5,8 @@
 * `location_slice()` and `location_series()` with `nn_interpol` (the default of `location_slice()` only) read the neighbours together with the locations, up to 1.5x faster over `Krapp2021`
 * `location_slice()` uses about half the memory with dates spread over many time steps (2000 locations over `Krapp2021`), and is slightly faster
 * fix `location_series()` with integer cell numbers
+* new `make_custom_nc()` extracts a regional subset of any `pastclim` dataset (including virtual CHELSA `*_vsi` datasets) into a single local custom netcdf-4 file with per-variable recovery, automatic memory-aware fetch strategy, and optional resampling
+* `region_series()` now opens `dataset = "custom"` netcdf files once via `terra::sds()`, combines `crop` and `mask` into a single pass, and accepts `sf`/`sfc` crop polygons
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix `nn_interpol` and `buffer` for longitude/latitude locations in projected custom datasets
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix locations outside the raster (or with `NA` coordinates) getting the value of the first cell with `nn_interpol` or `buffer`, which gave wrong values for cropped or custom datasets
 * `location_slice()` and `location_series()` stop with an error for non-numeric coordinates, also with `buffer = TRUE` (where they were coerced to numbers)
