@@ -209,6 +209,49 @@ test_that("locations outside the raster stay NA with nn_interpol or buffer", {
   }
 })
 
+test_that("longitude/latitude are projected to the CRS of a projected series", {
+  # a small series in Web Mercator (EPSG:3857), with three time steps
+  this_rast <- terra::rast(
+    nrows = 30, ncols = 20, xmin = 1e6, xmax = 1.2e6,
+    ymin = 6.3e6, ymax = 6.6e6, crs = "EPSG:3857", nlyrs = 3
+  )
+  # the same location as 10E 50N (longitude/latitude) and in the native CRS
+  locations_ll <- data.frame(longitude = 10, latitude = 50, time_bp = -1000)
+  locations_xy <- data.frame(x = 1113195, y = 6446276, time_bp = -1000)
+  focal_cell <- terra::cellFromXY(this_rast, as.matrix(locations_xy[, 1:2]))
+  # no data in the focal cell at -1000 (the second layer), so that
+  # nn_interpol has to use the neighbours
+  rast_values <- matrix(seq_len(terra::ncell(this_rast) * 3), ncol = 3)
+  rast_values[focal_cell, 2] <- NA
+  terra::values(this_rast) <- rast_values
+  terra::time(this_rast, tstep = "years") <- c(-2000, -1000, 0) + 1950
+  this_series <- terra::sds(this_rast)
+  names(this_series) <- "bio01"
+  for (this_buffer in c(FALSE, TRUE)) {
+    expect_warning(
+      climate_ll <- location_slice_from_region_series(
+        x = locations_ll, region_series = this_series, nn_interpol = TRUE,
+        buffer = this_buffer
+      ),
+      "transforming longitude/latitude coordinates"
+    )
+    climate_xy <- location_slice_from_region_series(
+      x = locations_xy, region_series = this_series, nn_interpol = TRUE,
+      buffer = this_buffer
+    )
+    expect_false(is.na(climate_ll$bio01))
+    expect_identical(climate_ll$bio01, climate_xy$bio01)
+  }
+  # without nn_interpol, the focal cell has no data
+  expect_warning(
+    climate_ll <- location_slice_from_region_series(
+      x = locations_ll, region_series = this_series, nn_interpol = FALSE
+    ),
+    "transforming longitude/latitude coordinates"
+  )
+  expect_true(is.na(climate_ll$bio01))
+})
+
 test_that("nn_interpol with biome keeps numeric variables numeric", {
   locations <- data.frame(
     name = c("A", "B", "C", "D"),
