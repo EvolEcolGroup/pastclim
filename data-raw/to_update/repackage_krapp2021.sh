@@ -41,6 +41,9 @@ do
     # first extract the biomes
     filename="./repackaged/${prefix}_biome_v${version}.nc"
     ncks -C -O -x -v pco2,npp,LAI $filepath $filename
+    # the sea cells of biome are -2147483648 with no declared missing value,
+    # so GDAL and terra read them as values: declare it (as in v2.3.0)
+    ncatted -h -a missing_value,biome,c,l,-2147483648 $filename
     # now process the npp
     filename="./repackaged/${prefix}_npp_v${version}.nc"
     # crop the icesheets for npp
