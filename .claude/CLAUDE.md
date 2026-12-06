@@ -30,5 +30,22 @@ are in `dev_notes/` (start with `summary.md` and `handover.md`).
     consecutive layers.
   - terra 1.9-60 sets GDAL's block cache to 64 MB when it loads (5% of the
     RAM before).
+  - `Barreto2023` is chunked in 715 time steps × 22 × 52 cells, not in
+    single time steps like the others, so windows of 128 layers
+    decompressed each chunk about 6 times. `extract_cell_layer()` now reads
+    files whose chunks hold several time steps one chunk at a time
+    (`netcdf_time_chunk()`, from `ncdf4`), and sources that are not
+    NetCDF files (e.g. the CHELSA VRTs) in a single call.
+  - Custom datasets: since PR #103 `region_series()` opens them with
+    `terra::sds()`, whose variables have the source
+    `NETCDF:"<file>":<var>` (a file with one variable gives the plain
+    path). `make_custom_nc()` writes chunks of one time step (unlimited
+    time); `terra::writeCDF()` puts a variable's whole series in one chunk.
+  - Opening a `Barreto2023` variable takes 40–60 s in `terra::rast()`,
+    which loops over dates (terra 1.9-60; fixed in rspatial/terra#2249,
+    not yet merged). Time its reading with a terra patched for this loop,
+    or with the series opened once, and say which.
 - Locations spread over the globe, with dates spread over the series, are
-  the worst case. Include them in every benchmark of point extraction.
+  the worst case. Include them in every benchmark of point extraction. On
+  `dev` before `speedreview2`, 100 such locations over `Krapp2021` took
+  39 minutes: run slow baselines once, not three times.
