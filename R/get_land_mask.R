@@ -50,9 +50,14 @@ get_land_mask <- function(time_bp = NULL, time_ce = NULL, dataset) {
       dataset = dataset
     )
     land_mask <- climate_series["biome"]
-    land_mask[land_mask < 0] <- NA
-    land_mask[land_mask != 28] <- 1
-    land_mask[land_mask == 28] <- NA
+    # land is any valid biome (>= 0, as negative values are water) other than
+    # land ice (28): set negative values and 28 to NA, and any other value to
+    # 1, in a single pass over the raster (with right = FALSE, the intervals
+    # are [-Inf, 0) and, with include.lowest = TRUE, [28, 28])
+    land_mask <- terra::classify(land_mask,
+      rcl = rbind(c(-Inf, 0, NA), c(28, 28, NA)),
+      include.lowest = TRUE, right = FALSE, others = 1
+    )
   } else if (any(
     grepl("WorldClim", dataset),
     grepl("paleoclim", dataset),

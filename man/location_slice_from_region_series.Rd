@@ -31,7 +31,11 @@ years before present (negative values represent time before present, i.e.
 \item{coords}{a vector of length two giving the names of the "x" and "y"
 coordinates, as found in \code{data}. If left to NULL, the function will try to
 guess the columns based on standard names \code{c("x", "y")}, \code{c("X","Y")},
-\code{c("longitude", "latitude")}, or \code{c("lon", "lat")}}
+\code{c("longitude", "latitude")}, or \code{c("lon", "lat")}. Coordinates whose
+names contain "lon" and "lat" (e.g. \code{longitude} and \code{latitude}), with
+values within the ranges of longitude and latitude, are taken as
+geographic, and projected (with a warning) to the coordinate reference
+system of the climate data if it is projected.}
 
 \item{region_series}{a \code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} obtained with
 \code{\link[=region_series]{region_series()}}}

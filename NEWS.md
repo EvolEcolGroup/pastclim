@@ -1,4 +1,12 @@
 # pastclim (development version)
+* `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix `nn_interpol` and `buffer` for longitude/latitude locations in projected custom datasets
+* `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix locations outside the raster (or with `NA` coordinates) getting the value of the first cell with `nn_interpol` or `buffer`, which gave wrong values for cropped or custom datasets
+* `location_slice()` and `location_series()` stop with an error for non-numeric coordinates, also with `buffer = TRUE` (where they were coerced to numbers)
+* speed up `delta_downscale()` with `range_limits`
+* speed up `get_land_mask()` and `get_ice_mask()` for `Example`, `Beyer2020` and `Krapp2021`
+* `df_from_region_series()` is much faster for long series (9x for the 72 time steps of `Beyer2020`); its rows are now numbered from 1, rather than named after mangled cell numbers
+* `location_slice()` and `location_series()` find the closest time step of many dates much faster, and stop with a clear error for `NA` dates
+* `location_series()` and `location_slice()` read each cell once, and only for the time steps needed (`location_series()` up to 2x faster, with a third of the memory)
 * skip live URL validity tests on CRAN and run them only in the `test-coverage` CI workflow (via `PASTCLIM_CHECK_URLS=true`) to avoid server rate limits across parallel CI jobs (#77)
 * `get_land_mask()`: for `Barreto2023`, `WorldClim`, and `paleoclim`, derive the land mask from any already-downloaded variable (preferring `bio01`, then non-ratio climate variables) instead of requiring `bio01`, and give clearer errors and documentation when no suitable variable has been downloaded (#78)
 * `location_slice()`, `location_series()`, and `location_slice_from_region_series()`: `buffer = TRUE` now includes the focal cell together with its neighbours (and documentation clarifies how `buffer` vs `nn_interpol` work); ties in modal `biome` are now broken at random

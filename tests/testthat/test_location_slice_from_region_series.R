@@ -137,6 +137,127 @@ test_that("location_slice_from_region_series works with cell numbers", {
   )
 })
 
+test_that("extract_cell_layer reads each cell in its own layer", {
+  this_series <- region_series(
+    bio_variables = c("bio01", "biome"),
+    dataset = "Example"
+  )
+  # repeated cells, a cell outside the raster (NA), and several layers
+  cells <- c(10000, 10000, 20000, NA, 30000, 10000, 45000)
+  layers <- c(1, 2, 1, 3, 5, 1, 4)
+  for (var in c("bio01", "biome")) {
+    # reference: the raw values of each cell (row) in its layer (column)
+    expected <- terra::values(this_series[[var]])[cbind(cells, layers)]
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers),
+      as.numeric(expected)
+    )
+    # same values when the layers are read in chunks of one layer
+    expect_identical(
+      extract_cell_layer(this_series[[var]], cells, layers, max_values = 1),
+      as.numeric(expected)
+    )
+  }
+  # all locations outside the raster
+  expect_identical(
+    extract_cell_layer(this_series[["bio01"]], c(NA, NA), c(1, 2)),
+    c(NA_real_, NA_real_)
+  )
+})
+
+test_that("non-numeric coordinates give an error", {
+  this_series <- region_series(bio_variables = "bio01", dataset = "Example")
+  locations <- data.frame(
+    longitude = c("0", "90"), latitude = c("20", "45"),
+    time_bp = c(0, -10000)
+  )
+  # with or without a buffer
+  for (this_buffer in c(FALSE, TRUE)) {
+    expect_error(
+      location_slice_from_region_series(
+        x = locations, region_series = this_series, buffer = this_buffer
+      ),
+      "coordinates must be numeric"
+    )
+  }
+})
+
+test_that("locations outside the raster stay NA with nn_interpol or buffer", {
+  # a cropped series, whose first cell has data at time 0 (the last layer)
+  this_series <- region_series(
+    bio_variables = "bio01", dataset = "Example",
+    ext = c(10, 40, 40, 60)
+  )
+  expect_false(is.na(terra::values(this_series[[1]])[1, 5]))
+  locations <- data.frame(
+    longitude = c(20, 100, NA), latitude = c(50, 0, 50),
+    time_bp = c(0, 0, 0)
+  )
+  for (this_buffer in c(FALSE, TRUE)) {
+    this_climate <- location_slice_from_region_series(
+      x = locations, region_series = this_series, nn_interpol = TRUE,
+      buffer = this_buffer
+    )
+    expect_false(is.na(this_climate$bio01[1]))
+    expect_true(all(is.na(this_climate$bio01[2:3])))
+    # also for cell numbers outside the raster
+    this_climate_cells <- location_slice_from_region_series(
+      x = c(0, terra::ncell(this_series[[1]]) + 1), time_bp = c(0, 0),
+      region_series = this_series, nn_interpol = TRUE, buffer = this_buffer
+    )
+    expect_true(all(is.na(this_climate_cells$bio01)))
+  }
+})
+
+test_that("longitude/latitude are projected to the CRS of a projected series", {
+  # a small series in Web Mercator (EPSG:3857), with three time steps
+  this_rast <- terra::rast(
+    nrows = 30, ncols = 20, xmin = 1e6, xmax = 1.2e6,
+    ymin = 6.3e6, ymax = 6.6e6, crs = "EPSG:3857", nlyrs = 3
+  )
+  # the same location as 10E 50N (longitude/latitude) and in the native CRS,
+  # at two times
+  locations_ll <- data.frame(
+    longitude = 10, latitude = 50, time_bp = c(-1000, 0)
+  )
+  locations_xy <- data.frame(x = 1113195, y = 6446276, time_bp = c(-1000, 0))
+  focal_cell <- terra::cellFromXY(this_rast, as.matrix(locations_xy[1, 1:2]))
+  # no data in the focal cell at -1000 (the second layer), so that
+  # nn_interpol has to use the neighbours; data at 0 (the third layer)
+  rast_values <- matrix(seq_len(terra::ncell(this_rast) * 3), ncol = 3)
+  rast_values[focal_cell, 2] <- NA
+  terra::values(this_rast) <- rast_values
+  terra::time(this_rast, tstep = "years") <- c(-2000, -1000, 0) + 1950
+  this_series <- terra::sds(this_rast)
+  names(this_series) <- "bio01"
+  for (this_buffer in c(FALSE, TRUE)) {
+    expect_warning(
+      climate_ll <- location_slice_from_region_series(
+        x = locations_ll, region_series = this_series, nn_interpol = TRUE,
+        buffer = this_buffer
+      ),
+      "transforming longitude/latitude coordinates"
+    )
+    climate_xy <- location_slice_from_region_series(
+      x = locations_xy, region_series = this_series, nn_interpol = TRUE,
+      buffer = this_buffer
+    )
+    expect_false(anyNA(climate_ll$bio01))
+    expect_identical(climate_ll$bio01, climate_xy$bio01)
+  }
+  # without nn_interpol, the value of the focal cell (no data at -1000)
+  expect_warning(
+    climate_ll <- location_slice_from_region_series(
+      x = locations_ll, region_series = this_series, nn_interpol = FALSE
+    ),
+    "transforming longitude/latitude coordinates"
+  )
+  expect_identical(
+    climate_ll$bio01,
+    as.numeric(c(NA, rast_values[focal_cell, 3]))
+  )
+})
+
 test_that("nn_interpol with biome keeps numeric variables numeric", {
   locations <- data.frame(
     name = c("A", "B", "C", "D"),
