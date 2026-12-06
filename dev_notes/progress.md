@@ -2,6 +2,20 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-06 (laptopX1): PR #107 opened: pastclim uses the Krapp2021 biome file v2.3.0
+
+- **Done:** on `krapp_biome_na` (from `dev` `bfd4f22`): the biome row of Krapp2021 in `dataset_list_included.csv` points at `Krapp2021_biome_v2.3.0.nc` in Zenodo record 24906555 (URL in the `/records/` form: the old `/record/` form answers 301, which `url_is_valid()` rejects), `dataset_list_v` 2.3.0 → 2.3.1, `R/sysdata.rda` regenerated (4 cells change), the repackaging script declares the missing value, NEWS, v2.3.0 in `?Krapp2021`'s changelog, version `2.2.0.9019` (`23ddc9c`, `8d451f1`, `58b5b3d`). PR #107 opened.
+- **Result:** 1992 tests pass; the new tests fail on `dev`; downloading through pastclim into an empty data path gets the published file, the sea reads as `NA`, `distance_from_sea()` works; an independent agent check passed all 8 points. CI on `dev` green after the merge of #105.
+- **Decisions:** dropped the planned test that would skip without the downloaded file (the tests use a temporary data path, so it would always skip); tested the row and its URL instead (Claude).
+- **Notes changed:** `handover.md`, `summary.md`.
+
+## 2026-12-06 (laptopX1): PR #105 merged
+
+- **Done:** squash-merged PR #105 (`chelsa-vrt-speed`) into `dev` (`bfd4f22`, `2.2.0.9018`) at Andrea's request ("if #105 checks pass, then merge it"): all CI checks passed on `97c4cf0`. CodeRabbit's third review (21:54, on code from earlier in the PR) raised 4 minor points, answered on their threads as left for a follow-up PR: parallel crops write to `tempdir()` rather than terra's `tempdir` option, with `file*.tif` names that `terra::tmpFiles()` cannot clean; overview VRT sizes use floor division (GDAL uses ceiling; the CHELSA 2.1 grids divide exactly at all four levels, so pastclim's datasets are not affected); `n_cores` above `.Machine$integer.max` becomes `NA`. Removed the worktrees `wt105` and `chk105`.
+- **Where:** `dev`.
+- **Decisions:** Andrea asked to merge once the checks passed; Claude merged with the 4 minor comments deferred (none changes the values of pastclim's datasets).
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-06 (laptopX1): Krapp2021 biome v2.3.0 published on Zenodo; CodeRabbit's comments on PR #105 fixed
 
 - **Done:** published the fixed biome file as version 2.3.0 of the Krapp2021 Zenodo record: Claude made the draft through the API with Andrea's token (25 files imported, the biome file replaced, version and changelog), and Andrea checked and published it. The record is 24906555 (DOI 10.5281/zenodo.24906555); the old version keeps v1.2.2. Fixed all of CodeRabbit's comments on PR #105, one commit each (`4b7c9f4`..`7a69d42`): 8 inline comments in the first review, 5 in a second review (posted after the push of `dae5d15`) and a nitpick. Also fixed a bug that the check found (`97c4cf0`: rasters from several sources stopped with an error with `n_cores > 1`). Replied to every thread and posted a summary on the PR.

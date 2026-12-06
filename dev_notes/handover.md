@@ -1,7 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-06 (laptopX1), after CodeRabbit's comments on PR #105 were
-fixed and pushed, and the fixed Krapp2021 biome file was published on Zenodo.
+Updated 2026-12-06 (laptopX1), after PR #105 was merged and the fixed
+Krapp2021 biome file was published on Zenodo.
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -9,9 +9,10 @@ For the next session: read this and `summary.md` first. History is in
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9017`, `a949648`, PRs #102, #103, #104 and #106 merged) | `main` | yes | — |
-| `chelsa-vrt-speed` | PR #105: GDAL VSI options for CHELSA VRTs, `n_cores` parallel reads, CHELSA 2.1 `1m`/`2m`/`4m`/`8m` VSI datasets; `dev` merged in, version `2.2.0.9018`, CodeRabbit's comments fixed (`97c4cf0`) | `dev` `a949648` | yes | no (PR #105) |
-| `speedreview2` | PR #106, squash-merged (`a949648`); local worktree removed; delete the branch once Andrea agrees | `dev` | yes | yes (#106) |
+| `dev` | active development branch (`2.2.0.9018`, `bfd4f22`, PRs #102, #103, #104, #106 and #105 merged) | `main` | yes | — |
+| `krapp_biome_na` | PR #107: the Krapp2021 biome file v2.3.0 in the dataset list (`58b5b3d`, version `2.2.0.9019`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_krapp` on laptopX1 | `dev` `bfd4f22` | yes | no (PR #107) |
+| `chelsa-vrt-speed` | PR #105, squash-merged (`bfd4f22`); worktrees removed; delete the branch once Andrea agrees | `dev` | yes | yes (#105) |
+| `speedreview2` | PR #106, squash-merged (`a949648`); worktree removed; delete the branch once Andrea agrees | `dev` | yes | yes (#106) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `region_slice` | Michela's crop-before-mask change (already cherry-picked in PR #97) | `dev` | yes | cherry-picked (#97) |
 | `chelsa_links` | Michela's `chelsa01` URL test (returns 404 on both Switch hosts; TraCE21k stays on `chelsav1`) | `dev` | yes | obsolete (do not merge) |
@@ -23,58 +24,55 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Merge PR #105
+### 1. **P2** [review] Merge PR #107 (Krapp2021 biome v2.3.0)
 
-- **Branch:** `chelsa-vrt-speed` (worktree
-  `/media/andrea/annex/tmp/claude/pastclim/wt105` on laptopX1; check
-  worktree `chk105` there too).
-- **State:** the 12 fix commits (`4b7c9f4`..`97c4cf0`) answer CodeRabbit's
-  two reviews (13 inline comments and a nitpick, each answered on its
-  thread, plus a summary comment); checked by two independent agent passes
-  (reports: `/media/andrea/annex/tmp/claude/pastclim/verify105_cr/RESULTS.txt`
-  and `RESULTS2.txt` on laptopX1); 1988 tests pass, 0 lints.
-- **Do:** CI is green on `97c4cf0` (all 5 workflows); check for new
-  CodeRabbit comments on the push; answer or fix new comments (one commit each, checked by an independent agent, the bump stays
-  `2.2.0.9018`); squash-merge on Andrea's approval
-  (`gh api -X PUT repos/EvolEcolGroup/pastclim/pulls/105/merge -f
-  merge_method=squash`).
-- **Done when:** PR #105 is merged.
+- **Branch:** `krapp_biome_na` (worktree
+  `/media/andrea/annex/tmp/claude/pastclim/wt_krapp`, check worktree
+  `chk_krapp`, on laptopX1).
+- **State:** 3 commits on `dev` `bfd4f22`: the dataset list (biome row of
+  Krapp2021 → `Krapp2021_biome_v2.3.0.nc` in Zenodo record 24906555,
+  `dataset_list_v` 2.3.1, `R/sysdata.rda`, repackaging script, NEWS,
+  tests), the bump to `2.2.0.9019`, and v2.3.0 in `?Krapp2021`'s
+  changelog. 1992 tests pass; independent check:
+  `/media/andrea/annex/tmp/claude/pastclim/verify_krapp/RESULTS.txt`.
+- **Do:** check CI and CodeRabbit; answer or fix comments (one commit each,
+  checked by an independent agent; the bump stays `2.2.0.9019`);
+  squash-merge on Andrea's approval. Then mark the biome finding resolved in
+  `code_review_2026-12.md`, and delete `krapp_fix/`, `wt_krapp` and
+  `chk_krapp`.
+- **Done when:** merged.
 
-### 2. **P2** [claude] Point pastclim at the new Krapp2021 biome file
-
-- **Plan:** `~/.claude/plans/sunny-exploring-puddle.md` on laptopX1 (step
-  4; steps 1–3 are done).
-- **The new file:** `Krapp2021_biome_v2.3.0.nc` (md5
-  `794a7d08fff2733629e0aff25b5f8e38`), in Zenodo record 24906555 (DOI
-  10.5281/zenodo.24906555, version 2.3.0, the latest of concept 7065054):
-  `https://zenodo.org/record/24906555/files/Krapp2021_biome_v2.3.0.nc?download=1`.
-  It adds `missing_value = -2147483648` to `biome`; the data are unchanged.
-  The old version (record 8415273) keeps v1.2.2, so old pastclim versions
-  still work. A local copy and the check script (`check_pastclim.R`) are in
-  `/media/andrea/annex/tmp/claude/pastclim/krapp_fix/` on laptopX1.
-- **Do:** on a branch from `dev` after PR #105 (e.g. `krapp_biome_na`):
-  - in `data-raw/data_files/dataset_list_included.csv`, the `biome,Krapp2021`
-    row: `file_name`, `download_path` (the URL above), `version` `2.3.0`;
-    bump `dataset_list_v` in the first row only (2.3.0 → 2.3.1);
-  - regenerate `R/sysdata.rda` with
-    `data-raw/make_data/make_internal_datasets.R`;
-  - add the `ncatted` line for `missing_value` to
-    `data-raw/to_update/repackage_krapp2021.sh` (after line 43);
-  - a NEWS item (re-download with `download_dataset("Krapp2021", "biome")`),
-    and a test that the sea cells are `NA`, which skips without the file;
-  - version bump; PR; merge on Andrea's approval.
-- **Then:** mark the biome finding resolved in `code_review_2026-12.md`;
-  delete `krapp_fix/`.
-- **Done when:** the PR is merged.
-
-### 3. **P2** [decide] Delete stale remote branches?
+### 2. **P2** [decide] Delete stale remote branches?
 
 - **Do:** ask Andrea whether to delete `origin/region_slice` (cherry-picked
   in PR #97), `origin/chelsa_links` (404 URLs), `origin/extract_benchmark`
-  (an old copy of `dev`), `origin/codereview` (merged in #92) and
-  `origin/speedreview2` (merged in #106). Keep `origin/dataset_list`.
+  (an old copy of `dev`), `origin/codereview` (merged in #92),
+  `origin/speedreview2` (merged in #106) and `origin/chelsa-vrt-speed`
+  (merged in #105), and the local branches of the merged ones. Keep
+  `origin/dataset_list`.
 - **Check:** `git ls-remote --heads origin`.
 - **Done when:** deleted or explicitly kept.
+
+### 3. **P3** [claude] Fix the 4 minor CodeRabbit comments of PR #105's third review
+
+- **The comments** (review of 2026-12-06 21:54, answered as left for a
+  follow-up):
+  - `R/region_series.R` (`crop_vrt_parallel()`): the workers' disk-backed
+    crops are copied into `tempdir()`; use terra's
+    `terraOptions(print = FALSE)$tempdir` instead, and `spat`-prefixed file
+    names so that `terra::tmpFiles(current = TRUE, remove = TRUE)` can
+    remove them;
+  - `R/vrt_set_meta.R` (`build_vrt_from_template()`): overview sizes use
+    floor division (`rx %/% ov_factor`), GDAL uses ceiling division, so a
+    source whose size is not divisible loses its last row or column; the
+    CHELSA 2.1 grids (43200 x 20880) divide exactly at factors 2–16, so
+    pastclim's datasets are not affected;
+  - `R/vsi_utils.R` (`validate_n_cores()`): reject values above
+    `.Machine$integer.max` before `as.integer()`, which turns them into
+    `NA`.
+- **Do:** a branch from `dev`, one commit per fix with a test that fails
+  before, an independent check, a version bump; PR.
+- **Done when:** merged.
 
 ### 4. **P3** [decide] File the terra report on `NAflag<-`?
 
@@ -98,7 +96,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
-- **Do:** once PR #105 and the Krapp2021 fix are in, run the
+- **Do:** once the Krapp2021 fix is in, run the
   `submit-to-cran` checklist (R CMD check `--as-cran`, spelling, URLs,
   win/mac-builder, R-hub). The fixed biome file reaches CRAN users with it.
 - **Done when:** Package passes all CRAN pre-submission checks.
