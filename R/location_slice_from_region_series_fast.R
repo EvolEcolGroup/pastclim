@@ -457,52 +457,27 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
       # the GDAL options for the workers, keeping any set by the user
       vsi_opts <- vsi_worker_gdal_opts()
 
-      # build plain-data job list so Windows PSOCK workers need no terra ptrs:
-      # the positions in values, cells and bands of the VRT of the values that
-      # each worker reads
-      jobs <- lapply(layer_chunks, function(chunk) {
-        in_chunk <- valid[layers[valid] %in% chunk]
+      # the positions in values of the values that each worker reads
+      in_chunks <- lapply(layer_chunks, function(chunk) {
+        valid[layers[valid] %in% chunk]
+      })
+      # build a plain-data job for each worker (PSOCK workers on Windows get
+      # no terra pointers): the source, the cells and the bands of the VRT of
+      # the values that it reads, and how to read them
+      jobs <- lapply(in_chunks, function(in_chunk) {
         list(
-          in_chunk = in_chunk,
+          source = x_source,
           cells = cells[in_chunk],
-          bands = orig_bands[layers[in_chunk]]
+          bands = orig_bands[layers[in_chunk]],
+          max_values = max_values,
+          gdal_opts = vsi_opts
         )
       })
-
-      worker_fn <- function(job) {
-        for (k in names(vsi_opts)) {
-          terra::setGDALconfig(k, vsi_opts[[k]])
-        }
-        r_vrt <- terra::rast(x_source)
-        # the bands of this job, in increasing order, read in groups of bands
-        # whose calls read at most max_values values (unique cells by bands)
-        job_bands <- sort(unique(job$bands))
-        group_size <- max(1L, floor(max_values / length(unique(job$cells))))
-        band_groups <- split(
-          job_bands,
-          ceiling(seq_along(job_bands) / group_size)
-        )
-        # return only the requested values, not every cell in every band
-        job_values <- rep(NA_real_, length(job$cells))
-        for (group in band_groups) {
-          # values whose band is in this group
-          in_group <- which(job$bands %in% group)
-          group_cells <- unique(job$cells[in_group])
-          group_values <- as.matrix(
-            terra::extract(r_vrt[[group]], group_cells, raw = TRUE)
-          )
-          # pick each value from its cell (row) and band (column)
-          job_values[in_group] <- group_values[cbind(
-            match(job$cells[in_group], group_cells),
-            match(job$bands[in_group], group)
-          )]
-        }
-        job_values
-      }
-
-      job_values <- parallel_lapply(jobs, worker_fn, n_cores = n_workers)
+      # read_vrt_job() is defined in the package, not here, so that PSOCK
+      # workers do not receive the whole frame of this function with it
+      job_values <- parallel_lapply(jobs, read_vrt_job, n_cores = n_workers)
       for (i in seq_along(jobs)) {
-        values[jobs[[i]]$in_chunk] <- job_values[[i]]
+        values[in_chunks[[i]]] <- job_values[[i]]
       }
       return(values)
     }
@@ -582,6 +557,53 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
     )]
   }
   values
+}
+
+#' Read the values of a parallel job from a VRT
+#'
+#' Internal function run by each parallel worker of [extract_cell_layer()]:
+#' it opens the VRT, and reads the value of each cell in its band. The bands
+#' are read in increasing order, in groups whose [terra::extract()] calls read
+#' at most `max_values` values (unique cells by bands), unless a group has a
+#' single band.
+#'
+#' @param job a list with `source` (the file of the VRT), `cells` and `bands`
+#'   (the cell and the band of the VRT of each value to read, of the same
+#'   length), `max_values` (the largest number of values read in one call)
+#'   and `gdal_opts` (a named character vector of GDAL options to set before
+#'   reading)
+#' @returns a numeric vector with the raw value of each cell in its band
+#' @keywords internal
+
+read_vrt_job <- function(job) {
+  for (k in names(job$gdal_opts)) {
+    terra::setGDALconfig(k, job$gdal_opts[[k]])
+  }
+  r_vrt <- terra::rast(job$source)
+  # the bands of this job, in increasing order, read in groups of bands
+  # whose calls read at most max_values values (unique cells by bands)
+  job_bands <- sort(unique(job$bands))
+  group_size <- max(1L, floor(job$max_values / length(unique(job$cells))))
+  band_groups <- split(
+    job_bands,
+    ceiling(seq_along(job_bands) / group_size)
+  )
+  # return only the requested values, not every cell in every band
+  job_values <- rep(NA_real_, length(job$cells))
+  for (group in band_groups) {
+    # values whose band is in this group
+    in_group <- which(job$bands %in% group)
+    group_cells <- unique(job$cells[in_group])
+    group_values <- as.matrix(
+      terra::extract(r_vrt[[group]], group_cells, raw = TRUE)
+    )
+    # pick each value from its cell (row) and band (column)
+    job_values[in_group] <- group_values[cbind(
+      match(job$cells[in_group], group_cells),
+      match(job$bands[in_group], group)
+    )]
+  }
+  job_values
 }
 
 #' Number of time steps in each chunk of the NetCDF file of a raster

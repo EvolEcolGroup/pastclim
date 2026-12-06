@@ -236,6 +236,20 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   expect_true(all(n_read <= 4))
   # crop_vrt_parallel() and the two extract_cell_layer() calls ran workers
   expect_identical(n_parallel, 3L)
+
+  # 5. the function sent to the workers does not carry the locations (PSOCK
+  # clusters receive it with its environment)
+  fun_size <- numeric(0)
+  local_mocked_bindings(
+    parallel_lapply = function(x, fun, n_cores = 1L) {
+      fun_size <<- c(fun_size, length(serialize(fun, NULL)))
+      lapply(x, fun)
+    }
+  )
+  extract_cell_layer(r_full, cells, layers, n_cores = 2L)
+  extract_cell_layer(r_full, rep(cells, 1000), rep(layers, 1000), n_cores = 2L)
+  expect_length(fun_size, 2L)
+  expect_identical(fun_size[2], fun_size[1])
 })
 
 test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {
