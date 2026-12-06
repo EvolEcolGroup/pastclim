@@ -94,10 +94,12 @@ deflate compression) for the output netcdf-4 file (default \code{5}).}
 
 \item{n_cores}{positive integer giving the number of parallel worker
 processes used when fetching from virtual (\code{.vrt}) datasets such as CHELSA
-\verb{*_vsi} (default \code{1}, sequential). When multiple variables are requested
-with fewer time steps than \code{n_cores} (e.g. CHELSA 2.1 present or future),
-variables are fetched concurrently; otherwise time steps within each
-variable are cropped in parallel. Ignored for non-VRT datasets.}
+\verb{*_vsi} (default \code{1}, sequential). With the \code{"single"} fetch strategy,
+when multiple variables are requested with fewer time steps than
+\code{n_cores} (e.g. CHELSA 2.1 present or future), variables are fetched
+concurrently; otherwise time steps within each variable are cropped in
+parallel (with \code{"per_variable"}, one variable at a time, to limit peak
+memory). Ignored for non-VRT datasets.}
 }
 \value{
 Invisibly, a list of metadata describing the created file:
@@ -133,7 +135,9 @@ footprint of the extraction as
 polygon mask so the estimate errs on the safe side). If the estimate does
 not exceed \code{0.5 * max_mem_gb}, all missing variables are retrieved in a
 single \code{\link[=region_series]{region_series()}} call (\code{"single"}); otherwise variables are fetched
-one at a time (\code{"per_variable"}) to limit peak memory usage.
+one at a time (\code{"per_variable"}) to limit peak memory usage. With
+\code{n_cores > 1}, variables are fetched concurrently only with \code{"single"},
+whose memory budget allows all of them at once.
 }
 
 \subsection{File structure and metadata}{

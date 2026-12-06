@@ -64,10 +64,12 @@
 #' @param verbose logical; if `TRUE` (default), print progress messages.
 #' @param n_cores positive integer giving the number of parallel worker
 #'   processes used when fetching from virtual (`.vrt`) datasets such as CHELSA
-#'   `*_vsi` (default `1`, sequential). When multiple variables are requested
-#'   with fewer time steps than `n_cores` (e.g. CHELSA 2.1 present or future),
-#'   variables are fetched concurrently; otherwise time steps within each
-#'   variable are cropped in parallel. Ignored for non-VRT datasets.
+#'   `*_vsi` (default `1`, sequential). With the `"single"` fetch strategy,
+#'   when multiple variables are requested with fewer time steps than
+#'   `n_cores` (e.g. CHELSA 2.1 present or future), variables are fetched
+#'   concurrently; otherwise time steps within each variable are cropped in
+#'   parallel (with `"per_variable"`, one variable at a time, to limit peak
+#'   memory). Ignored for non-VRT datasets.
 #'
 #' @details
 #' ## Resuming interrupted runs
@@ -85,7 +87,9 @@
 #' polygon mask so the estimate errs on the safe side). If the estimate does
 #' not exceed `0.5 * max_mem_gb`, all missing variables are retrieved in a
 #' single [region_series()] call (`"single"`); otherwise variables are fetched
-#' one at a time (`"per_variable"`) to limit peak memory usage.
+#' one at a time (`"per_variable"`) to limit peak memory usage. With
+#' `n_cores > 1`, variables are fetched concurrently only with `"single"`,
+#' whose memory budget allows all of them at once.
 #'
 #' ## File structure and metadata
 #' Once all per-variable temporary files are available, they are merged in a
@@ -439,8 +443,16 @@ make_custom_nc <- function(
       dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE)
     }
 
-    if (n_cores > 1L && is_vsi && length(vars_to_fetch) > 1L &&
-          length(time_steps) < n_cores) {
+    # how to fetch them: concurrently across variables, in a single call, or
+    # one variable at a time
+    fetch_mode <- choose_fetch_mode(
+      strategy = fetch_strategy$strategy,
+      n_cores = n_cores,
+      is_vsi = is_vsi,
+      n_vars = length(vars_to_fetch),
+      n_steps = length(time_steps)
+    )
+    if (fetch_mode == "parallel_variables") {
       # parallelize across variables when each variable has few time steps
       fetch_vars_parallel(
         vars_to_fetch = vars_to_fetch,
@@ -454,7 +466,7 @@ make_custom_nc <- function(
         n_cores = n_cores,
         verbose = verbose
       )
-    } else if (fetch_strategy$strategy == "single") {
+    } else if (fetch_mode == "single") {
       fetch_single_call(
         vars_to_fetch = vars_to_fetch,
         time_steps = time_steps,
@@ -594,6 +606,33 @@ choose_fetch_strategy <- function(
     threshold = threshold,
     n_cells = n_cells
   )
+}
+
+
+#' Choose how make_custom_nc() fetches the missing variables
+#'
+#' Variables are fetched concurrently (one per worker process) only from
+#' virtual datasets, when there are several of them, each with fewer time
+#' steps than `n_cores` (so cropping their time steps in parallel would leave
+#' workers idle), and when the fetch strategy is `"single"`, whose memory
+#' budget allows all the variables at once. `"per_variable"`, chosen
+#' automatically or by the user to limit peak memory, always fetches one
+#' variable at a time.
+#'
+#' @param strategy the fetch strategy, `"single"` or `"per_variable"`
+#' @param n_cores the number of worker processes
+#' @param is_vsi whether the dataset is virtual (`*_vsi`)
+#' @param n_vars the number of variables to fetch
+#' @param n_steps the number of time steps of each variable
+#' @returns `"parallel_variables"`, `"single"` or `"per_variable"`
+#' @noRd
+choose_fetch_mode <- function(strategy, n_cores, is_vsi, n_vars, n_steps) {
+  if (strategy == "single" && n_cores > 1L && is_vsi && n_vars > 1L &&
+        n_steps < n_cores) {
+    "parallel_variables"
+  } else {
+    strategy
+  }
 }
 
 
