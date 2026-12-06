@@ -10,10 +10,9 @@ netcdf_time_chunk(x)
 \item{x}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}}}
 }
 \value{
-the number of consecutive time steps in each chunk of the file
-(1 if the time chunk is not known), or \code{NA} if \code{x} is not read from a
-single local NetCDF file (e.g. a virtual dataset, a GeoTIFF, or values
-held in memory)
+the number of consecutive time steps in each chunk of the NetCDF
+file of \code{x} (1 if it is not known), or \code{NA} if \code{x} has no NetCDF source
+(e.g. a virtual dataset, GeoTIFFs, or values held in memory)
 }
 \description{
 Internal function to find how the NetCDF file of a raster stores its
@@ -32,5 +31,13 @@ than three dimensions. Time is taken to be the first dimension of the
 variables in the file (the third in the order of R and \code{ncdf4}), the one
 that GDAL reads as bands. A wrong time chunk only changes how the layers
 are grouped into calls, not the values read.
+
+NetCDF sources are recognised by their extension (\code{.nc}, \code{.nc4}, \code{.cdf} or
+\code{.netcdf}, in any case) or by GDAL's \verb{NETCDF:} prefix. The chunks are read
+only when \code{x} comes from a single local file. If \code{x} has other sources too
+(e.g. layers from several files, or layers held in memory), its chunks are
+not known, and 1 is returned, so that \code{\link[=extract_cell_layer]{extract_cell_layer()}} reads windows
+of consecutive layers: reading the layers of a NetCDF file in a single
+call can be orders of magnitude slower.
 }
 \keyword{internal}

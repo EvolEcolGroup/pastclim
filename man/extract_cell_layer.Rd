@@ -25,13 +25,16 @@ extract_cell_layer(
 \item{max_values}{the largest number of values (unique cells by needed
 layers) read in a single window, unless the window has a single layer}
 
-\item{max_span}{the largest number of consecutive layers in a window}
+\item{max_span}{the largest number of consecutive layers in a window of
+consecutive layers (not used for the other layouts)}
 
 \item{call_cost}{the cost of one \code{\link[terra:extract]{terra::extract()}} call, in values read
-(about 2^17 for the NetCDF files of \code{Krapp2021} and \code{Beyer2020})}
+(about 2^17 for the NetCDF files of \code{Krapp2021} and \code{Beyer2020}), used
+to size the windows of consecutive layers}
 
 \item{decompress_cost}{the cost of decompressing one value of a block, in
-values read (about 1/4 for \code{Krapp2021})}
+values read (about 1/4 for \code{Krapp2021}), used to size the windows of
+consecutive layers}
 }
 \value{
 a numeric vector with the raw value (e.g. the id of a category for
@@ -59,12 +62,13 @@ all its needed layers. How the windows are made depends on how the file of
 whose bands fall in the same chunk. Each call decompresses every chunk
 that holds the cells it reads, so a chunk split across calls would be
 decompressed once per call.
-\item Files that are not NetCDF (e.g. the virtual \code{CHELSA} datasets, GeoTIFFs)
-and layers held in memory: all the needed layers in as few calls as
-\code{max_values} allows.
+\item Sources that are not NetCDF files (e.g. the virtual \code{CHELSA} datasets,
+GeoTIFFs) and layers held in memory: all the needed layers in as few
+calls as \code{max_values} allows.
 \item NetCDF files whose chunks hold a single time step (e.g. \code{Krapp2021},
-\code{Beyer2020}): windows of consecutive layers of \code{x} (layers 1 to \code{w},
-\code{w + 1} to \code{2 * w}, and so on), as follows.
+\code{Beyer2020}), and NetCDF data whose chunks are not known (e.g. layers
+from several files): windows of consecutive layers of \code{x} (layers 1 to
+\code{w}, \code{w + 1} to \code{2 * w}, and so on), as follows.
 }
 
 With a NetCDF file, GDAL reads a cell in all the
@@ -79,7 +83,7 @@ each span). Few large windows mean few calls, but long spans when the
 needed layers are far apart (e.g. a few locations with dates spread over
 many time steps); many small windows mean many calls.
 
-Windows hold at most \code{max_span} layers: GDAL slows down by orders of
+These windows hold at most \code{max_span} layers: GDAL slows down by orders of
 magnitude when a call reads cells spread across the whole width of
 \code{Krapp2021} over more than about 350 layers (each block is then
 decompressed again for every cell).

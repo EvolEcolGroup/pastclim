@@ -330,12 +330,13 @@ location_slice_from_region_series <- # nolint
 #'   whose bands fall in the same chunk. Each call decompresses every chunk
 #'   that holds the cells it reads, so a chunk split across calls would be
 #'   decompressed once per call.
-#' * Files that are not NetCDF (e.g. the virtual `CHELSA` datasets, GeoTIFFs)
-#'   and layers held in memory: all the needed layers in as few calls as
-#'   `max_values` allows.
+#' * Sources that are not NetCDF files (e.g. the virtual `CHELSA` datasets,
+#'   GeoTIFFs) and layers held in memory: all the needed layers in as few
+#'   calls as `max_values` allows.
 #' * NetCDF files whose chunks hold a single time step (e.g. `Krapp2021`,
-#'   `Beyer2020`): windows of consecutive layers of `x` (layers 1 to `w`,
-#'   `w + 1` to `2 * w`, and so on), as follows.
+#'   `Beyer2020`), and NetCDF data whose chunks are not known (e.g. layers
+#'   from several files): windows of consecutive layers of `x` (layers 1 to
+#'   `w`, `w + 1` to `2 * w`, and so on), as follows.
 #'
 #' With a NetCDF file, GDAL reads a cell in all the
 #' layers from the first to the last of the call, so a call costs as much as
@@ -349,7 +350,7 @@ location_slice_from_region_series <- # nolint
 #' needed layers are far apart (e.g. a few locations with dates spread over
 #' many time steps); many small windows mean many calls.
 #'
-#' Windows hold at most `max_span` layers: GDAL slows down by orders of
+#' These windows hold at most `max_span` layers: GDAL slows down by orders of
 #' magnitude when a call reads cells spread across the whole width of
 #' `Krapp2021` over more than about 350 layers (each block is then
 #' decompressed again for every cell).
@@ -360,11 +361,14 @@ location_slice_from_region_series <- # nolint
 #'   (`NA` for none)
 #' @param max_values the largest number of values (unique cells by needed
 #'   layers) read in a single window, unless the window has a single layer
-#' @param max_span the largest number of consecutive layers in a window
+#' @param max_span the largest number of consecutive layers in a window of
+#'   consecutive layers (not used for the other layouts)
 #' @param call_cost the cost of one [terra::extract()] call, in values read
-#'   (about 2^17 for the NetCDF files of `Krapp2021` and `Beyer2020`)
+#'   (about 2^17 for the NetCDF files of `Krapp2021` and `Beyer2020`), used
+#'   to size the windows of consecutive layers
 #' @param decompress_cost the cost of decompressing one value of a block, in
-#'   values read (about 1/4 for `Krapp2021`)
+#'   values read (about 1/4 for `Krapp2021`), used to size the windows of
+#'   consecutive layers
 #' @returns a numeric vector with the raw value (e.g. the id of a category for
 #'   categorical rasters) of each cell in its layer, `NA` for missing cells
 #'   or layers
@@ -381,11 +385,11 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   }
   # the layers that we need, in increasing order
   needed_layers <- sort(unique(layers[valid]))
-  # how many time steps each chunk of the NetCDF file of x holds (NA if x is
-  # not read from a single NetCDF file)
+  # how many time steps each chunk of the NetCDF file of x holds (1 if not
+  # known, NA if x has no NetCDF source)
   time_chunk <- netcdf_time_chunk(x)
   if (is.na(time_chunk)) {
-    # not a NetCDF file (e.g. the virtual CHELSA datasets, GeoTIFFs, or layers
+    # no NetCDF source (e.g. the virtual CHELSA datasets, GeoTIFFs, or layers
     # in memory): read the needed layers in as few calls as max_values allows,
     # as before the windows (which are tuned for NetCDF files) were introduced
     chunk_size <- max(1L, floor(max_values / length(unique(cells[valid]))))
@@ -409,8 +413,9 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
       split(chunk, ceiling(seq_along(chunk) / chunk_size))
     }))
   } else {
-    # NetCDF chunks of a single time step (e.g. Krapp2021, Beyer2020): windows
-    # of consecutive layers, of a size chosen by their cost.
+    # NetCDF chunks of a single time step (e.g. Krapp2021, Beyer2020), or not
+    # known (e.g. layers from several files): windows of consecutive layers,
+    # of a size chosen by their cost.
     # The largest block (chunk) of the files of x
     block_size <- terra::fileBlocksize(x)
     largest <- which.max(block_size[, 1] * block_size[, 2])
@@ -474,20 +479,33 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
 #' that GDAL reads as bands. A wrong time chunk only changes how the layers
 #' are grouped into calls, not the values read.
 #'
+#' NetCDF sources are recognised by their extension (`.nc`, `.nc4`, `.cdf` or
+#' `.netcdf`, in any case) or by GDAL's `NETCDF:` prefix. The chunks are read
+#' only when `x` comes from a single local file. If `x` has other sources too
+#' (e.g. layers from several files, or layers held in memory), its chunks are
+#' not known, and 1 is returned, so that [extract_cell_layer()] reads windows
+#' of consecutive layers: reading the layers of a NetCDF file in a single
+#' call can be orders of magnitude slower.
+#'
 #' @param x a [`terra::SpatRaster`]
-#' @returns the number of consecutive time steps in each chunk of the file
-#'   (1 if the time chunk is not known), or `NA` if `x` is not read from a
-#'   single local NetCDF file (e.g. a virtual dataset, a GeoTIFF, or values
-#'   held in memory)
+#' @returns the number of consecutive time steps in each chunk of the NetCDF
+#'   file of `x` (1 if it is not known), or `NA` if `x` has no NetCDF source
+#'   (e.g. a virtual dataset, GeoTIFFs, or values held in memory)
 #' @keywords internal
 
 netcdf_time_chunk <- function(x) {
   nc_file <- unique(terra::sources(x))
-  # only a single local NetCDF file
-  is_nc <- length(nc_file) == 1L &&
-    grepl("\\.nc$", nc_file, ignore.case = TRUE) && file.exists(nc_file)
-  if (!is_nc) {
+  # the NetCDF sources, by their extension or by GDAL's prefix
+  is_nc <- grepl("\\.(nc|nc4|cdf|netcdf)$", nc_file, ignore.case = TRUE) |
+    startsWith(nc_file, "NETCDF:")
+  if (!any(is_nc)) {
+    # no NetCDF source (e.g. a virtual dataset, GeoTIFFs, or values in memory)
     return(NA_integer_)
+  }
+  if (length(nc_file) != 1L || !file.exists(nc_file)) {
+    # several sources (e.g. several files, or files and memory), or a source
+    # that is not a local file: the chunks are not known
+    return(1L)
   }
   # read the metadata only (not the values of the dimensions)
   nc_in <- tryCatch(
@@ -495,7 +513,7 @@ netcdf_time_chunk <- function(x) {
     error = function(e) NULL
   )
   if (is.null(nc_in)) {
-    return(NA_integer_)
+    return(1L)
   }
   on.exit(ncdf4::nc_close(nc_in))
   # variables with more than three dimensions are not single series of

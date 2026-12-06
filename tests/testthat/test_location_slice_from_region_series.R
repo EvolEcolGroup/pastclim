@@ -311,6 +311,19 @@ test_that("extract_cell_layer reads by NetCDF chunks of several time steps", {
     netcdf_time_chunk(terra::rast(mixed_file, subds = "bio12")),
     3L
   )
+  # NetCDF files with another extension are read by chunk too
+  nc4_file <- tempfile(fileext = ".nc4")
+  file.copy(nc_file, nc4_file)
+  expect_identical(netcdf_time_chunk(terra::rast(nc4_file)), 3L)
+  # layers from two files (or from a file and memory) are read in windows of
+  # consecutive layers, as their chunks are not known
+  two_files <- c(this_rast, terra::rast(nc4_file))
+  expect_identical(netcdf_time_chunk(two_files), 1L)
+  expect_identical(
+    extract_cell_layer(two_files, cells, layers + 7),
+    expected
+  )
+  expect_identical(netcdf_time_chunk(c(this_rast, this_memory)), 1L)
 })
 
 test_that("layer_chunk_size balances calls, spans and values read", {
