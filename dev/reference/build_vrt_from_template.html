@@ -15,7 +15,7 @@ slices of a single CHELSA variable). This avoids opening hundreds of remote
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@ slices of a single CHELSA variable). This avoids opening hundreds of remote
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">build_vrt_from_template</span><span class="op">(</span><span class="va">source_urls</span>, <span class="va">destination</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">build_vrt_from_template</span><span class="op">(</span><span class="va">source_urls</span>, <span class="va">destination</span>, overview_level <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -73,10 +73,25 @@ slices of a single CHELSA variable). This avoids opening hundreds of remote
 <dt id="arg-destination">destination<a class="anchor" aria-label="anchor" href="#arg-destination"></a></dt>
 <dd><p>path to the output <code>.vrt</code> file</p></dd>
 
+
+<dt id="arg-overview-level">overview_level<a class="anchor" aria-label="anchor" href="#arg-overview-level"></a></dt>
+<dd><p>optional non-negative integer COG overview index
+(<code>0L</code> = 2x coarser, <code>1L</code> = 4x, <code>2L</code> = 8x, <code>3L</code> = 16x), or <code>NULL</code>
+(default) for native resolution</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>destination</code> invisibly</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>When <code>overview_level</code> is provided (e.g. <code>0L</code> for 2x, <code>1L</code> for 4x, <code>2L</code> for
+8x, <code>3L</code> for 16x on Cloud-Optimized GeoTIFFs), the template probe is still
+run on main IFD 0 so that dataset metadata (<code>SRS</code>, <code>NoDataValue</code>, <code>Offset</code>,
+and <code>Scale</code>) are preserved, and the VRT XML is then rewritten to point each
+source directly at that overview IFD via <code>&lt;OpenOptions&gt;</code>
+(<code>OVERVIEW_LEVEL</code>).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

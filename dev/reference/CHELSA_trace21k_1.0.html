@@ -23,7 +23,7 @@ using the CHELSA V1.2 algorithm."><meta property="og:image" content="https://evo
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,9 +75,11 @@ using the CHELSA V1.2 algorithm.</p>
     <p>More details on the dataset are available on its dedicated
 <a href="https://chelsa-climate.org/chelsa-trace21k/" class="external-link">website</a>.</p>
 <p>An alternative to downloading very large files is to use virtual rasters.
-Simply append "_vis" to the name of the dataset of interest
+Simply append "_vsi" to the name of the dataset of interest
 (<em>CHELSA_trace21k_1.0_0.5m_vsi</em>). This is the recommended approach, and it is
-currently the only available version of the dataset.</p>
+currently the only available version of the dataset (source files are not
+Cloud-Optimized GeoTIFFs and do not provide built-in overviews; to create a
+coarser local copy for a region, use <code><a href="make_custom_nc.html">make_custom_nc()</a></code> with <code>target_res</code>).</p>
 <p>IMPORTANT: If you use this dataset, make sure to cite the original
 publication:</p>
 <p>Karger, D.N., Nobis, M.P., Normand, S., Graham, C.H., Zimmermann, N. (2023)

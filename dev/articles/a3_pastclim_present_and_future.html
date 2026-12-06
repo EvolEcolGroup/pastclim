@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -496,36 +496,100 @@ SSP can be chosen by changing the ending of the dataset name
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/list_available_datasets.html">list_available_datasets</a></span><span class="op">(</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"CHELSA_2.1"</span>, <span class="fu"><a href="../reference/list_available_datasets.html">list_available_datasets</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;  [1] "CHELSA_2.1_0.5m"                         </span></span>
 <span><span class="co">#&gt;  [2] "CHELSA_2.1_0.5m_vsi"                     </span></span>
-<span><span class="co">#&gt;  [3] "CHELSA_2.1_GFDL-ESM4_ssp126_0.5m"        </span></span>
-<span><span class="co">#&gt;  [4] "CHELSA_2.1_GFDL-ESM4_ssp126_0.5m_vsi"    </span></span>
-<span><span class="co">#&gt;  [5] "CHELSA_2.1_GFDL-ESM4_ssp370_0.5m"        </span></span>
-<span><span class="co">#&gt;  [6] "CHELSA_2.1_GFDL-ESM4_ssp370_0.5m_vsi"    </span></span>
-<span><span class="co">#&gt;  [7] "CHELSA_2.1_GFDL-ESM4_ssp585_0.5m"        </span></span>
-<span><span class="co">#&gt;  [8] "CHELSA_2.1_GFDL-ESM4_ssp585_0.5m_vsi"    </span></span>
-<span><span class="co">#&gt;  [9] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_0.5m"     </span></span>
-<span><span class="co">#&gt; [10] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_0.5m_vsi" </span></span>
-<span><span class="co">#&gt; [11] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_0.5m"     </span></span>
-<span><span class="co">#&gt; [12] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_0.5m_vsi" </span></span>
-<span><span class="co">#&gt; [13] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_0.5m"     </span></span>
-<span><span class="co">#&gt; [14] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_0.5m_vsi" </span></span>
-<span><span class="co">#&gt; [15] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_0.5m"    </span></span>
-<span><span class="co">#&gt; [16] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_0.5m_vsi"</span></span>
-<span><span class="co">#&gt; [17] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_0.5m"    </span></span>
-<span><span class="co">#&gt; [18] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_0.5m_vsi"</span></span>
-<span><span class="co">#&gt; [19] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_0.5m"    </span></span>
-<span><span class="co">#&gt; [20] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_0.5m_vsi"</span></span>
-<span><span class="co">#&gt; [21] "CHELSA_2.1_MRI-ESM2-0_ssp126_0.5m"       </span></span>
-<span><span class="co">#&gt; [22] "CHELSA_2.1_MRI-ESM2-0_ssp126_0.5m_vsi"   </span></span>
-<span><span class="co">#&gt; [23] "CHELSA_2.1_MRI-ESM2-0_ssp370_0.5m"       </span></span>
-<span><span class="co">#&gt; [24] "CHELSA_2.1_MRI-ESM2-0_ssp370_0.5m_vsi"   </span></span>
-<span><span class="co">#&gt; [25] "CHELSA_2.1_MRI-ESM2-0_ssp585_0.5m"       </span></span>
-<span><span class="co">#&gt; [26] "CHELSA_2.1_MRI-ESM2-0_ssp585_0.5m_vsi"   </span></span>
-<span><span class="co">#&gt; [27] "CHELSA_2.1_UKESM1-0-LL_ssp126_0.5m"      </span></span>
-<span><span class="co">#&gt; [28] "CHELSA_2.1_UKESM1-0-LL_ssp126_0.5m_vsi"  </span></span>
-<span><span class="co">#&gt; [29] "CHELSA_2.1_UKESM1-0-LL_ssp370_0.5m"      </span></span>
-<span><span class="co">#&gt; [30] "CHELSA_2.1_UKESM1-0-LL_ssp370_0.5m_vsi"  </span></span>
-<span><span class="co">#&gt; [31] "CHELSA_2.1_UKESM1-0-LL_ssp585_0.5m"      </span></span>
-<span><span class="co">#&gt; [32] "CHELSA_2.1_UKESM1-0-LL_ssp585_0.5m_vsi"</span></span></code></pre></div>
+<span><span class="co">#&gt;  [3] "CHELSA_2.1_1m_vsi"                       </span></span>
+<span><span class="co">#&gt;  [4] "CHELSA_2.1_2m_vsi"                       </span></span>
+<span><span class="co">#&gt;  [5] "CHELSA_2.1_4m_vsi"                       </span></span>
+<span><span class="co">#&gt;  [6] "CHELSA_2.1_8m_vsi"                       </span></span>
+<span><span class="co">#&gt;  [7] "CHELSA_2.1_GFDL-ESM4_ssp126_0.5m"        </span></span>
+<span><span class="co">#&gt;  [8] "CHELSA_2.1_GFDL-ESM4_ssp126_0.5m_vsi"    </span></span>
+<span><span class="co">#&gt;  [9] "CHELSA_2.1_GFDL-ESM4_ssp126_1m_vsi"      </span></span>
+<span><span class="co">#&gt; [10] "CHELSA_2.1_GFDL-ESM4_ssp126_2m_vsi"      </span></span>
+<span><span class="co">#&gt; [11] "CHELSA_2.1_GFDL-ESM4_ssp126_4m_vsi"      </span></span>
+<span><span class="co">#&gt; [12] "CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi"      </span></span>
+<span><span class="co">#&gt; [13] "CHELSA_2.1_GFDL-ESM4_ssp370_0.5m"        </span></span>
+<span><span class="co">#&gt; [14] "CHELSA_2.1_GFDL-ESM4_ssp370_0.5m_vsi"    </span></span>
+<span><span class="co">#&gt; [15] "CHELSA_2.1_GFDL-ESM4_ssp370_1m_vsi"      </span></span>
+<span><span class="co">#&gt; [16] "CHELSA_2.1_GFDL-ESM4_ssp370_2m_vsi"      </span></span>
+<span><span class="co">#&gt; [17] "CHELSA_2.1_GFDL-ESM4_ssp370_4m_vsi"      </span></span>
+<span><span class="co">#&gt; [18] "CHELSA_2.1_GFDL-ESM4_ssp370_8m_vsi"      </span></span>
+<span><span class="co">#&gt; [19] "CHELSA_2.1_GFDL-ESM4_ssp585_0.5m"        </span></span>
+<span><span class="co">#&gt; [20] "CHELSA_2.1_GFDL-ESM4_ssp585_0.5m_vsi"    </span></span>
+<span><span class="co">#&gt; [21] "CHELSA_2.1_GFDL-ESM4_ssp585_1m_vsi"      </span></span>
+<span><span class="co">#&gt; [22] "CHELSA_2.1_GFDL-ESM4_ssp585_2m_vsi"      </span></span>
+<span><span class="co">#&gt; [23] "CHELSA_2.1_GFDL-ESM4_ssp585_4m_vsi"      </span></span>
+<span><span class="co">#&gt; [24] "CHELSA_2.1_GFDL-ESM4_ssp585_8m_vsi"      </span></span>
+<span><span class="co">#&gt; [25] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_0.5m"     </span></span>
+<span><span class="co">#&gt; [26] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_0.5m_vsi" </span></span>
+<span><span class="co">#&gt; [27] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_1m_vsi"   </span></span>
+<span><span class="co">#&gt; [28] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_2m_vsi"   </span></span>
+<span><span class="co">#&gt; [29] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_4m_vsi"   </span></span>
+<span><span class="co">#&gt; [30] "CHELSA_2.1_IPSL-CM6A-LR_ssp126_8m_vsi"   </span></span>
+<span><span class="co">#&gt; [31] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_0.5m"     </span></span>
+<span><span class="co">#&gt; [32] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_0.5m_vsi" </span></span>
+<span><span class="co">#&gt; [33] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_1m_vsi"   </span></span>
+<span><span class="co">#&gt; [34] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_2m_vsi"   </span></span>
+<span><span class="co">#&gt; [35] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_4m_vsi"   </span></span>
+<span><span class="co">#&gt; [36] "CHELSA_2.1_IPSL-CM6A-LR_ssp370_8m_vsi"   </span></span>
+<span><span class="co">#&gt; [37] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_0.5m"     </span></span>
+<span><span class="co">#&gt; [38] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_0.5m_vsi" </span></span>
+<span><span class="co">#&gt; [39] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_1m_vsi"   </span></span>
+<span><span class="co">#&gt; [40] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_2m_vsi"   </span></span>
+<span><span class="co">#&gt; [41] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_4m_vsi"   </span></span>
+<span><span class="co">#&gt; [42] "CHELSA_2.1_IPSL-CM6A-LR_ssp585_8m_vsi"   </span></span>
+<span><span class="co">#&gt; [43] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_0.5m"    </span></span>
+<span><span class="co">#&gt; [44] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_0.5m_vsi"</span></span>
+<span><span class="co">#&gt; [45] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_1m_vsi"  </span></span>
+<span><span class="co">#&gt; [46] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_2m_vsi"  </span></span>
+<span><span class="co">#&gt; [47] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_4m_vsi"  </span></span>
+<span><span class="co">#&gt; [48] "CHELSA_2.1_MPI-ESM1-2-HR_ssp126_8m_vsi"  </span></span>
+<span><span class="co">#&gt; [49] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_0.5m"    </span></span>
+<span><span class="co">#&gt; [50] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_0.5m_vsi"</span></span>
+<span><span class="co">#&gt; [51] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_1m_vsi"  </span></span>
+<span><span class="co">#&gt; [52] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_2m_vsi"  </span></span>
+<span><span class="co">#&gt; [53] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_4m_vsi"  </span></span>
+<span><span class="co">#&gt; [54] "CHELSA_2.1_MPI-ESM1-2-HR_ssp370_8m_vsi"  </span></span>
+<span><span class="co">#&gt; [55] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_0.5m"    </span></span>
+<span><span class="co">#&gt; [56] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_0.5m_vsi"</span></span>
+<span><span class="co">#&gt; [57] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_1m_vsi"  </span></span>
+<span><span class="co">#&gt; [58] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_2m_vsi"  </span></span>
+<span><span class="co">#&gt; [59] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_4m_vsi"  </span></span>
+<span><span class="co">#&gt; [60] "CHELSA_2.1_MPI-ESM1-2-HR_ssp585_8m_vsi"  </span></span>
+<span><span class="co">#&gt; [61] "CHELSA_2.1_MRI-ESM2-0_ssp126_0.5m"       </span></span>
+<span><span class="co">#&gt; [62] "CHELSA_2.1_MRI-ESM2-0_ssp126_0.5m_vsi"   </span></span>
+<span><span class="co">#&gt; [63] "CHELSA_2.1_MRI-ESM2-0_ssp126_1m_vsi"     </span></span>
+<span><span class="co">#&gt; [64] "CHELSA_2.1_MRI-ESM2-0_ssp126_2m_vsi"     </span></span>
+<span><span class="co">#&gt; [65] "CHELSA_2.1_MRI-ESM2-0_ssp126_4m_vsi"     </span></span>
+<span><span class="co">#&gt; [66] "CHELSA_2.1_MRI-ESM2-0_ssp126_8m_vsi"     </span></span>
+<span><span class="co">#&gt; [67] "CHELSA_2.1_MRI-ESM2-0_ssp370_0.5m"       </span></span>
+<span><span class="co">#&gt; [68] "CHELSA_2.1_MRI-ESM2-0_ssp370_0.5m_vsi"   </span></span>
+<span><span class="co">#&gt; [69] "CHELSA_2.1_MRI-ESM2-0_ssp370_1m_vsi"     </span></span>
+<span><span class="co">#&gt; [70] "CHELSA_2.1_MRI-ESM2-0_ssp370_2m_vsi"     </span></span>
+<span><span class="co">#&gt; [71] "CHELSA_2.1_MRI-ESM2-0_ssp370_4m_vsi"     </span></span>
+<span><span class="co">#&gt; [72] "CHELSA_2.1_MRI-ESM2-0_ssp370_8m_vsi"     </span></span>
+<span><span class="co">#&gt; [73] "CHELSA_2.1_MRI-ESM2-0_ssp585_0.5m"       </span></span>
+<span><span class="co">#&gt; [74] "CHELSA_2.1_MRI-ESM2-0_ssp585_0.5m_vsi"   </span></span>
+<span><span class="co">#&gt; [75] "CHELSA_2.1_MRI-ESM2-0_ssp585_1m_vsi"     </span></span>
+<span><span class="co">#&gt; [76] "CHELSA_2.1_MRI-ESM2-0_ssp585_2m_vsi"     </span></span>
+<span><span class="co">#&gt; [77] "CHELSA_2.1_MRI-ESM2-0_ssp585_4m_vsi"     </span></span>
+<span><span class="co">#&gt; [78] "CHELSA_2.1_MRI-ESM2-0_ssp585_8m_vsi"     </span></span>
+<span><span class="co">#&gt; [79] "CHELSA_2.1_UKESM1-0-LL_ssp126_0.5m"      </span></span>
+<span><span class="co">#&gt; [80] "CHELSA_2.1_UKESM1-0-LL_ssp126_0.5m_vsi"  </span></span>
+<span><span class="co">#&gt; [81] "CHELSA_2.1_UKESM1-0-LL_ssp126_1m_vsi"    </span></span>
+<span><span class="co">#&gt; [82] "CHELSA_2.1_UKESM1-0-LL_ssp126_2m_vsi"    </span></span>
+<span><span class="co">#&gt; [83] "CHELSA_2.1_UKESM1-0-LL_ssp126_4m_vsi"    </span></span>
+<span><span class="co">#&gt; [84] "CHELSA_2.1_UKESM1-0-LL_ssp126_8m_vsi"    </span></span>
+<span><span class="co">#&gt; [85] "CHELSA_2.1_UKESM1-0-LL_ssp370_0.5m"      </span></span>
+<span><span class="co">#&gt; [86] "CHELSA_2.1_UKESM1-0-LL_ssp370_0.5m_vsi"  </span></span>
+<span><span class="co">#&gt; [87] "CHELSA_2.1_UKESM1-0-LL_ssp370_1m_vsi"    </span></span>
+<span><span class="co">#&gt; [88] "CHELSA_2.1_UKESM1-0-LL_ssp370_2m_vsi"    </span></span>
+<span><span class="co">#&gt; [89] "CHELSA_2.1_UKESM1-0-LL_ssp370_4m_vsi"    </span></span>
+<span><span class="co">#&gt; [90] "CHELSA_2.1_UKESM1-0-LL_ssp370_8m_vsi"    </span></span>
+<span><span class="co">#&gt; [91] "CHELSA_2.1_UKESM1-0-LL_ssp585_0.5m"      </span></span>
+<span><span class="co">#&gt; [92] "CHELSA_2.1_UKESM1-0-LL_ssp585_0.5m_vsi"  </span></span>
+<span><span class="co">#&gt; [93] "CHELSA_2.1_UKESM1-0-LL_ssp585_1m_vsi"    </span></span>
+<span><span class="co">#&gt; [94] "CHELSA_2.1_UKESM1-0-LL_ssp585_2m_vsi"    </span></span>
+<span><span class="co">#&gt; [95] "CHELSA_2.1_UKESM1-0-LL_ssp585_4m_vsi"    </span></span>
+<span><span class="co">#&gt; [96] "CHELSA_2.1_UKESM1-0-LL_ssp585_8m_vsi"</span></span></code></pre></div>
 <p>Note that there is a virtual option for each dataset. So, if we are
 interested in the the GFDL-ESM4 model, with ssp set to 126 , we can get
 the available variables:</p>

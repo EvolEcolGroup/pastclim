@@ -31,7 +31,8 @@ make_custom_nc(
   max_mem_gb = 4,
   strategy = NULL,
   compression = 5,
-  verbose = TRUE
+  verbose = TRUE,
+  n_cores = 1L
 )
 ```
 
@@ -149,6 +150,17 @@ make_custom_nc(
 
   logical; if `TRUE` (default), print progress messages.
 
+- n_cores:
+
+  positive integer giving the number of parallel worker processes used
+  when fetching from virtual (`.vrt`) datasets such as CHELSA `*_vsi`
+  (default `1`, sequential). With the `"single"` fetch strategy, when
+  multiple variables are requested with fewer time steps than `n_cores`
+  (e.g. CHELSA 2.1 present or future), variables are fetched
+  concurrently; otherwise time steps within each variable are cropped in
+  parallel (with `"per_variable"`, one variable at a time, to limit peak
+  memory). Ignored for non-VRT datasets.
+
 ## Value
 
 Invisibly, a list of metadata describing the created file: `path_to_nc`,
@@ -176,7 +188,9 @@ does not exceed `0.5 * max_mem_gb`, all missing variables are retrieved
 in a single
 [`region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/region_series.md)
 call (`"single"`); otherwise variables are fetched one at a time
-(`"per_variable"`) to limit peak memory usage.
+(`"per_variable"`) to limit peak memory usage. With `n_cores > 1`,
+variables are fetched concurrently only with `"single"`, whose memory
+budget allows all of them at once.
 
 ### File structure and metadata
 

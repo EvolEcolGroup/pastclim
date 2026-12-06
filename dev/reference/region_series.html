@@ -15,7 +15,7 @@ each variable as a sub-dataset."><meta property="og:image" content="https://evol
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,7 +66,8 @@ each variable as a sub-dataset.</p>
 <span>  <span class="va">dataset</span>,</span>
 <span>  path_to_nc <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ext <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  crop <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  crop <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_cores <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -115,6 +116,13 @@ the full extent of the reconstruction is given.</p></dd>
 <dd><p>a polygon used to crop the reconstructions (e.g. the outline
 of a continental mass). An <code><a href="https://r-spatial.github.io/sf/reference/sf.html" class="external-link">sf::sf</a></code>, <code><a href="https://r-spatial.github.io/sf/reference/sfc.html" class="external-link">sf::sfc</a></code>, <code><a href="https://r-spatial.github.io/sf/reference/st.html" class="external-link">sf::sfg</a></code>, or
 <a href="https://rspatial.github.io/terra/reference/SpatVector-class.html" class="external-link">terra::SpatVector</a> object is used to define the polygon.</p></dd>
+
+
+<dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
+<dd><p>positive integer giving the number of parallel worker
+processes used when cropping multi-band virtual (<code>.vrt</code>) datasets such as
+CHELSA <code>*_vsi</code> (default <code>1</code>, sequential). Ignored for non-VRT datasets or
+when neither <code>ext</code> nor <code>crop</code> is provided.</p></dd>
 
 </dl></div>
     <div class="section level2">

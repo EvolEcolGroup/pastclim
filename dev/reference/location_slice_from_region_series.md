@@ -15,7 +15,8 @@ location_slice_from_region_series(
   region_series,
   nn_interpol = TRUE,
   buffer = FALSE,
-  directions = 8
+  directions = 8,
+  n_cores = 1L
 )
 ```
 
@@ -88,6 +89,13 @@ location_slice_from_region_series(
   diagonal neighbours; or "16" for knight and one-cell queen move
   neighbours. If directions is a matrix it should have odd dimensions
   and have logical (or 0, 1) values.
+
+- n_cores:
+
+  positive integer giving the number of parallel worker processes used
+  when extracting from multi-band virtual (`.vrt`) datasets such as
+  CHELSA `*_vsi` (default `1`, sequential). Ignored for non-VRT
+  datasets.
 
 ## Value
 

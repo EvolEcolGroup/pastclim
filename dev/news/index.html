@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,10 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
-<ul><li>
+<ul><li>add coarser virtual CHELSA 2.1 resolutions (<code>1m</code>, <code>2m</code>, <code>4m</code>, and <code>8m</code>, e.g. <code>CHELSA_2.1_8m_vsi</code> and <code>CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi</code>) reading precomputed Cloud-Optimized GeoTIFF overviews directly from <code>chelsa02</code> for much faster and smaller regional/global extractions</li>
+<li>speed up remote virtual (<code>.vrt</code> / <code>*_vsi</code>) CHELSA reads by temporarily configuring GDAL (<code>GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR</code>, <code>VSI_CACHE=TRUE</code>, <code>GDAL_HTTP_MERGE_CONSECUTIVE_RANGES=YES</code>) to eliminate wasted sidecar HTTP 404 probes, and add <code>n_cores</code> parallel fetching to <code><a href="../reference/make_custom_nc.html">make_custom_nc()</a></code>, <code><a href="../reference/region_series.html">region_series()</a></code>, <code><a href="../reference/location_series.html">location_series()</a></code>, <code><a href="../reference/location_slice.html">location_slice()</a></code>, and <code><a href="../reference/location_slice_from_region_series.html">location_slice_from_region_series()</a></code>
+</li>
+<li>
 <code><a href="../reference/location_slice.html">location_slice()</a></code> and <code><a href="../reference/location_series.html">location_series()</a></code> are much faster for locations spread around the globe with <code>Krapp2021</code> (100 locations at different time steps: about 6 s rather than 39 minutes)</li>
 <li>
 <code><a href="../reference/location_slice.html">location_slice()</a></code> is much faster for <code>Barreto2023</code> with dates spread over many time steps (2000 locations: about 6 s rather than 145 s)</li>

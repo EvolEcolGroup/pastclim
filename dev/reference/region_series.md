@@ -16,7 +16,8 @@ region_series(
   dataset,
   path_to_nc = NULL,
   ext = NULL,
-  crop = NULL
+  crop = NULL,
+  n_cores = 1L
 )
 ```
 
@@ -70,6 +71,13 @@ region_series(
   [`sf::sfg`](https://r-spatial.github.io/sf/reference/st.html), or
   [terra::SpatVector](https://rspatial.github.io/terra/reference/SpatVector-class.html)
   object is used to define the polygon.
+
+- n_cores:
+
+  positive integer giving the number of parallel worker processes used
+  when cropping multi-band virtual (`.vrt`) datasets such as CHELSA
+  `*_vsi` (default `1`, sequential). Ignored for non-VRT datasets or
+  when neither `ext` nor `crop` is provided.
 
 ## Value
 

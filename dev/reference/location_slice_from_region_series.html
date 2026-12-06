@@ -11,7 +11,7 @@ associated with each location)."><meta property="og:image" content="https://evol
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9017</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,8 @@ associated with each location).</p>
 <span>  <span class="va">region_series</span>,</span>
 <span>  nn_interpol <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  buffer <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  directions <span class="op">=</span> <span class="fl">8</span></span>
+<span>  directions <span class="op">=</span> <span class="fl">8</span>,</span>
+<span>  n_cores <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -132,6 +133,13 @@ and vertical neighbours; "bishop" to get the diagonal neighbours; "queen"
 or "8" to get the vertical, horizontal and diagonal neighbours; or "16" for
 knight and one-cell queen move neighbours. If directions is a matrix it
 should have odd dimensions and have logical (or 0, 1) values.</p></dd>
+
+
+<dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
+<dd><p>positive integer giving the number of parallel worker
+processes used when extracting from multi-band virtual (<code>.vrt</code>) datasets
+such as CHELSA <code>*_vsi</code> (default <code>1</code>, sequential). Ignored for non-VRT
+datasets.</p></dd>
 
 </dl></div>
     <div class="section level2">

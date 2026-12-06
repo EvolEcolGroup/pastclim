@@ -16,9 +16,13 @@ More details on the dataset are available on its dedicated
 [website](https://chelsa-climate.org/chelsa-trace21k/).
 
 An alternative to downloading very large files is to use virtual
-rasters. Simply append "\_vis" to the name of the dataset of interest
+rasters. Simply append "\_vsi" to the name of the dataset of interest
 (*CHELSA_trace21k_1.0_0.5m_vsi*). This is the recommended approach, and
-it is currently the only available version of the dataset.
+it is currently the only available version of the dataset (source files
+are not Cloud-Optimized GeoTIFFs and do not provide built-in overviews;
+to create a coarser local copy for a region, use
+[`make_custom_nc()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_custom_nc.md)
+with `target_res`).
 
 IMPORTANT: If you use this dataset, make sure to cite the original
 publication:
