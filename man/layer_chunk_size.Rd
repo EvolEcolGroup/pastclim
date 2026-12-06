@@ -2,32 +2,46 @@
 % Please edit documentation in R/location_slice_from_region_series_fast.R
 \name{layer_chunk_size}
 \alias{layer_chunk_size}
-\title{Choose the number of layers read in each call by extract_cell_layer()}
+\title{Choose the number of layers in each window read by extract_cell_layer()}
 \usage{
-layer_chunk_size(cells, layer_rank, n_layers, max_values, call_cost)
+layer_chunk_size(
+  cells,
+  layers,
+  blocks,
+  max_values,
+  max_span,
+  call_cost,
+  block_cost
+)
 }
 \arguments{
 \item{cells}{a vector of cell numbers, without \code{NA}}
 
-\item{layer_rank}{the rank of the layer of each cell among the \code{n_layers}
-needed layers (from 1 to \code{n_layers})}
+\item{layers}{the layer of each cell (in \code{x}), without \code{NA}}
 
-\item{n_layers}{the number of needed layers}
+\item{blocks}{the block (chunk) of the file that holds each cell}
 
-\item{max_values}{the largest number of values read in one chunk}
+\item{max_values}{the largest number of values read in one window}
+
+\item{max_span}{the largest window size}
 
 \item{call_cost}{the cost of one call, in values read}
+
+\item{block_cost}{the cost of decompressing one block in one layer, in
+values read}
 }
 \value{
-the number of consecutive needed layers to read in each call
+the number of consecutive layers of \code{x} in each window
 }
 \description{
-Internal function: for each candidate chunk size (the powers of two, up to
-a single chunk with all the \code{n_layers} layers), count the calls and the
-values (unique cells by layers of each chunk) that \code{\link[=extract_cell_layer]{extract_cell_layer()}}
-would read, and return the size with the lowest cost,
-\code{calls + values / call_cost}, among those whose chunks read at most
-\code{max_values} values each. A chunk size of 1 is always allowed. Ties go to
-the smaller chunks.
+Internal function: for each candidate window size (the powers of two, up
+to \code{max_span}, or until a single window holds all the needed layers),
+count the calls, the span of each window (from its first to its last
+needed layer), the unique cells and blocks of each window, and return the
+size with the lowest cost: \code{call_cost} per call, plus, for each window,
+its span times the cost of its blocks (\code{block_cost} each) and of its
+cells (one each). Only sizes whose windows read at most \code{max_values}
+values (unique cells by needed layers) are allowed, except a size of 1.
+Ties go to the smaller windows.
 }
 \keyword{internal}

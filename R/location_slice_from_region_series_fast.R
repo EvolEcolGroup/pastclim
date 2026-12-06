@@ -312,33 +312,45 @@ location_slice_from_region_series <- # nolint
 #' time series of `n` locations over `t` time steps reads `n * t * t` values
 #' rather than `n * t`.
 #'
-#' The needed layers are read in chunks of consecutive layers, one
-#' [terra::extract()] call per chunk, which reads every cell needed in the
-#' chunk in all the layers of the chunk. Few large chunks mean few calls, but
-#' many values read for nothing when each layer needs different cells (e.g.
-#' locations with dates spread over many time steps); many small chunks mean
-#' many calls. Each call costs about as much as reading `call_cost` values
-#' (the file is opened, and each layer of a compressed file is decompressed,
-#' once per call), so the chunk size is the power of two (or all the needed
-#' layers) that minimises the number of calls plus the number of values read
-#' divided by `call_cost`, among the sizes whose chunks read at most
-#' `max_values` values each (chunks of one layer are always allowed).
+#' The needed layers are read in windows of consecutive layers of `x` (layers
+#' 1 to `w`, `w + 1` to `2 * w`, and so on), one [terra::extract()] call per
+#' window with needed layers, which reads every cell needed in the window in
+#' all its needed layers. With a NetCDF file, GDAL reads a cell in all the
+#' layers from the first to the last of the call, so a call costs as much as
+#' reading the whole span of layers between them: the compressed blocks
+#' (chunks) that hold the cells are decompressed in every layer of the span.
+#' A window size is chosen by [layer_chunk_size()], which balances the cost of
+#' each call (about `call_cost` values read), of the blocks decompressed in
+#' each layer of each span (`decompress_cost` per value of a block, as given
+#' by [terra::fileBlocksize()]), and of the values read (cells by layers of
+#' each span). Few large windows mean few calls, but long spans when the
+#' needed layers are far apart (e.g. a few locations with dates spread over
+#' many time steps); many small windows mean many calls.
+#'
+#' Windows hold at most `max_span` layers: GDAL slows down by orders of
+#' magnitude when a call reads cells spread across the whole width of
+#' `Krapp2021` over more than about 350 layers (each block is then
+#' decompressed again for every cell).
 #'
 #' @param x a [`terra::SpatRaster`]
 #' @param cells a vector of cell numbers (`NA` for locations outside `x`)
 #' @param layers a vector of layer indices, of the same length as `cells`
 #'   (`NA` for none)
-#' @param max_values the largest number of values (unique cells by layers)
-#'   read in a single chunk, unless one layer has more cells than that
+#' @param max_values the largest number of values (unique cells by needed
+#'   layers) read in a single window, unless the window has a single layer
+#' @param max_span the largest number of consecutive layers in a window
 #' @param call_cost the cost of one [terra::extract()] call, in values read
-#'   (about 2^15 for the NetCDF files of Krapp2021 and Beyer2020)
+#'   (about 2^17 for the NetCDF files of `Krapp2021` and `Beyer2020`)
+#' @param decompress_cost the cost of decompressing one value of a block, in
+#'   values read (about 1/4 for `Krapp2021`)
 #' @returns a numeric vector with the raw value (e.g. the id of a category for
 #'   categorical rasters) of each cell in its layer, `NA` for missing cells
 #'   or layers
 #' @keywords internal
 
 extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
-                               call_cost = 2^15) {
+                               max_span = 128, call_cost = 2^17,
+                               decompress_cost = 1 / 4) {
   values <- rep(NA_real_, length(cells))
   # cells outside the raster, or without a layer, have no values
   valid <- which(!is.na(cells) & !is.na(layers))
@@ -347,23 +359,37 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   }
   # the layers that we need, in increasing order
   needed_layers <- sort(unique(layers[valid]))
-  # choose how many consecutive needed layers to read in each call
-  chunk_size <- layer_chunk_size(
+  # the largest block (chunk) of the files of x; layers held in memory have
+  # no blocks (0 rows and columns), and nothing to decompress
+  block_size <- terra::fileBlocksize(x)
+  largest <- which.max(block_size[, 1] * block_size[, 2])
+  block_rows <- block_size[largest, 1]
+  block_cols <- block_size[largest, 2]
+  block_cost <- block_rows * block_cols * decompress_cost
+  if (block_cost > 0) {
+    # the block that holds each cell (numbered from 0, by rows of blocks)
+    blocks <- ((terra::rowFromCell(x, cells[valid]) - 1) %/% block_rows) *
+      ceiling(terra::ncol(x) / block_cols) +
+      (terra::colFromCell(x, cells[valid]) - 1) %/% block_cols
+  } else {
+    blocks <- rep(0, length(valid))
+  }
+  # choose how many consecutive layers of x each window holds
+  window_size <- layer_chunk_size(
     cells = cells[valid],
-    layer_rank = match(layers[valid], needed_layers),
-    n_layers = length(needed_layers),
+    layers = layers[valid],
+    blocks = blocks,
     max_values = max_values,
-    call_cost = call_cost
+    max_span = max_span,
+    call_cost = call_cost,
+    block_cost = block_cost
   )
-  layer_chunks <- split(
-    needed_layers,
-    ceiling(seq_along(needed_layers) / chunk_size)
-  )
+  layer_chunks <- split(needed_layers, (needed_layers - 1) %/% window_size)
   for (chunk in layer_chunks) {
-    # locations whose layer is in this chunk
+    # locations whose layer is in this window
     in_chunk <- valid[layers[valid] %in% chunk]
     chunk_cells <- unique(cells[in_chunk])
-    # read each cell once, for the layers of this chunk only
+    # read each cell once, for the needed layers of this window only
     chunk_values <- as.matrix(
       terra::extract(x[[chunk]], chunk_cells, raw = TRUE)
     )
@@ -376,71 +402,91 @@ extract_cell_layer <- function(x, cells, layers, max_values = 2^24,
   values
 }
 
-#' Choose the number of layers read in each call by extract_cell_layer()
+#' Choose the number of layers in each window read by extract_cell_layer()
 #'
-#' Internal function: for each candidate chunk size (the powers of two, up to
-#' a single chunk with all the `n_layers` layers), count the calls and the
-#' values (unique cells by layers of each chunk) that [extract_cell_layer()]
-#' would read, and return the size with the lowest cost,
-#' `calls + values / call_cost`, among those whose chunks read at most
-#' `max_values` values each. A chunk size of 1 is always allowed. Ties go to
-#' the smaller chunks.
+#' Internal function: for each candidate window size (the powers of two, up
+#' to `max_span`, or until a single window holds all the needed layers),
+#' count the calls, the span of each window (from its first to its last
+#' needed layer), the unique cells and blocks of each window, and return the
+#' size with the lowest cost: `call_cost` per call, plus, for each window,
+#' its span times the cost of its blocks (`block_cost` each) and of its
+#' cells (one each). Only sizes whose windows read at most `max_values`
+#' values (unique cells by needed layers) are allowed, except a size of 1.
+#' Ties go to the smaller windows.
 #'
 #' @param cells a vector of cell numbers, without `NA`
-#' @param layer_rank the rank of the layer of each cell among the `n_layers`
-#'   needed layers (from 1 to `n_layers`)
-#' @param n_layers the number of needed layers
-#' @param max_values the largest number of values read in one chunk
+#' @param layers the layer of each cell (in `x`), without `NA`
+#' @param blocks the block (chunk) of the file that holds each cell
+#' @param max_values the largest number of values read in one window
+#' @param max_span the largest window size
 #' @param call_cost the cost of one call, in values read
-#' @returns the number of consecutive needed layers to read in each call
+#' @param block_cost the cost of decompressing one block in one layer, in
+#'   values read
+#' @returns the number of consecutive layers of `x` in each window
 #' @keywords internal
 
-layer_chunk_size <- function(cells, layer_rank, n_layers, max_values,
-                             call_cost) {
-  # a key that is unique for each pair of chunk and cell (doubles are exact
-  # up to 2^53, far more than chunks times cells)
-  key_base <- max(cells) + 1
-  # the unique pairs of cell and chunk (numbered from 0) for chunks of one
-  # layer; doubling the chunk size halves the chunk numbers, so the pairs of
-  # each size are found among the (fewer) pairs of the previous size
-  # (integers, as integer division is much faster than that of doubles)
-  chunk <- as.integer(layer_rank) - 1L
-  first_in_chunk <- !duplicated(chunk * key_base + cells)
-  cells <- cells[first_in_chunk]
-  chunk <- chunk[first_in_chunk]
+layer_chunk_size <- function(cells, layers, blocks, max_values, max_span,
+                             call_cost, block_cost) {
+  # keys that are unique for each pair of window and cell, and of window and
+  # block (doubles are exact up to 2^53, far more than windows times cells)
+  cell_base <- max(cells) + 1
+  block_base <- max(blocks) + 1
+  # windows of one layer, numbered from 0; doubling the window size halves
+  # the window numbers, so the pairs of each size are found among the
+  # (fewer) pairs of the previous size (integers, as integer division is
+  # much faster than that of doubles)
+  window <- as.integer(layers) - 1L
+  # the unique pairs of window and cell
+  first_in_window <- !duplicated(window * cell_base + cells)
+  cell_window <- window[first_in_window]
+  cells <- cells[first_in_window]
+  # the unique pairs of window and block
+  first_in_window <- !duplicated(window * block_base + blocks)
+  block_window <- window[first_in_window]
+  blocks <- blocks[first_in_window]
+  # the needed layers (numbered from 0), in increasing order, and their window
+  needed <- sort(unique(window))
+  needed_window <- needed
   best_size <- 1
   best_cost <- Inf
-  chunk_size <- 1
+  window_size <- 1
   repeat {
-    n_chunks <- ceiling(n_layers / chunk_size)
-    # the number of unique cells read in each chunk
-    chunk_cells <- tabulate(chunk + 1L, nbins = n_chunks)
-    # the number of layers in each chunk (the last one may be shorter)
-    chunk_layers <- pmin(
-      chunk_size,
-      n_layers - (seq_len(n_chunks) - 1) * chunk_size
-    )
-    chunk_values <- chunk_cells * chunk_layers
-    # chunks larger than max_values are not allowed (except single layers)
-    if (chunk_size == 1 || max(chunk_values) <= max_values) {
-      cost <- n_chunks + sum(chunk_values) / call_cost
+    # the windows with needed layers, in increasing order
+    used <- needed_window[!duplicated(needed_window)]
+    # the span of each window, from its first to its last needed layer
+    span <- needed[!duplicated(needed_window, fromLast = TRUE)] -
+      needed[!duplicated(needed_window)] + 1
+    # the unique cells, blocks and needed layers of each window
+    n_bins <- max(used) + 1L
+    window_cells <- tabulate(cell_window + 1L, nbins = n_bins)[used + 1L]
+    window_blocks <- tabulate(block_window + 1L, nbins = n_bins)[used + 1L]
+    window_layers <- tabulate(needed_window + 1L, nbins = n_bins)[used + 1L]
+    # windows larger than max_values are not allowed (except single layers)
+    if (window_size == 1 || max(window_cells * window_layers) <= max_values) {
+      cost <- length(used) * call_cost +
+        sum(span * (window_blocks * block_cost + window_cells))
       if (cost < best_cost) {
-        best_size <- chunk_size
+        best_size <- window_size
         best_cost <- cost
       }
     }
-    # stop once a single chunk holds all the layers
-    if (n_chunks <= 1) {
+    # stop once a single window holds all the needed layers, or at max_span
+    if (length(used) == 1L || window_size * 2 > max_span) {
       break
     }
-    # double the chunk size
-    chunk_size <- chunk_size * 2
-    chunk <- chunk %/% 2L
-    first_in_chunk <- !duplicated(chunk * key_base + cells)
-    cells <- cells[first_in_chunk]
-    chunk <- chunk[first_in_chunk]
+    # double the window size
+    window_size <- window_size * 2
+    cell_window <- cell_window %/% 2L
+    first_in_window <- !duplicated(cell_window * cell_base + cells)
+    cell_window <- cell_window[first_in_window]
+    cells <- cells[first_in_window]
+    block_window <- block_window %/% 2L
+    first_in_window <- !duplicated(block_window * block_base + blocks)
+    block_window <- block_window[first_in_window]
+    blocks <- blocks[first_in_window]
+    needed_window <- needed_window %/% 2L
   }
-  min(best_size, n_layers)
+  best_size
 }
 
 

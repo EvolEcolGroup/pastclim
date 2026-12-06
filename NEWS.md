@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `location_slice()` and `location_series()` are much faster for locations spread around the globe with `Krapp2021` (100 locations at different time steps: about 2 s rather than 170 s)
 * `location_slice()` and `location_series()` with `biome` are faster for long series (about 3 s less for `Krapp2021`)
 * `location_slice()` and `location_series()` with `nn_interpol` (the default of `location_slice()` only) read the neighbours together with the locations, up to 1.5x faster over `Krapp2021`
 * `location_slice()` uses about half the memory with dates spread over many time steps (2000 locations over `Krapp2021`), and is slightly faster

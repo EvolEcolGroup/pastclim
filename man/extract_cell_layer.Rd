@@ -4,7 +4,15 @@
 \alias{extract_cell_layer}
 \title{Extract the values of pairs of cells and layers}
 \usage{
-extract_cell_layer(x, cells, layers, max_values = 2^24, call_cost = 2^15)
+extract_cell_layer(
+  x,
+  cells,
+  layers,
+  max_values = 2^24,
+  max_span = 128,
+  call_cost = 2^17,
+  decompress_cost = 1/4
+)
 }
 \arguments{
 \item{x}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}}}
@@ -14,11 +22,16 @@ extract_cell_layer(x, cells, layers, max_values = 2^24, call_cost = 2^15)
 \item{layers}{a vector of layer indices, of the same length as \code{cells}
 (\code{NA} for none)}
 
-\item{max_values}{the largest number of values (unique cells by layers)
-read in a single chunk, unless one layer has more cells than that}
+\item{max_values}{the largest number of values (unique cells by needed
+layers) read in a single window, unless the window has a single layer}
+
+\item{max_span}{the largest number of consecutive layers in a window}
 
 \item{call_cost}{the cost of one \code{\link[terra:extract]{terra::extract()}} call, in values read
-(about 2^15 for the NetCDF files of Krapp2021 and Beyer2020)}
+(about 2^17 for the NetCDF files of \code{Krapp2021} and \code{Beyer2020})}
+
+\item{decompress_cost}{the cost of decompressing one value of a block, in
+values read (about 1/4 for \code{Krapp2021})}
 }
 \value{
 a numeric vector with the raw value (e.g. the id of a category for
@@ -36,16 +49,24 @@ reads one row of values per location (with all the needed layers), so a
 time series of \code{n} locations over \code{t} time steps reads \code{n * t * t} values
 rather than \code{n * t}.
 
-The needed layers are read in chunks of consecutive layers, one
-\code{\link[terra:extract]{terra::extract()}} call per chunk, which reads every cell needed in the
-chunk in all the layers of the chunk. Few large chunks mean few calls, but
-many values read for nothing when each layer needs different cells (e.g.
-locations with dates spread over many time steps); many small chunks mean
-many calls. Each call costs about as much as reading \code{call_cost} values
-(the file is opened, and each layer of a compressed file is decompressed,
-once per call), so the chunk size is the power of two (or all the needed
-layers) that minimises the number of calls plus the number of values read
-divided by \code{call_cost}, among the sizes whose chunks read at most
-\code{max_values} values each (chunks of one layer are always allowed).
+The needed layers are read in windows of consecutive layers of \code{x} (layers
+1 to \code{w}, \code{w + 1} to \code{2 * w}, and so on), one \code{\link[terra:extract]{terra::extract()}} call per
+window with needed layers, which reads every cell needed in the window in
+all its needed layers. With a NetCDF file, GDAL reads a cell in all the
+layers from the first to the last of the call, so a call costs as much as
+reading the whole span of layers between them: the compressed blocks
+(chunks) that hold the cells are decompressed in every layer of the span.
+A window size is chosen by \code{\link[=layer_chunk_size]{layer_chunk_size()}}, which balances the cost of
+each call (about \code{call_cost} values read), of the blocks decompressed in
+each layer of each span (\code{decompress_cost} per value of a block, as given
+by \code{\link[terra:fileBlocksize]{terra::fileBlocksize()}}), and of the values read (cells by layers of
+each span). Few large windows mean few calls, but long spans when the
+needed layers are far apart (e.g. a few locations with dates spread over
+many time steps); many small windows mean many calls.
+
+Windows hold at most \code{max_span} layers: GDAL slows down by orders of
+magnitude when a call reads cells spread across the whole width of
+\code{Krapp2021} over more than about 350 layers (each block is then
+decompressed again for every cell).
 }
 \keyword{internal}
