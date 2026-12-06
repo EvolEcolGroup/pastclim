@@ -505,9 +505,12 @@ netcdf_time_chunk <- function(x) {
     return(1L)
   }
   # the time chunk (the last dimension in the order of ncdf4: x, y, time) of
-  # each chunked variable with three dimensions (NA for the others)
+  # each chunked variable with three dimensions (NA for the others); only
+  # chunked variables (storage 2) have chunk sizes: ncdf4 (1.24) leaves them
+  # unset for contiguous variables (storage 1)
   time_chunks <- vapply(nc_in$var, function(v) {
-    if (length(v$dim) == 3L && !anyNA(v$chunksizes)) {
+    if (length(v$dim) == 3L && isTRUE(v$storage == 2) &&
+      !anyNA(v$chunksizes)) {
       as.numeric(v$chunksizes[3])
     } else {
       NA_real_

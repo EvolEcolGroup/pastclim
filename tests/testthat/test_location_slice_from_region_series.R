@@ -290,6 +290,27 @@ test_that("extract_cell_layer reads by NetCDF chunks of several time steps", {
   # NetCDF files in chunks of a single time step (as Krapp2021)
   example_series <- region_series(bio_variables = "bio01", dataset = "Example")
   expect_identical(netcdf_time_chunk(example_series$bio01), 1L)
+  # contiguous (unchunked) variables have no time chunk: 1 for a file with a
+  # contiguous variable only, and the chunk of the chunked variable for a
+  # file with both
+  contiguous_file <- tempfile(fileext = ".nc")
+  contiguous_var <- ncdf4::ncvar_def(
+    "bio12", "mm", nc_var$dim,
+    missval = -9999, chunksizes = NA
+  )
+  nc_out <- ncdf4::nc_create(contiguous_file, contiguous_var, force_v4 = TRUE)
+  ncdf4::ncvar_put(nc_out, contiguous_var, seq_len(10 * 6 * 7))
+  ncdf4::nc_close(nc_out)
+  expect_identical(netcdf_time_chunk(terra::rast(contiguous_file)), 1L)
+  mixed_file <- tempfile(fileext = ".nc")
+  nc_out <- ncdf4::nc_create(mixed_file, list(contiguous_var, nc_var),
+    force_v4 = TRUE
+  )
+  ncdf4::nc_close(nc_out)
+  expect_identical(
+    netcdf_time_chunk(terra::rast(mixed_file, subds = "bio12")),
+    3L
+  )
 })
 
 test_that("layer_chunk_size balances calls, spans and values read", {
