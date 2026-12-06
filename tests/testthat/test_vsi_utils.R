@@ -259,6 +259,9 @@ test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {
   data_path <- file.path(tempdir(), "pastclim_vsi_par_live")
   unlink(data_path, recursive = TRUE)
   on.exit(unlink(data_path, recursive = TRUE), add = TRUE)
+  # set_data_path() changes the option for the session: restore it on exit
+  old_data_path <- getOption("pastclim.data_path")
+  on.exit(options(pastclim.data_path = old_data_path), add = TRUE)
   set_data_path(
     path_to_nc = data_path,
     ask = FALSE,
@@ -356,6 +359,9 @@ test_that("CHELSA 2.1 coarse VSI overview datasets work end-to-end", {
   data_path <- file.path(tempdir(), "pastclim_chelsa_ov_live")
   unlink(data_path, recursive = TRUE)
   on.exit(unlink(data_path, recursive = TRUE), add = TRUE)
+  # set_data_path() changes the option for the session: restore it on exit
+  old_data_path <- getOption("pastclim.data_path")
+  on.exit(options(pastclim.data_path = old_data_path), add = TRUE)
   set_data_path(
     path_to_nc = data_path,
     ask = FALSE,
