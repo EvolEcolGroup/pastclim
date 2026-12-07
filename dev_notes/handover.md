@@ -1,7 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-07 (laptopX1), after PR #108 (CodeRabbit's 4 minor
-comments on PR #105) was opened.
+Updated 2026-12-07 (laptopX1), after PR #108 was merged and PR #109
+(`crop_vrt_parallel()` fixes) was opened.
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -9,8 +9,8 @@ For the next session: read this and `summary.md` first. History is in
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9019`, `a51b798`, PRs #102, #103, #104, #106, #105 and #107 merged) | `main` | yes | — |
-| `cr105_followup` | PR #108: CodeRabbit's 4 minor comments on PR #105 (`0811f5e`, version `2.2.0.9020`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1 | `dev` `8a799c4` | yes | no (PR #108) |
+| `dev` | active development branch (`2.2.0.9020`, `5253b21`, PRs #102–#108 merged) | `main` | yes | — |
+| `crop_vrt_fixes` | PR #109: `crop_vrt_parallel()` fixes (hang of forked workers, forced arguments, single write, PSOCK payload; `94d819e`, version `2.2.0.9021`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cvp` on laptopX1 | `dev` `5253b21` | yes | no (PR #109) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 
 The hashes in `code_review_2026-12.md` are those of the commits of PRs #102
@@ -20,27 +20,27 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Merge PR #108 (CodeRabbit's 4 minor comments on PR #105)
+### 1. **P2** [review] Merge PR #109 (`crop_vrt_parallel()` fixes)
 
-- **Branch:** `cr105_followup` (worktree
-  `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1), 8
-  commits on `dev` `8a799c4`, tip `0811f5e`, version `2.2.0.9020`.
-- **State:** `653323f` `validate_n_cores()` rejects values above the
-  integer limit; `d84be30` + `8f164a4` `build_vrt_from_template()` reads
-  the overview's size from the source (GDAL 3.8.4: the COG driver rounds
-  odd sizes down, `gdaladdo` up, so CodeRabbit's ceiling division would
-  have broken COG-driver files), and a missing level errors with GDAL's
-  message; `93b65e7` + `821bb8a` `crop_vrt_parallel()` writes spilled crops
-  to terra's `tempdir` as `spat_*.tif`; `7035574` bump; `15518aa` test
-  order; `0811f5e` a build that stops leaves no partial VRT (CodeRabbit's
-  one comment on #108, answered). 2006 tests pass, 0 lints, CI green; an
-  independent agent passed every commit (CHELSA 1m–8m VRTs byte-identical
-  to `dev`). Replied on the 4 threads of #105. CodeRabbit's review of
-  `0811f5e` was rate limited.
+- **Branch:** `crop_vrt_fixes` (worktree
+  `/media/andrea/annex/tmp/claude/pastclim/wt_cvp` on laptopX1; scratch
+  library `lib_cvp` with the tip installed, for lint), 5 commits on `dev`
+  `5253b21`, tip `94d819e`, version `2.2.0.9021`.
+- **State:** `772446c` forked workers wrote with GDAL's threads and hung
+  for ever when a crop spilled to disk after the session had written a
+  GeoTIFF (now `terraOptions(parallel = FALSE)` in the workers, restored
+  on exit); `8cb7260` arguments forced before the PSOCK workers are sent;
+  `852a485` a spilled crop is copied to the parent's terra `tempdir` only
+  when written elsewhere (PSOCK), so forked workers write it once;
+  `1cd5db5` `ext` and `crop` removed from the workers' environment
+  (41.5 MB → 163 kB per PSOCK worker; 2.8 s per call with 4 workers,
+  laptop); `94d819e` bump. Each new test fails on its parent (the fork
+  test hangs); 2017 tests pass, 0 lints. Independent check running when
+  the PR was opened (see the PR description).
 - **Do:** check CI and CodeRabbit (answer or fix comments, one commit
-  each, checked by an independent agent; the bump stays `2.2.0.9020`);
-  squash-merge on Andrea's approval; then remove `wt_cr105`, `lib_cr105`
-  and `verify_cr105/`.
+  each, checked by an independent agent; the bump stays `2.2.0.9021`);
+  squash-merge on Andrea's approval; then remove `wt_cvp`, `lib_cvp`,
+  `lib_cr105` and `verify_cvp/`, and delete the branch.
 - **Done when:** merged.
 
 ### 2. **P3** [andrea] Revoke the Zenodo token
@@ -54,7 +54,8 @@ The next steps of `summary.md`, in the same order and with the same labels.
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
-- **Do:** the Krapp2021 fix is in `dev` (PR #107); run the
+- **Do:** after PR #109 (it fixes a hang of the new `n_cores`); the
+  Krapp2021 fix is in `dev` (PR #107); run the
   `submit-to-cran` checklist (R CMD check `--as-cran`, spelling, URLs,
   win/mac-builder, R-hub). The fixed biome file reaches CRAN users with it; then
   update the `dataset_list` branch too (left alone until the release,
@@ -86,15 +87,6 @@ None currently queued.
   Scripts: `/media/andrea/annex/tmp/claude/pastclim/verify105_cr/bench/`.
 - PR #105's PSOCK path (Windows) was only simulated on Linux
   (`makePSOCKcluster`); never run on Windows.
-- `crop_vrt_parallel()` on PSOCK: `vrt_file` (and the metadata arguments)
-  are still unforced promises when `worker_fn` is serialised, so the
-  workers get the caller's frame (`region_series()`'s); called directly
-  from the global environment with `vrt_file = vrt_file`, the workers fail
-  with "object 'vrt_file' not found". Not reachable by users; `force()`
-  the arguments (found by the check of PR #108).
-- `crop_vrt_parallel()` on fork: a crop that spills to disk is written
-  several times (terra's own temporary files in the worker, then the
-  `spat_` copy); all are removed by `terra::tmpFiles()` since PR #108.
 - `directions`: PR #106 was merged as is, so an invalid `directions` gives
   terra's error whenever `nn_interpol` or `buffer` is used, even if no
   location needs neighbours (the recommended option); a NEWS item could

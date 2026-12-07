@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-07 (laptopX1): PR #108 merged; PR #109 opened: `crop_vrt_parallel()` fixes
+
+- **Done:** Andrea merged PR #108 (`5253b21`, `2.2.0.9020`); removed `wt_cr105`, `verify_cr105/` and the local `cr105_followup` (origin's was deleted at the merge). Checking the two backlog items of `crop_vrt_parallel()` found that forked workers hang for ever when a crop spills to disk after the session has written a GeoTIFF (terra 1.9-60 writes with GDAL's `NUM_THREADS`, and a fork inherits GDAL's pool without its threads; reproduced through `region_series()` on CHELSA 8m `_vsi` with `n_cores = 2`). On `crop_vrt_fixes` (from `dev` `5253b21`): `772446c` workers write without threads (`terraOptions(parallel = FALSE)`); `8cb7260` arguments forced before PSOCK workers are sent; `852a485` a spilled crop is copied only from PSOCK workers (written once when forked); `1cd5db5` `ext` and `crop` no longer sent to PSOCK workers (41.5 MB → 163 kB per worker); `94d819e` bump `2.2.0.9021`. PR #109 opened.
+- **Result:** each new test fails (or hangs) on its parent; 2017 tests pass, 0 lints. Sending the 41.5 MB function to 4 PSOCK workers took 2.8 s per call (laptop, indicative).
+- **Decisions:** Andrea asked for the backlog items in a new PR; Claude added the hang and the PSOCK payload (same function, unreleased since 2.2.0), so no NEWS item.
+- **Notes changed:** `handover.md`, `summary.md`; `.claude/CLAUDE.md` (gotchas of parallel workers).
+
 ## 2026-12-07 (laptopX1): PR #108: CodeRabbit's comment fixed
 
 - **Done:** CodeRabbit reviewed PR #108 (triggered after its hourly limit) with one comment, valid: a build of `build_vrt_from_template()` that stopped after the probe left the native-resolution VRT at the destination, which `download_dataset()` then reused. Fixed in `0811f5e` (removed unless the build completes), with a test that fails on `15518aa`; answered on the thread.
