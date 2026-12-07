@@ -13,4 +13,4 @@
 
 ## terra
 
-- `terra_naflag_copy.md` — report for `rspatial/terra`, with a reprex: `NAflag<-` changes every copy of a SpatRaster (terra 1.9-60 and 1.9-64); not filed.
+- `terra_naflag_copy.md` — report for `rspatial/terra`, with a reprex: `NAflag<-` changes every copy of a SpatRaster (terra 1.9-60 and 1.9-64); filed as rspatial/terra#2252.

@@ -1,13 +1,14 @@
 # terra: `NAflag<-` changes every copy of a SpatRaster
 
-A report for `rspatial/terra`, ready to file as an issue (not filed:
-Andrea decides). Found on 2026-12-06 (laptopX1) while fixing CodeRabbit's
+A report for `rspatial/terra`, filed by Andrea as rspatial/terra#2252
+(2026-12-06). Found on 2026-12-06 (laptopX1) while fixing CodeRabbit's
 comments on PR #105.
 
 ## Status
 
-- **Not reported.** terra's issues were searched for `NAflag`, `deepcopy`
-  and "by reference" (2026-12-06): nothing on this. Related, closed:
+- **Reported** as rspatial/terra#2252 (open, 2026-12-07). Before filing,
+  terra's issues were searched for `NAflag`, `deepcopy` and "by
+  reference" (2026-12-06): nothing on this. Related, closed:
   rspatial/terra#493 (2022: terra adopted copy-on-change for SpatRaster)
   and rspatial/terra#613 (the same fix for `window<-`).
 - **Versions:** reproduces with terra 1.9-60 (CRAN) and 1.9-64 (GitHub

@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-07 (laptopX1): merged branches deleted; terra report filed; wrap-up
+
+- **Done:** deleted the merged branches `chelsa-vrt-speed` (#105), `speedreview2` (#106) and `krapp_biome_na` (#107) on origin and locally, after checking that each tip was its merged PR's head; `region_slice`, `chelsa_links`, `extract_benchmark` and `codereview` were already gone from origin. Origin now holds `main`, `dev`, `dataset_list` (kept until the release) and `gh-pages`. Andrea filed the terra report as rspatial/terra#2252. Deleted the scratch folders `terra_dev` and `terra_src`.
+- **Where:** `dev`.
+- **Decisions:** Andrea asked to clean up the branches (the recommended option) and filed the terra issue.
+- **Notes changed:** `terra_naflag_copy.md` (issue number), `README.md`, `handover.md`, `summary.md`.
+
 ## 2026-12-07 (laptopX1): PR #107 merged: pastclim uses the Krapp2021 biome file v2.3.0
 
 - **Done:** asked CodeRabbit to review PR #107 (its automatic review had been rate limited). Its one minor comment was right: `.onLoad()` keeps an existing `pastclim.dataset_list` option, so a session that reloads pastclim after an older version keeps the old table; the NEWS item now says to restart R before downloading the file again (`759f709`; CodeRabbit agreed and resolved the thread). Squash-merged PR #107 into `dev` (`a51b798`, `2.2.0.9019`), at Andrea's request ("if its comments are fine, merge it"). Marked the biome finding resolved in `code_review_2026-12.md`. Removed the worktrees `wt_krapp` and `chk_krapp` and the scratch folders `krapp_fix` and `verify_krapp`.
