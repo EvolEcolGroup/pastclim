@@ -39,11 +39,14 @@ The next steps of `summary.md`, in the same order and with the same labels.
   `crop` removed from the workers' environment (41.7 MB → 24 kB per PSOCK
   worker); `7c715fc` size test at 10 MB (source references on CI). Each
   new test fails or hangs on its parent; 2020 tests pass, 0 lints; two
-  independent checks confirmed every commit. CI green on `7c715fc`.
-- **Do:** check CI on `6359789` and CodeRabbit's review (requested after
-  its hourly limit; answer or fix comments, one commit each, checked by an
-  independent agent; the bump stays `2.2.0.9021`); squash-merge on
-  Andrea's approval; then remove `wt_cvp`, `lib_cvp`, `lib_cr105` and
+  independent checks confirmed every commit. CI green on `6359789`
+  (codecov patch 100%); CodeRabbit reviewed up to `6359789` with no
+  comments (merge risk minimal).
+- **Do:** squash-merge on Andrea's approval (any new comment: answer or
+  fix it, one commit each, checked by an independent agent; the bump stays
+  `2.2.0.9021`); if a Windows machine is available, run
+  `region_series()` on a CHELSA `_vsi` dataset with `n_cores = 2` and
+  `ext` there (the PSOCK path was only simulated on Linux); then remove `wt_cvp`, `lib_cvp`, `lib_cr105` and
   `verify_cvp/`, and delete the branch.
 - **Done when:** merged.
 
