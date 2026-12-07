@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-07 (laptopX1): PR #109: the hang fixed for every forked worker
+
+- **Done:** the independent check confirmed `772446c`–`1cd5db5`, and found the same hang in `make_custom_nc()`'s forked workers (crop, resample), a second trigger (a `GDAL_NUM_THREADS` set by the user) and a wrong trigger in `772446c`'s message. `7c715fc` relaxes the worker-size test to 10 MB (CI installs with `R_KEEP_PKG_SOURCE=yes`: 1.15 MB); `654cdd0` turns off terra's `parallel` in every forked worker of `parallel_lapply()` (the per-worker lines of `crop_vrt_parallel()` removed); `6359789` sets `GDAL_NUM_THREADS` to 1 there. PR #109 retitled and described; CodeRabbit's review requested after its hourly limit.
+- **Result:** both new test parts hang on their parents; 2020 tests pass, 0 lints; second independent check confirmed both commits (forked `writeRaster()`, `resample()` and `project()` all hung with a user's `GDAL_NUM_THREADS`).
+- **Correction to the previous entry:** GDAL (3.8.4) starts its pool's threads lazily, one per compressed block, up to terra's 16; a fork hangs only once the pool is full (e.g. after a 100 x 200 x 4 GeoTIFF; 100 x 200 x 1 starts 10), not after any GeoTIFF of 100 rows.
+- **Notes changed:** `handover.md`, `summary.md`; `.claude/CLAUDE.md` (gotcha corrected).
+
 ## 2026-12-07 (laptopX1): PR #108 merged; PR #109 opened: `crop_vrt_parallel()` fixes
 
 - **Done:** Andrea merged PR #108 (`5253b21`, `2.2.0.9020`); removed `wt_cr105`, `verify_cr105/` and the local `cr105_followup` (origin's was deleted at the merge). Checking the two backlog items of `crop_vrt_parallel()` found that forked workers hang for ever when a crop spills to disk after the session has written a GeoTIFF (terra 1.9-60 writes with GDAL's `NUM_THREADS`, and a fork inherits GDAL's pool without its threads; reproduced through `region_series()` on CHELSA 8m `_vsi` with `n_cores = 2`). On `crop_vrt_fixes` (from `dev` `5253b21`): `772446c` workers write without threads (`terraOptions(parallel = FALSE)`); `8cb7260` arguments forced before PSOCK workers are sent; `852a485` a spilled crop is copied only from PSOCK workers (written once when forked); `1cd5db5` `ext` and `crop` no longer sent to PSOCK workers (41.5 MB → 163 kB per worker); `94d819e` bump `2.2.0.9021`. PR #109 opened.

@@ -10,7 +10,7 @@ For the next session: read this and `summary.md` first. History is in
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9020`, `5253b21`, PRs #102–#108 merged) | `main` | yes | — |
-| `crop_vrt_fixes` | PR #109: `crop_vrt_parallel()` fixes (hang of forked workers, forced arguments, single write, PSOCK payload; `94d819e`, version `2.2.0.9021`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cvp` on laptopX1 | `dev` `5253b21` | yes | no (PR #109) |
+| `crop_vrt_fixes` | PR #109: parallel-worker fixes (hang of forked workers in `crop_vrt_parallel()` and `make_custom_nc()`, forced arguments, single write, PSOCK payload; `6359789`, version `2.2.0.9021`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cvp` on laptopX1 | `dev` `5253b21` | yes | no (PR #109) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 
 The hashes in `code_review_2026-12.md` are those of the commits of PRs #102
@@ -20,27 +20,31 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Merge PR #109 (`crop_vrt_parallel()` fixes)
+### 1. **P2** [review] Merge PR #109 (parallel-worker fixes)
 
 - **Branch:** `crop_vrt_fixes` (worktree
   `/media/andrea/annex/tmp/claude/pastclim/wt_cvp` on laptopX1; scratch
-  library `lib_cvp` with the tip installed, for lint), 5 commits on `dev`
-  `5253b21`, tip `94d819e`, version `2.2.0.9021`.
-- **State:** `772446c` forked workers wrote with GDAL's threads and hung
-  for ever when a crop spilled to disk after the session had written a
-  GeoTIFF (now `terraOptions(parallel = FALSE)` in the workers, restored
-  on exit); `8cb7260` arguments forced before the PSOCK workers are sent;
-  `852a485` a spilled crop is copied to the parent's terra `tempdir` only
-  when written elsewhere (PSOCK), so forked workers write it once;
-  `1cd5db5` `ext` and `crop` removed from the workers' environment
-  (41.5 MB → 163 kB per PSOCK worker; 2.8 s per call with 4 workers,
-  laptop); `94d819e` bump. Each new test fails on its parent (the fork
-  test hangs); 2017 tests pass, 0 lints. Independent check running when
-  the PR was opened (see the PR description).
-- **Do:** check CI and CodeRabbit (answer or fix comments, one commit
-  each, checked by an independent agent; the bump stays `2.2.0.9021`);
-  squash-merge on Andrea's approval; then remove `wt_cvp`, `lib_cvp`,
-  `lib_cr105` and `verify_cvp/`, and delete the branch.
+  library `lib_cvp` with the tip installed, for lint), 8 commits on `dev`
+  `5253b21`, tip `6359789`, version `2.2.0.9021` (bump in `94d819e`, then
+  follow-ups).
+- **State:** `772446c` + `654cdd0` + `6359789` forked workers hung for
+  ever when they wrote a GeoTIFF (a crop or resample too large for memory)
+  once GDAL's pool of threads was full in the session (16 threads, e.g.
+  after a 100 x 200 x 4 GeoTIFF), or with a user's `GDAL_NUM_THREADS`:
+  `parallel_lapply()` now runs forked workers with
+  `terraOptions(parallel = FALSE)` and `GDAL_NUM_THREADS = 1` (covers
+  `crop_vrt_parallel()` and `make_custom_nc()`); `8cb7260` arguments forced
+  before PSOCK workers are sent; `852a485` a spilled crop is written once
+  by forked workers (copied only from PSOCK workers); `1cd5db5` `ext` and
+  `crop` removed from the workers' environment (41.7 MB → 24 kB per PSOCK
+  worker); `7c715fc` size test at 10 MB (source references on CI). Each
+  new test fails or hangs on its parent; 2020 tests pass, 0 lints; two
+  independent checks confirmed every commit. CI green on `7c715fc`.
+- **Do:** check CI on `6359789` and CodeRabbit's review (requested after
+  its hourly limit; answer or fix comments, one commit each, checked by an
+  independent agent; the bump stays `2.2.0.9021`); squash-merge on
+  Andrea's approval; then remove `wt_cvp`, `lib_cvp`, `lib_cr105` and
+  `verify_cvp/`, and delete the branch.
 - **Done when:** merged.
 
 ### 2. **P3** [andrea] Revoke the Zenodo token
@@ -87,6 +91,10 @@ None currently queued.
   Scripts: `/media/andrea/annex/tmp/claude/pastclim/verify105_cr/bench/`.
 - PR #105's PSOCK path (Windows) was only simulated on Linux
   (`makePSOCKcluster`); never run on Windows.
+- `parallel_lapply()` starts a new PSOCK cluster at every call (Windows):
+  loading the packages in 4 fresh workers took about 3.9 s per call on
+  laptopX1 (seen by the check of PR #109); a cluster kept for the session
+  would avoid it.
 - `directions`: PR #106 was merged as is, so an invalid `directions` gives
   terra's error whenever `nn_interpol` or `buffer` is used, even if no
   location needs neighbours (the recommended option); a NEWS item could
