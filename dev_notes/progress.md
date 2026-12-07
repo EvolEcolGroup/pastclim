@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-07 (laptopX1): PR #108 opened: CodeRabbit's 4 minor comments on PR #105
+
+- **Done:** on `cr105_followup` (from `dev` `8a799c4`), one commit per fix, each with a test that fails on its parent: `validate_n_cores()` rejects values above `.Machine$integer.max` (`653323f`); `build_vrt_from_template()` reads the size of an overview from the first source with the `OVERVIEW_LEVEL` open option (`d84be30`), and a level that cannot be opened errors with GDAL's message (`8f164a4`); `crop_vrt_parallel()` writes crops that spill to disk into terra's `tempdir` (`93b65e7`), named `spat_*.tif` so that `terra::tmpFiles()` finds them (`821bb8a`); version `2.2.0.9020` (`7035574`); test order (`15518aa`). PR #108 opened; replied on the 4 threads of #105.
+- **Result:** 2005 tests pass, 0 lints. An independent agent passed every commit: with GDAL 3.8.4 the COG driver rounds odd overview sizes down (255 x 257 → 127 x 128) and `gdaladdo` up (128 x 129), and the new VRTs match GDAL's own overview at all 15 levels tested; CHELSA 2.1 1m–8m VRTs byte-identical to `dev`; fork and simulated PSOCK paths write `spat_*.tif` in terra's `tempdir`. The extra open costs about 0.07 s per VRT build.
+- **Decisions:** read the overview size from the source rather than use CodeRabbit's ceiling division, which would have broken COG-driver files (Claude); no NEWS items, as `n_cores` and the overview levels are new since 2.2.0 (Claude); two older issues of `crop_vrt_parallel()` found by the check go to the backlog.
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-07 (laptopX1): merged branches deleted; terra report filed; wrap-up
 
 - **Done:** deleted the merged branches `chelsa-vrt-speed` (#105), `speedreview2` (#106) and `krapp_biome_na` (#107) on origin and locally, after checking that each tip was its merged PR's head; `region_slice`, `chelsa_links`, `extract_benchmark` and `codereview` were already gone from origin. Origin now holds `main`, `dev`, `dataset_list` (kept until the release) and `gh-pages`. Andrea filed the terra report as rspatial/terra#2252. Deleted the scratch folders `terra_dev` and `terra_src`.

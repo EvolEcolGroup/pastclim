@@ -1,8 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-07 (laptopX1), at the wrap-up after PR #107 (the
-Krapp2021 biome file v2.3.0) was merged and the merged branches were
-deleted.
+Updated 2026-12-07 (laptopX1), after PR #108 (CodeRabbit's 4 minor
+comments on PR #105) was opened.
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -11,6 +10,7 @@ For the next session: read this and `summary.md` first. History is in
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9019`, `a51b798`, PRs #102, #103, #104, #106, #105 and #107 merged) | `main` | yes | — |
+| `cr105_followup` | PR #108: CodeRabbit's 4 minor comments on PR #105 (`15518aa`, version `2.2.0.9020`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1 | `dev` `8a799c4` | yes | no (PR #108) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 
 The hashes in `code_review_2026-12.md` are those of the commits of PRs #102
@@ -20,25 +20,25 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P3** [claude] Fix the 4 minor CodeRabbit comments of PR #105's third review
+### 1. **P2** [review] Merge PR #108 (CodeRabbit's 4 minor comments on PR #105)
 
-- **The comments** (review of 2026-12-06 21:54, answered as left for a
-  follow-up):
-  - `R/region_series.R` (`crop_vrt_parallel()`): the workers' disk-backed
-    crops are copied into `tempdir()`; use terra's
-    `terraOptions(print = FALSE)$tempdir` instead, and `spat`-prefixed file
-    names so that `terra::tmpFiles(current = TRUE, remove = TRUE)` can
-    remove them;
-  - `R/vrt_set_meta.R` (`build_vrt_from_template()`): overview sizes use
-    floor division (`rx %/% ov_factor`), GDAL uses ceiling division, so a
-    source whose size is not divisible loses its last row or column; the
-    CHELSA 2.1 grids (43200 x 20880) divide exactly at factors 2–16, so
-    pastclim's datasets are not affected;
-  - `R/vsi_utils.R` (`validate_n_cores()`): reject values above
-    `.Machine$integer.max` before `as.integer()`, which turns them into
-    `NA`.
-- **Do:** a branch from `dev`, one commit per fix with a test that fails
-  before, an independent check, a version bump; PR.
+- **Branch:** `cr105_followup` (worktree
+  `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1), 7
+  commits on `dev` `8a799c4`, tip `15518aa`, version `2.2.0.9020`.
+- **State:** `653323f` `validate_n_cores()` rejects values above the
+  integer limit; `d84be30` + `8f164a4` `build_vrt_from_template()` reads
+  the overview's size from the source (GDAL 3.8.4: the COG driver rounds
+  odd sizes down, `gdaladdo` up, so CodeRabbit's ceiling division would
+  have broken COG-driver files), and a missing level errors with GDAL's
+  message; `93b65e7` + `821bb8a` `crop_vrt_parallel()` writes spilled crops
+  to terra's `tempdir` as `spat_*.tif`; `7035574` bump; `15518aa` test
+  order. 2005 tests pass, 0 lints; an independent agent passed every commit
+  (CHELSA 1m–8m VRTs byte-identical to `dev`). Replied on the 4 threads of
+  #105.
+- **Do:** check CI and CodeRabbit (answer or fix comments, one commit
+  each, checked by an independent agent; the bump stays `2.2.0.9020`);
+  squash-merge on Andrea's approval; then remove `wt_cr105`, `lib_cr105`
+  and `verify_cr105/`.
 - **Done when:** merged.
 
 ### 2. **P3** [andrea] Revoke the Zenodo token
@@ -84,6 +84,15 @@ None currently queued.
   Scripts: `/media/andrea/annex/tmp/claude/pastclim/verify105_cr/bench/`.
 - PR #105's PSOCK path (Windows) was only simulated on Linux
   (`makePSOCKcluster`); never run on Windows.
+- `crop_vrt_parallel()` on PSOCK: `vrt_file` (and the metadata arguments)
+  are still unforced promises when `worker_fn` is serialised, so the
+  workers get the caller's frame (`region_series()`'s); called directly
+  from the global environment with `vrt_file = vrt_file`, the workers fail
+  with "object 'vrt_file' not found". Not reachable by users; `force()`
+  the arguments (found by the check of PR #108).
+- `crop_vrt_parallel()` on fork: a crop that spills to disk is written
+  several times (terra's own temporary files in the worker, then the
+  `spat_` copy); all are removed by `terra::tmpFiles()` since PR #108.
 - `directions`: PR #106 was merged as is, so an invalid `directions` gives
   terra's error whenever `nn_interpol` or `buffer` is used, even if no
   location needs neighbours (the recommended option); a NEWS item could
