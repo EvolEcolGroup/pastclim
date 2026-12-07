@@ -261,9 +261,12 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   extract_cell_layer(r_full, cells, layers, n_cores = 2L)
   extract_cell_layer(r_full, rep(cells, 1000), rep(layers, 1000), n_cores = 2L)
   expect_length(fun_size, 2L)
+  expect_identical(fun_size[2], fun_size[1])
 
   # 6. crops written to disk by the workers go to terra's temporary folder
-  # (here one set with terraOptions(), and todisk = TRUE to write them)
+  # (here one set with terraOptions(), and todisk = TRUE to write them); the
+  # workers run in this process (parallel_lapply() is still mocked), so they
+  # see these options
   terra_tmp <- file.path(tmp, "terra_tmp")
   dir.create(terra_tmp)
   old_terra_opts <- terra::terraOptions(print = FALSE)[c("tempdir", "todisk")]
@@ -299,7 +302,6 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     as.vector(terra::values(r_disk)),
     as.vector(terra::values(terra::crop(r_full[[c(1, 3)]], ext_box)))
   )
-  expect_identical(fun_size[2], fun_size[1])
 })
 
 test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {
