@@ -39,4 +39,6 @@ for 8x, `3L` for 16x on Cloud-Optimized GeoTIFFs), the template probe is
 still run on main IFD 0 so that dataset metadata (`SRS`, `NoDataValue`,
 `Offset`, and `Scale`) are preserved, and the VRT XML is then rewritten
 to point each source directly at that overview IFD via `<OpenOptions>`
-(`OVERVIEW_LEVEL`).
+(`OVERVIEW_LEVEL`). The size of the overview is read from the first
+source, as tools round odd sizes differently (with GDAL 3.8, the COG
+driver rounds down and `gdaladdo` rounds up).

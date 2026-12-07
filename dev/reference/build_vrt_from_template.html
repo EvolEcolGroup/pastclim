@@ -15,7 +15,7 @@ slices of a single CHELSA variable). This avoids opening hundreds of remote
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9019</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9020</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,7 +91,9 @@ slices of a single CHELSA variable). This avoids opening hundreds of remote
 run on main IFD 0 so that dataset metadata (<code>SRS</code>, <code>NoDataValue</code>, <code>Offset</code>,
 and <code>Scale</code>) are preserved, and the VRT XML is then rewritten to point each
 source directly at that overview IFD via <code>&lt;OpenOptions&gt;</code>
-(<code>OVERVIEW_LEVEL</code>).</p>
+(<code>OVERVIEW_LEVEL</code>). The size of the overview is read from the first
+source, as tools round odd sizes differently (with GDAL 3.8, the COG
+driver rounds down and <code>gdaladdo</code> rounds up).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
