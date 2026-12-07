@@ -82,6 +82,9 @@ test_that("validate_n_cores checks inputs", {
   expect_error(validate_n_cores(c(1, 2)), "n_cores must be")
   expect_error(validate_n_cores("2"), "n_cores must be")
   expect_error(validate_n_cores(NA), "n_cores must be")
+  # above the largest integer (as.integer() would give NA)
+  expect_identical(validate_n_cores(.Machine$integer.max), .Machine$integer.max)
+  expect_error(validate_n_cores(2^31), "n_cores must be")
 })
 
 test_that("parallel VRT crop and point extraction match serial offline", {
