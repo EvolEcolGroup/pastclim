@@ -271,6 +271,16 @@ crop_vrt_parallel <- function(
   crop = NULL,
   n_cores = 1L
 ) {
+  # evaluate the arguments now: PSOCK workers receive worker_fn with its
+  # environment, and an argument not yet evaluated would carry the frame of
+  # the caller there (or fail, if it names a variable of the global
+  # environment, which is not sent)
+  force(vrt_file)
+  force(var_times)
+  force(var_names)
+  force(bio_var_pastclim)
+  force(var_longname)
+  force(var_units)
   n_workers <- min(as.integer(n_cores), length(band_indices))
   chunk_groups <- cut(seq_along(band_indices), n_workers, labels = FALSE)
   chunks <- split(band_indices, chunk_groups)
@@ -278,12 +288,18 @@ crop_vrt_parallel <- function(
   # serialize terra objects to plain R/Packed forms for Windows PSOCK workers
   ext_vec <- if (!is.null(ext)) as.vector(ext) else NULL
   crop_packed <- if (!is.null(crop)) terra::wrap(crop) else NULL
+  # and drop the terra objects themselves from this frame, which PSOCK
+  # workers receive with worker_fn: each carries terra's Rcpp module, about
+  # 41 MB when serialised (terra 1.9-60)
+  rm(ext, crop)
   # terra's temporary folder in this process (R's tempdir() unless the user
   # set another with terraOptions(tempdir = ), e.g. because R's is too small)
   parent_tmpdir <- terra::terraOptions(print = FALSE)$tempdir
   # the GDAL options for the workers, keeping any set by the user
   vsi_opts <- vsi_worker_gdal_opts()
 
+  # forked workers write their crops without GDAL's threads, which
+  # parallel_lapply() turns off for them
   worker_fn <- function(chunk_idx) {
     for (k in names(vsi_opts)) {
       terra::setGDALconfig(k, vsi_opts[[k]])
@@ -297,15 +313,22 @@ crop_vrt_parallel <- function(
       terra::crs(crop_v) <- terra::crs(r_chunk)
       r_chunk <- terra::crop(r_chunk, crop_v, mask = TRUE)
     }
-    # if a large chunk spilled to worker-local disk, move it to the parent's
-    # terra temporary folder, so it survives PSOCK cluster teardown on
-    # Windows; the "spat_" prefix of terra's own temporary files lets
-    # terra::tmpFiles() list and remove them
+    # a chunk too large for memory is written to terra's temporary folder.
+    # Forked workers share the parent's terra options, so their files are
+    # already in its folder; a PSOCK worker (Windows) writes in its own
+    # folder, which is removed when the cluster stops, so its file is copied
+    # to the parent's folder; the "spat_" prefix of terra's own temporary
+    # files lets terra::tmpFiles() list and remove the copies
     if (!terra::inMemory(r_chunk)) {
-      out_f <- tempfile(
-        pattern = "spat_", tmpdir = parent_tmpdir, fileext = ".tif"
-      )
-      r_chunk <- terra::writeRaster(r_chunk, filename = out_f, overwrite = TRUE)
+      chunk_dir <- normalizePath(dirname(terra::sources(r_chunk)))
+      if (!all(chunk_dir == normalizePath(parent_tmpdir))) {
+        out_f <- tempfile(
+          pattern = "spat_", tmpdir = parent_tmpdir, fileext = ".tif"
+        )
+        r_chunk <- terra::writeRaster(
+          r_chunk, filename = out_f, overwrite = TRUE
+        )
+      }
     }
     terra::wrap(r_chunk)
   }

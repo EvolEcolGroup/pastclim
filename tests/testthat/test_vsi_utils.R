@@ -262,6 +262,44 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   extract_cell_layer(r_full, rep(cells, 1000), rep(layers, 1000), n_cores = 2L)
   expect_length(fun_size, 2L)
   expect_identical(fun_size[2], fun_size[1])
+  # nor does the function sent by crop_vrt_parallel() carry the frame of its
+  # caller (here one holding a large object)
+  fun_size <- numeric(0)
+  for (n in c(1, 1e5)) {
+    local({
+      big <- numeric(n)
+      this_file <- vrt_file
+      crop_vrt_parallel(
+        vrt_file = this_file,
+        band_indices = c(1L, 3L),
+        var_times = c(-300, -100),
+        var_names = c("bio01_-300", "bio01_-100"),
+        bio_var_pastclim = "bio01",
+        ext = ext_box,
+        n_cores = 2L
+      )
+    })
+  }
+  expect_length(fun_size, 2L)
+  expect_identical(fun_size[2], fun_size[1])
+  # nor the terra objects given as ext and crop (a SpatExtent or a
+  # SpatVector serialises to about 40 MB, with terra's Rcpp module)
+  fun_size <- numeric(0)
+  crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L),
+    var_times = c(-300, -100),
+    var_names = c("bio01_-300", "bio01_-100"),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    crop = poly,
+    n_cores = 2L
+  )
+  expect_length(fun_size, 1L)
+  # 24 kB installed, but the source references of the function (with
+  # load_all(), or a package installed with R_KEEP_PKG_SOURCE=yes, as on
+  # CI) can add about 1 MB
+  expect_lt(fun_size, 1e7)
 
   # 6. crops written to disk by the workers go to terra's temporary folder
   # (here one set with terraOptions(), and todisk = TRUE to write them); the
@@ -289,6 +327,9 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   )
   disk_files <- terra::sources(r_disk)
   expect_length(disk_files, 2L)
+  # each crop is written once (by terra, in the folder it shares with this
+  # process)
+  expect_length(list.files(terra_tmp), 2L)
   expect_identical(
     unique(normalizePath(dirname(disk_files))),
     normalizePath(terra_tmp)
@@ -301,6 +342,145 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   expect_equal(
     as.vector(terra::values(r_disk)),
     as.vector(terra::values(terra::crop(r_full[[c(1, 3)]], ext_box)))
+  )
+
+  # 7. a worker that writes in its own temporary folder (a PSOCK worker on
+  # Windows, whose folder is removed when the cluster stops) copies its
+  # crops to terra's temporary folder of this process
+  worker_tmp <- file.path(tmp, "worker_tmp")
+  dir.create(worker_tmp)
+  local_mocked_bindings(
+    parallel_lapply = function(x, fun, n_cores = 1L) {
+      terra::terraOptions(tempdir = worker_tmp)
+      on.exit(terra::terraOptions(tempdir = terra_tmp))
+      lapply(x, fun)
+    }
+  )
+  r_psock <- crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L),
+    var_times = c(-300, -100),
+    var_names = c("bio01_-300", "bio01_-100"),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    n_cores = 2L
+  )
+  unlink(worker_tmp, recursive = TRUE)
+  expect_identical(
+    unique(normalizePath(dirname(terra::sources(r_psock)))),
+    normalizePath(terra_tmp)
+  )
+  expect_equal(
+    as.vector(terra::values(r_psock)),
+    as.vector(terra::values(r_disk))
+  )
+})
+
+test_that("parallel_lapply() forked workers write without GDAL's threads", {
+  skip_on_cran()
+  # the workers are forked processes on Linux and macOS only
+  skip_on_os("windows")
+  tmp <- file.path(tempdir(), "pastclim_fork_write")
+  unlink(tmp, recursive = TRUE)
+  dir.create(tmp, recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+
+  # fill GDAL's pool of threads in this process: with terra's default,
+  # parallel = TRUE, each compressed block of a write starts a thread, up to
+  # terra's 16 threads
+  terra::writeRaster(
+    terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = 1),
+    file.path(tmp, "pool.tif")
+  )
+  old_parallel <- terra::terraOptions(print = FALSE)$parallel
+  # each forked worker writes a compressed GeoTIFF, as the workers of
+  # crop_vrt_parallel() and make_custom_nc() do when a crop or a resample is
+  # too large for memory; this never returned when they wrote with GDAL's
+  # threads
+  write_in_worker <- function(i) {
+    out_f <- file.path(tmp, paste0("worker_", i, ".tif"))
+    terra::writeRaster(
+      terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = i),
+      out_f
+    )
+    out_f
+  }
+  out_files <- parallel_lapply(1:2, write_in_worker, n_cores = 2L)
+  expect_identical(
+    vapply(out_files, function(f) max(terra::values(terra::rast(f))), 1),
+    c(1, 2)
+  )
+  # terra's option is unchanged in this process
+  expect_identical(terra::terraOptions(print = FALSE)$parallel, old_parallel)
+
+  # the same with GDAL_NUM_THREADS set by the user, which GDAL also uses to
+  # write GeoTIFFs with its threads
+  old_gdal_threads <- terra::getGDALconfig("GDAL_NUM_THREADS")
+  on.exit(
+    terra::setGDALconfig("GDAL_NUM_THREADS", old_gdal_threads),
+    add = TRUE
+  )
+  terra::setGDALconfig("GDAL_NUM_THREADS", "ALL_CPUS")
+  out_files <- parallel_lapply(3:4, write_in_worker, n_cores = 2L)
+  expect_identical(
+    vapply(out_files, function(f) max(terra::values(terra::rast(f))), 1),
+    c(3, 4)
+  )
+  # the option is unchanged in this process
+  expect_identical(
+    unname(terra::getGDALconfig("GDAL_NUM_THREADS")),
+    "ALL_CPUS"
+  )
+})
+
+test_that("forked workers write their crops to disk without hanging", {
+  skip_on_cran()
+  # the workers are forked processes on Linux and macOS only
+  skip_on_os("windows")
+  tmp <- file.path(tempdir(), "pastclim_vrt_par_fork")
+  unlink(tmp, recursive = TRUE)
+  dir.create(tmp, recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+
+  # writing a compressed GeoTIFF of several blocks makes GDAL start its pool
+  # of threads in this process (with terra's default, parallel = TRUE)
+  src <- file.path(tmp, "src.tif")
+  terra::writeRaster(
+    terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = 1),
+    src
+  )
+  # the crops are written to disk by the forked workers, in terra's
+  # temporary folder
+  terra_tmp <- file.path(tmp, "terra_tmp")
+  dir.create(terra_tmp)
+  old_terra_opts <- terra::terraOptions(print = FALSE)[c("tempdir", "todisk")]
+  on.exit(
+    terra::terraOptions(
+      tempdir = old_terra_opts$tempdir,
+      todisk = old_terra_opts$todisk
+    ),
+    add = TRUE
+  )
+  terra::terraOptions(tempdir = terra_tmp, todisk = TRUE)
+  ext_box <- terra::ext(-120, 80, -50, 60)
+  # when the workers wrote with GDAL's threads, this call never returned
+  r_fork <- crop_vrt_parallel(
+    vrt_file = src,
+    band_indices = 1:4,
+    var_times = 1:4,
+    var_names = paste0("b", 1:4),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    n_cores = 2L
+  )
+  expect_true(all(
+    normalizePath(dirname(terra::sources(r_fork))) == normalizePath(terra_tmp)
+  ))
+  # the files of the forked workers are used as they are, not copied
+  expect_length(list.files(terra_tmp), length(unique(terra::sources(r_fork))))
+  expect_equal(
+    as.vector(terra::values(r_fork)),
+    as.vector(terra::values(terra::crop(terra::rast(src), ext_box)))
   )
 })
 
