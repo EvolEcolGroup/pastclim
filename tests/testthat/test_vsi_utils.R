@@ -316,7 +316,6 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     add = TRUE
   )
   terra::terraOptions(tempdir = terra_tmp, todisk = TRUE)
-  old_parallel <- terra::terraOptions(print = FALSE)$parallel
   r_disk <- crop_vrt_parallel(
     vrt_file = vrt_file,
     band_indices = c(1L, 3L),
@@ -344,9 +343,6 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     as.vector(terra::values(r_disk)),
     as.vector(terra::values(terra::crop(r_full[[c(1, 3)]], ext_box)))
   )
-  # the workers turn off terra's parallel option, and restore it when they
-  # run in this process
-  expect_identical(terra::terraOptions(print = FALSE)$parallel, old_parallel)
 
   # 7. a worker that writes in its own temporary folder (a PSOCK worker on
   # Windows, whose folder is removed when the cluster stops) copies its
@@ -378,6 +374,47 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     as.vector(terra::values(r_psock)),
     as.vector(terra::values(r_disk))
   )
+})
+
+test_that("parallel_lapply() forked workers write without GDAL's threads", {
+  skip_on_cran()
+  # the workers are forked processes on Linux and macOS only
+  skip_on_os("windows")
+  tmp <- file.path(tempdir(), "pastclim_fork_write")
+  unlink(tmp, recursive = TRUE)
+  dir.create(tmp, recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+
+  # fill GDAL's pool of threads in this process: with terra's default,
+  # parallel = TRUE, each compressed block of a write starts a thread, up to
+  # terra's 16 threads
+  terra::writeRaster(
+    terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = 1),
+    file.path(tmp, "pool.tif")
+  )
+  old_parallel <- terra::terraOptions(print = FALSE)$parallel
+  # each forked worker writes a compressed GeoTIFF, as the workers of
+  # crop_vrt_parallel() and make_custom_nc() do when a crop or a resample is
+  # too large for memory; this never returned when they wrote with GDAL's
+  # threads
+  out_files <- parallel_lapply(
+    1:2,
+    function(i) {
+      out_f <- file.path(tmp, paste0("worker_", i, ".tif"))
+      terra::writeRaster(
+        terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = i),
+        out_f
+      )
+      out_f
+    },
+    n_cores = 2L
+  )
+  expect_identical(
+    vapply(out_files, function(f) max(terra::values(terra::rast(f))), 1),
+    c(1, 2)
+  )
+  # terra's option is unchanged in this process
+  expect_identical(terra::terraOptions(print = FALSE)$parallel, old_parallel)
 })
 
 test_that("forked workers write their crops to disk without hanging", {
