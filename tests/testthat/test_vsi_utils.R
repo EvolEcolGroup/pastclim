@@ -296,7 +296,10 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     n_cores = 2L
   )
   expect_length(fun_size, 1L)
-  expect_lt(fun_size, 1e6)
+  # 24 kB installed, but the source references of the function (with
+  # load_all(), or a package installed with R_KEEP_PKG_SOURCE=yes, as on
+  # CI) can add about 1 MB
+  expect_lt(fun_size, 1e7)
 
   # 6. crops written to disk by the workers go to terra's temporary folder
   # (here one set with terraOptions(), and todisk = TRUE to write them); the
