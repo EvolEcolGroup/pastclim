@@ -242,6 +242,44 @@ test_that("build_vrt_from_template supports COG overview_level", {
     build_vrt_from_template(cog_files, vrt_ov, overview_level = 1.5),
     "overview_level must be"
   )
+  # a level the source does not have, with GDAL's message
+  expect_error(
+    build_vrt_from_template(cog_files, vrt_ov, overview_level = 5L),
+    "overview_level 5 is not available.*Cannot open overview level 5"
+  )
+  # and no partial VRT is left at the destination
+  expect_false(file.exists(vrt_ov))
+
+  # sources with odd sizes (255 x 257): the VRT has the size and the values
+  # of the overview that GDAL reads, whether the tool that made it rounds
+  # odd sizes down (the COG driver: 127 x 128) or up (gdaladdo: 128 x 129)
+  r_odd <- terra::rast(
+    nrows = 255, ncols = 257,
+    xmin = 0, xmax = 25.7, ymin = 40, ymax = 65.5,
+    crs = "EPSG:4326", vals = seq_len(255L * 257L)
+  )
+  odd_raw <- file.path(tmp, "odd_raw.tif")
+  terra::writeRaster(r_odd, odd_raw, datatype = "INT4U", overwrite = TRUE)
+  odd_cog <- file.path(tmp, "odd_cog.tif")
+  sf::gdal_utils(
+    util = "translate", source = odd_raw, destination = odd_cog,
+    options = c("-of", "COG", "-co", "BLOCKSIZE=128")
+  )
+  odd_addo <- file.path(tmp, "odd_addo.tif")
+  file.copy(odd_raw, odd_addo)
+  sf::gdal_addo(odd_addo, overviews = 2L, method = "AVERAGE")
+  for (odd_src in c(odd_cog, odd_addo)) {
+    vrt_odd <- file.path(tmp, "odd_ov0.vrt")
+    build_vrt_from_template(odd_src, vrt_odd, overview_level = 0L)
+    r_vrt <- terra::rast(vrt_odd)
+    r_gdal <- terra::rast(odd_src, opts = "OVERVIEW_LEVEL=0")
+    expect_equal(dim(r_vrt), dim(r_gdal))
+    expect_equal(as.vector(terra::ext(r_vrt)), as.vector(terra::ext(r_gdal)))
+    expect_equal(
+      as.vector(terra::values(r_vrt)),
+      as.vector(terra::values(r_gdal))
+    )
+  }
 })
 
 test_that("chelsa_overview_level maps resolution tokens accurately", {

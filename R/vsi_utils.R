@@ -99,8 +99,11 @@ is_vrt_raster <- function(x) {
 #'
 #' @noRd
 validate_n_cores <- function(n_cores) {
+  # values above the largest integer are rejected here, as as.integer()
+  # would turn them into NA
   if (!is.numeric(n_cores) || length(n_cores) != 1L || !is.finite(n_cores) ||
-        n_cores < 1 || n_cores != floor(n_cores)) {
+        n_cores < 1 || n_cores != floor(n_cores) ||
+        n_cores > .Machine$integer.max) {
     stop("n_cores must be a single positive integer")
   }
   as.integer(n_cores)

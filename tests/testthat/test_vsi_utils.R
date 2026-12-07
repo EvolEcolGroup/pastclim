@@ -82,6 +82,9 @@ test_that("validate_n_cores checks inputs", {
   expect_error(validate_n_cores(c(1, 2)), "n_cores must be")
   expect_error(validate_n_cores("2"), "n_cores must be")
   expect_error(validate_n_cores(NA), "n_cores must be")
+  # above the largest integer (as.integer() would give NA)
+  expect_identical(validate_n_cores(.Machine$integer.max), .Machine$integer.max)
+  expect_error(validate_n_cores(2^31), "n_cores must be")
 })
 
 test_that("parallel VRT crop and point extraction match serial offline", {
@@ -259,6 +262,46 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   extract_cell_layer(r_full, rep(cells, 1000), rep(layers, 1000), n_cores = 2L)
   expect_length(fun_size, 2L)
   expect_identical(fun_size[2], fun_size[1])
+
+  # 6. crops written to disk by the workers go to terra's temporary folder
+  # (here one set with terraOptions(), and todisk = TRUE to write them); the
+  # workers run in this process (parallel_lapply() is still mocked), so they
+  # see these options
+  terra_tmp <- file.path(tmp, "terra_tmp")
+  dir.create(terra_tmp)
+  old_terra_opts <- terra::terraOptions(print = FALSE)[c("tempdir", "todisk")]
+  on.exit(
+    terra::terraOptions(
+      tempdir = old_terra_opts$tempdir,
+      todisk = old_terra_opts$todisk
+    ),
+    add = TRUE
+  )
+  terra::terraOptions(tempdir = terra_tmp, todisk = TRUE)
+  r_disk <- crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L),
+    var_times = c(-300, -100),
+    var_names = c("bio01_-300", "bio01_-100"),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    n_cores = 2L
+  )
+  disk_files <- terra::sources(r_disk)
+  expect_length(disk_files, 2L)
+  expect_identical(
+    unique(normalizePath(dirname(disk_files))),
+    normalizePath(terra_tmp)
+  )
+  # named like terra's temporary files, so that terra::tmpFiles() finds them
+  expect_true(all(
+    normalizePath(disk_files) %in%
+      normalizePath(terra::tmpFiles(current = TRUE))
+  ))
+  expect_equal(
+    as.vector(terra::values(r_disk)),
+    as.vector(terra::values(terra::crop(r_full[[c(1, 3)]], ext_box)))
+  )
 })
 
 test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {

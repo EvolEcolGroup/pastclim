@@ -278,7 +278,9 @@ crop_vrt_parallel <- function(
   # serialize terra objects to plain R/Packed forms for Windows PSOCK workers
   ext_vec <- if (!is.null(ext)) as.vector(ext) else NULL
   crop_packed <- if (!is.null(crop)) terra::wrap(crop) else NULL
-  parent_tmpdir <- tempdir()
+  # terra's temporary folder in this process (R's tempdir() unless the user
+  # set another with terraOptions(tempdir = ), e.g. because R's is too small)
+  parent_tmpdir <- terra::terraOptions(print = FALSE)$tempdir
   # the GDAL options for the workers, keeping any set by the user
   vsi_opts <- vsi_worker_gdal_opts()
 
@@ -295,10 +297,14 @@ crop_vrt_parallel <- function(
       terra::crs(crop_v) <- terra::crs(r_chunk)
       r_chunk <- terra::crop(r_chunk, crop_v, mask = TRUE)
     }
-    # if a large chunk spilled to worker-local disk, move it to parent tempdir
-    # so it survives PSOCK cluster teardown on Windows
+    # if a large chunk spilled to worker-local disk, move it to the parent's
+    # terra temporary folder, so it survives PSOCK cluster teardown on
+    # Windows; the "spat_" prefix of terra's own temporary files lets
+    # terra::tmpFiles() list and remove them
     if (!terra::inMemory(r_chunk)) {
-      out_f <- tempfile(tmpdir = parent_tmpdir, fileext = ".tif")
+      out_f <- tempfile(
+        pattern = "spat_", tmpdir = parent_tmpdir, fileext = ".tif"
+      )
       r_chunk <- terra::writeRaster(r_chunk, filename = out_f, overwrite = TRUE)
     }
     terra::wrap(r_chunk)
