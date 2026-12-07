@@ -299,9 +299,12 @@ crop_vrt_parallel <- function(
     }
     # if a large chunk spilled to worker-local disk, move it to the parent's
     # terra temporary folder, so it survives PSOCK cluster teardown on
-    # Windows
+    # Windows; the "spat_" prefix of terra's own temporary files lets
+    # terra::tmpFiles() list and remove them
     if (!terra::inMemory(r_chunk)) {
-      out_f <- tempfile(tmpdir = parent_tmpdir, fileext = ".tif")
+      out_f <- tempfile(
+        pattern = "spat_", tmpdir = parent_tmpdir, fileext = ".tif"
+      )
       r_chunk <- terra::writeRaster(r_chunk, filename = out_f, overwrite = TRUE)
     }
     terra::wrap(r_chunk)

@@ -290,6 +290,11 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     unique(normalizePath(dirname(disk_files))),
     normalizePath(terra_tmp)
   )
+  # named like terra's temporary files, so that terra::tmpFiles() finds them
+  expect_true(all(
+    normalizePath(disk_files) %in%
+      normalizePath(terra::tmpFiles(current = TRUE))
+  ))
   expect_equal(
     as.vector(terra::values(r_disk)),
     as.vector(terra::values(terra::crop(r_full[[c(1, 3)]], ext_box)))
