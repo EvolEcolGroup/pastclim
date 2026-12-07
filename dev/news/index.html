@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,6 +57,8 @@
 <li>
 <code><a href="../reference/location_slice.html">location_slice()</a></code> uses about half the memory with dates spread over many time steps (2000 locations over <code>Krapp2021</code>), and is slightly faster</li>
 <li>fix <code><a href="../reference/location_series.html">location_series()</a></code> with integer cell numbers</li>
+<li>fix the <code>biome</code> file of <code>Krapp2021</code> (now <code>Krapp2021_biome_v2.3.0.nc</code>), whose sea cells were not declared missing: <code>nn_interpol</code> and <code>buffer</code> gave <code>NA</code> for many coastal locations, and <code><a href="../reference/distance_from_sea.html">distance_from_sea()</a></code> stopped with an error; restart R, then download it again with <code>download_dataset("Krapp2021", "biome")</code>, and remove the old file with <code><a href="../reference/clean_data_path.html">clean_data_path()</a></code>
+</li>
 <li>new <code><a href="../reference/make_custom_nc.html">make_custom_nc()</a></code> extracts a regional subset of any <code>pastclim</code> dataset (including virtual CHELSA <code>*_vsi</code> datasets) into a single local custom netcdf-4 file with per-variable recovery, automatic memory-aware fetch strategy, and optional resampling</li>
 <li>
 <code><a href="../reference/region_series.html">region_series()</a></code> now opens <code>dataset = "custom"</code> netcdf files once via <code><a href="https://rspatial.github.io/terra/reference/sds.html" class="external-link">terra::sds()</a></code>, combines <code>crop</code> and <code>mask</code> into a single pass, and accepts <code>sf</code>/<code>sfc</code> crop polygons</li>

@@ -45,6 +45,13 @@
 - fix
   [`location_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/location_series.md)
   with integer cell numbers
+- fix the `biome` file of `Krapp2021` (now `Krapp2021_biome_v2.3.0.nc`),
+  whose sea cells were not declared missing: `nn_interpol` and `buffer`
+  gave `NA` for many coastal locations, and
+  [`distance_from_sea()`](https://evolecolgroup.github.io/pastclim/dev/reference/distance_from_sea.md)
+  stopped with an error; restart R, then download it again with
+  `download_dataset("Krapp2021", "biome")`, and remove the old file with
+  [`clean_data_path()`](https://evolecolgroup.github.io/pastclim/dev/reference/clean_data_path.md)
 - new
   [`make_custom_nc()`](https://evolecolgroup.github.io/pastclim/dev/reference/make_custom_nc.md)
   extracts a regional subset of any `pastclim` dataset (including
