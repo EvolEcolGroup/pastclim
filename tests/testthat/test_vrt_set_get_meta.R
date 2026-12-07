@@ -242,10 +242,10 @@ test_that("build_vrt_from_template supports COG overview_level", {
     build_vrt_from_template(cog_files, vrt_ov, overview_level = 1.5),
     "overview_level must be"
   )
-  # a level the source does not have
+  # a level the source does not have, with GDAL's message
   expect_error(
     build_vrt_from_template(cog_files, vrt_ov, overview_level = 5L),
-    "overview_level 5 is not available"
+    "overview_level 5 is not available.*Cannot open overview level 5"
   )
 
   # sources with odd sizes (255 x 257): the VRT has the size and the values

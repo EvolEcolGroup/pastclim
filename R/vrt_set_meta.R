@@ -153,9 +153,10 @@ build_vrt_from_template <- function(source_urls, destination,
           open_overview()
         },
         error = function(e) {
+          # keep terra's (GDAL's) message, which says why the open failed
           stop(
             "overview_level ", overview_level, " is not available in ",
-            source_urls[1L], call. = FALSE
+            source_urls[1L], ":\n", conditionMessage(e), call. = FALSE
           )
         }
       )
