@@ -123,7 +123,9 @@ validate_n_cores <- function(n_cores) {
 #' it starts (one per compressed block, up to terra's `threads`, 16) in a
 #' pool. A forked process inherits the pool but not its threads: once the
 #' pool is full, a forked worker's first such write (e.g. a crop or a
-#' resample too large for memory) waits for them for ever.
+#' resample too large for memory) waits for them for ever. For the same
+#' reason, forked workers set GDAL's `GDAL_NUM_THREADS` to 1, which the user
+#' may have set to more (e.g. with `terra::setGDALconfig()`).
 #'
 #' @noRd
 parallel_lapply <- function(x, fun, n_cores = 1L) {
@@ -132,9 +134,11 @@ parallel_lapply <- function(x, fun, n_cores = 1L) {
     return(lapply(x, fun))
   }
   if (.Platform$OS.type != "windows") {
-    # turn off terra's threads in the forked workers only (see above)
+    # turn off terra's and GDAL's threads in the forked workers only (see
+    # above)
     fork_fun <- function(x_i) {
       terra::terraOptions(parallel = FALSE)
+      terra::setGDALconfig("GDAL_NUM_THREADS", "1")
       fun(x_i)
     }
     res <- parallel::mclapply(x, fork_fun, mc.cores = n_workers)

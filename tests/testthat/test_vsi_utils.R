@@ -397,24 +397,40 @@ test_that("parallel_lapply() forked workers write without GDAL's threads", {
   # crop_vrt_parallel() and make_custom_nc() do when a crop or a resample is
   # too large for memory; this never returned when they wrote with GDAL's
   # threads
-  out_files <- parallel_lapply(
-    1:2,
-    function(i) {
-      out_f <- file.path(tmp, paste0("worker_", i, ".tif"))
-      terra::writeRaster(
-        terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = i),
-        out_f
-      )
+  write_in_worker <- function(i) {
+    out_f <- file.path(tmp, paste0("worker_", i, ".tif"))
+    terra::writeRaster(
+      terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = i),
       out_f
-    },
-    n_cores = 2L
-  )
+    )
+    out_f
+  }
+  out_files <- parallel_lapply(1:2, write_in_worker, n_cores = 2L)
   expect_identical(
     vapply(out_files, function(f) max(terra::values(terra::rast(f))), 1),
     c(1, 2)
   )
   # terra's option is unchanged in this process
   expect_identical(terra::terraOptions(print = FALSE)$parallel, old_parallel)
+
+  # the same with GDAL_NUM_THREADS set by the user, which GDAL also uses to
+  # write GeoTIFFs with its threads
+  old_gdal_threads <- terra::getGDALconfig("GDAL_NUM_THREADS")
+  on.exit(
+    terra::setGDALconfig("GDAL_NUM_THREADS", old_gdal_threads),
+    add = TRUE
+  )
+  terra::setGDALconfig("GDAL_NUM_THREADS", "ALL_CPUS")
+  out_files <- parallel_lapply(3:4, write_in_worker, n_cores = 2L)
+  expect_identical(
+    vapply(out_files, function(f) max(terra::values(terra::rast(f))), 1),
+    c(3, 4)
+  )
+  # the option is unchanged in this process
+  expect_identical(
+    unname(terra::getGDALconfig("GDAL_NUM_THREADS")),
+    "ALL_CPUS"
+  )
 })
 
 test_that("forked workers write their crops to disk without hanging", {
