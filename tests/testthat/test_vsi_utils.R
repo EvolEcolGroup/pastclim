@@ -310,6 +310,9 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   )
   disk_files <- terra::sources(r_disk)
   expect_length(disk_files, 2L)
+  # each crop is written once (by terra, in the folder it shares with this
+  # process)
+  expect_length(list.files(terra_tmp), 2L)
   expect_identical(
     unique(normalizePath(dirname(disk_files))),
     normalizePath(terra_tmp)
@@ -326,6 +329,37 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   # the workers turn off terra's parallel option, and restore it when they
   # run in this process
   expect_identical(terra::terraOptions(print = FALSE)$parallel, old_parallel)
+
+  # 7. a worker that writes in its own temporary folder (a PSOCK worker on
+  # Windows, whose folder is removed when the cluster stops) copies its
+  # crops to terra's temporary folder of this process
+  worker_tmp <- file.path(tmp, "worker_tmp")
+  dir.create(worker_tmp)
+  local_mocked_bindings(
+    parallel_lapply = function(x, fun, n_cores = 1L) {
+      terra::terraOptions(tempdir = worker_tmp)
+      on.exit(terra::terraOptions(tempdir = terra_tmp))
+      lapply(x, fun)
+    }
+  )
+  r_psock <- crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L),
+    var_times = c(-300, -100),
+    var_names = c("bio01_-300", "bio01_-100"),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    n_cores = 2L
+  )
+  unlink(worker_tmp, recursive = TRUE)
+  expect_identical(
+    unique(normalizePath(dirname(terra::sources(r_psock)))),
+    normalizePath(terra_tmp)
+  )
+  expect_equal(
+    as.vector(terra::values(r_psock)),
+    as.vector(terra::values(r_disk))
+  )
 })
 
 test_that("forked workers write their crops to disk without hanging", {
@@ -371,6 +405,8 @@ test_that("forked workers write their crops to disk without hanging", {
   expect_true(all(
     normalizePath(dirname(terra::sources(r_fork))) == normalizePath(terra_tmp)
   ))
+  # the files of the forked workers are used as they are, not copied
+  expect_length(list.files(terra_tmp), length(unique(terra::sources(r_fork))))
   expect_equal(
     as.vector(terra::values(r_fork)),
     as.vector(terra::values(terra::crop(terra::rast(src), ext_box)))

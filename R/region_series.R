@@ -316,15 +316,22 @@ crop_vrt_parallel <- function(
       terra::crs(crop_v) <- terra::crs(r_chunk)
       r_chunk <- terra::crop(r_chunk, crop_v, mask = TRUE)
     }
-    # if a large chunk spilled to worker-local disk, move it to the parent's
-    # terra temporary folder, so it survives PSOCK cluster teardown on
-    # Windows; the "spat_" prefix of terra's own temporary files lets
-    # terra::tmpFiles() list and remove them
+    # a chunk too large for memory is written to terra's temporary folder.
+    # Forked workers share the parent's terra options, so their files are
+    # already in its folder; a PSOCK worker (Windows) writes in its own
+    # folder, which is removed when the cluster stops, so its file is copied
+    # to the parent's folder; the "spat_" prefix of terra's own temporary
+    # files lets terra::tmpFiles() list and remove the copies
     if (!terra::inMemory(r_chunk)) {
-      out_f <- tempfile(
-        pattern = "spat_", tmpdir = parent_tmpdir, fileext = ".tif"
-      )
-      r_chunk <- terra::writeRaster(r_chunk, filename = out_f, overwrite = TRUE)
+      chunk_dir <- normalizePath(dirname(terra::sources(r_chunk)))
+      if (!all(chunk_dir == normalizePath(parent_tmpdir))) {
+        out_f <- tempfile(
+          pattern = "spat_", tmpdir = parent_tmpdir, fileext = ".tif"
+        )
+        r_chunk <- terra::writeRaster(
+          r_chunk, filename = out_f, overwrite = TRUE
+        )
+      }
     }
     terra::wrap(r_chunk)
   }
