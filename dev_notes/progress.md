@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-07 (laptopX1): PR #107 merged: pastclim uses the Krapp2021 biome file v2.3.0
+
+- **Done:** asked CodeRabbit to review PR #107 (its automatic review had been rate limited). Its one minor comment was right: `.onLoad()` keeps an existing `pastclim.dataset_list` option, so a session that reloads pastclim after an older version keeps the old table; the NEWS item now says to restart R before downloading the file again (`759f709`; CodeRabbit agreed and resolved the thread). Squash-merged PR #107 into `dev` (`a51b798`, `2.2.0.9019`), at Andrea's request ("if its comments are fine, merge it"). Marked the biome finding resolved in `code_review_2026-12.md`. Removed the worktrees `wt_krapp` and `chk_krapp` and the scratch folders `krapp_fix` and `verify_krapp`.
+- **Where:** `dev`.
+- **Result:** CI green on all 5 workflows on `759f709`.
+- **Notes changed:** `code_review_2026-12.md`, `handover.md`, `summary.md`.
+
 ## 2026-12-06 (laptopX1): PR #107 opened: pastclim uses the Krapp2021 biome file v2.3.0
 
 - **Done:** on `krapp_biome_na` (from `dev` `bfd4f22`): the biome row of Krapp2021 in `dataset_list_included.csv` points at `Krapp2021_biome_v2.3.0.nc` in Zenodo record 24906555 (URL in the `/records/` form: the old `/record/` form answers 301, which `url_is_valid()` rejects), `dataset_list_v` 2.3.0 → 2.3.1, `R/sysdata.rda` regenerated (4 cells change), the repackaging script declares the missing value, NEWS, v2.3.0 in `?Krapp2021`'s changelog, version `2.2.0.9019` (`23ddc9c`, `8d451f1`, `58b5b3d`). PR #107 opened.

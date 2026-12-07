@@ -1,7 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-06 (laptopX1), after PR #105 was merged and the fixed
-Krapp2021 biome file was published on Zenodo.
+Updated 2026-12-07 (laptopX1), after PR #107 (the Krapp2021 biome file
+v2.3.0) was merged.
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -9,8 +9,8 @@ For the next session: read this and `summary.md` first. History is in
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9018`, `bfd4f22`, PRs #102, #103, #104, #106 and #105 merged) | `main` | yes | — |
-| `krapp_biome_na` | PR #107: the Krapp2021 biome file v2.3.0 in the dataset list (`58b5b3d`, version `2.2.0.9019`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_krapp` on laptopX1 | `dev` `bfd4f22` | yes | no (PR #107) |
+| `dev` | active development branch (`2.2.0.9019`, `a51b798`, PRs #102, #103, #104, #106, #105 and #107 merged) | `main` | yes | — |
+| `krapp_biome_na` | PR #107, squash-merged (`a51b798`); worktrees removed; delete the branch once Andrea agrees | `dev` | yes | yes (#107) |
 | `chelsa-vrt-speed` | PR #105, squash-merged (`bfd4f22`); worktrees removed; delete the branch once Andrea agrees | `dev` | yes | yes (#105) |
 | `speedreview2` | PR #106, squash-merged (`a949648`); worktree removed; delete the branch once Andrea agrees | `dev` | yes | yes (#106) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
@@ -24,36 +24,19 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Merge PR #107 (Krapp2021 biome v2.3.0)
-
-- **Branch:** `krapp_biome_na` (worktree
-  `/media/andrea/annex/tmp/claude/pastclim/wt_krapp`, check worktree
-  `chk_krapp`, on laptopX1).
-- **State:** 3 commits on `dev` `bfd4f22`: the dataset list (biome row of
-  Krapp2021 → `Krapp2021_biome_v2.3.0.nc` in Zenodo record 24906555,
-  `dataset_list_v` 2.3.1, `R/sysdata.rda`, repackaging script, NEWS,
-  tests), the bump to `2.2.0.9019`, and v2.3.0 in `?Krapp2021`'s
-  changelog. 1992 tests pass; independent check:
-  `/media/andrea/annex/tmp/claude/pastclim/verify_krapp/RESULTS.txt`.
-- **Do:** check CI and CodeRabbit; answer or fix comments (one commit each,
-  checked by an independent agent; the bump stays `2.2.0.9019`);
-  squash-merge on Andrea's approval. Then mark the biome finding resolved in
-  `code_review_2026-12.md`, and delete `krapp_fix/`, `wt_krapp` and
-  `chk_krapp`.
-- **Done when:** merged.
-
-### 2. **P2** [decide] Delete stale remote branches?
+### 1. **P2** [decide] Delete stale remote branches?
 
 - **Do:** ask Andrea whether to delete `origin/region_slice` (cherry-picked
   in PR #97), `origin/chelsa_links` (404 URLs), `origin/extract_benchmark`
   (an old copy of `dev`), `origin/codereview` (merged in #92),
-  `origin/speedreview2` (merged in #106) and `origin/chelsa-vrt-speed`
-  (merged in #105), and the local branches of the merged ones. Keep
+  `origin/speedreview2` (merged in #106), `origin/chelsa-vrt-speed`
+  (merged in #105) and `origin/krapp_biome_na` (merged in #107), and the
+  local branches of the merged ones. Keep
   `origin/dataset_list`.
 - **Check:** `git ls-remote --heads origin`.
 - **Done when:** deleted or explicitly kept.
 
-### 3. **P3** [claude] Fix the 4 minor CodeRabbit comments of PR #105's third review
+### 2. **P3** [claude] Fix the 4 minor CodeRabbit comments of PR #105's third review
 
 - **The comments** (review of 2026-12-06 21:54, answered as left for a
   follow-up):
@@ -74,7 +57,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
   before, an independent check, a version bump; PR.
 - **Done when:** merged.
 
-### 4. **P3** [decide] File the terra report on `NAflag<-`?
+### 3. **P3** [decide] File the terra report on `NAflag<-`?
 
 - **Report:** `dev_notes/terra_naflag_copy.md`: title, body with a
   rendered reprex (terra only), session info, and a fix tested in a
@@ -85,20 +68,22 @@ The next steps of `summary.md`, in the same order and with the same labels.
   Claude to, with `gh issue create`); note the issue number in the report.
 - **Done when:** filed, or Andrea decides not to.
 
-### 5. **P3** [andrea] Revoke the Zenodo token
+### 4. **P3** [andrea] Revoke the Zenodo token
 
 - **Do:** revoke it at https://zenodo.org/account/settings/applications/
   and delete `~/.config/zenodo/token` on laptopX1, unless more uploads are
   planned.
 - **Done when:** revoked.
 
-### 6. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
+### 5. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
-- **Do:** once the Krapp2021 fix is in, run the
+- **Do:** the Krapp2021 fix is in `dev` (PR #107); run the
   `submit-to-cran` checklist (R CMD check `--as-cran`, spelling, URLs,
-  win/mac-builder, R-hub). The fixed biome file reaches CRAN users with it.
+  win/mac-builder, R-hub). The fixed biome file reaches CRAN users with it; then
+  update the `dataset_list` branch too (left alone until the release,
+  Andrea, 2026-12-06).
 - **Done when:** Package passes all CRAN pre-submission checks.
 
 ## Desktop queue

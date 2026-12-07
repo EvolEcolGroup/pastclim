@@ -18,7 +18,8 @@ as PR #102. Follow-up fixes of the findings not fixed are on the branch
   commit: the follow-ups came later, and a second bump in the same PR would
   break the one-bump-per-PR rule.
 - **Findings not fixed:** 6, none blocking; 3 of them since fixed, and
-  one checked, on `speedreview2` (last section).
+  one checked, on `speedreview2` (last section); the Krapp2021 biome file
+  since fixed too (PR #107, 2026-12-07).
 - **Headline numbers** (laptop, indicative; medians of 3 runs):
   `df_from_region_series()` over the 72 time steps of a world-wide
   `Beyer2020` series 123 s → 13.6 s; `location_series()` of 100 locations
@@ -683,7 +684,7 @@ layers keeps 2.7 times below the threshold at which reads slow down.
 
 ### Findings not fixed
 
-#### Decision needed
+#### Resolved after the review
 
 - **Sea cells of the `Krapp2021` biome file are -2147483648, not `NA`.**
   The file has no `NAflag` for them. `terra::values()` and
@@ -697,9 +698,12 @@ layers keeps 2.7 times below the threshold at which reads slow down.
     77 for `bio01`. The verification agent found 3364 of 4000 coastal
     locations, against 367.
   - This is the same on `dev`: the outputs are identical.
-  - **Decision needed:** set `NAflag` to -2147483648 for `biome` (in the
-    files' metadata or when `region_series()` opens them), or ignore
-    values that are not categories in the mode?
+  - **Resolved (2026-12-07):** Andrea chose to fix the file. The new
+    `Krapp2021_biome_v2.3.0.nc` declares `missing_value = -2147483648`
+    (data unchanged), published as version 2.3.0 of the Zenodo record
+    (record 24906555), and pastclim uses it since PR #107 (`a51b798`).
+    With it, 400 European locations with `nn_interpol` give 66 biome `NA`
+    instead of 104, and `distance_from_sea("Krapp2021")` no longer stops.
 
 #### Already on `dev`
 
