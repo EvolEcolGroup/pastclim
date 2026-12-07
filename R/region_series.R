@@ -271,6 +271,16 @@ crop_vrt_parallel <- function(
   crop = NULL,
   n_cores = 1L
 ) {
+  # evaluate the arguments now: PSOCK workers receive worker_fn with its
+  # environment, and an argument not yet evaluated would carry the frame of
+  # the caller there (or fail, if it names a variable of the global
+  # environment, which is not sent)
+  force(vrt_file)
+  force(var_times)
+  force(var_names)
+  force(bio_var_pastclim)
+  force(var_longname)
+  force(var_units)
   n_workers <- min(as.integer(n_cores), length(band_indices))
   chunk_groups <- cut(seq_along(band_indices), n_workers, labels = FALSE)
   chunks <- split(band_indices, chunk_groups)

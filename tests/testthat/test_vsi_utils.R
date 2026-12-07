@@ -262,6 +262,26 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   extract_cell_layer(r_full, rep(cells, 1000), rep(layers, 1000), n_cores = 2L)
   expect_length(fun_size, 2L)
   expect_identical(fun_size[2], fun_size[1])
+  # nor does the function sent by crop_vrt_parallel() carry the frame of its
+  # caller (here one holding a large object)
+  fun_size <- numeric(0)
+  for (n in c(1, 1e5)) {
+    local({
+      big <- numeric(n)
+      this_file <- vrt_file
+      crop_vrt_parallel(
+        vrt_file = this_file,
+        band_indices = c(1L, 3L),
+        var_times = c(-300, -100),
+        var_names = c("bio01_-300", "bio01_-100"),
+        bio_var_pastclim = "bio01",
+        ext = ext_box,
+        n_cores = 2L
+      )
+    })
+  }
+  expect_length(fun_size, 2L)
+  expect_identical(fun_size[2], fun_size[1])
 
   # 6. crops written to disk by the workers go to terra's temporary folder
   # (here one set with terraOptions(), and todisk = TRUE to write them); the
