@@ -83,7 +83,9 @@ vrt_set_meta <- function(vrt_path, description, time_vector, time_bp = TRUE,
 #' run on main IFD 0 so that dataset metadata (`SRS`, `NoDataValue`, `Offset`,
 #' and `Scale`) are preserved, and the VRT XML is then rewritten to point each
 #' source directly at that overview IFD via `<OpenOptions>`
-#' (`OVERVIEW_LEVEL`).
+#' (`OVERVIEW_LEVEL`). The size of the overview is read from the first
+#' source, as tools round odd sizes differently (with GDAL 3.8, the COG
+#' driver rounds down and `gdaladdo` rounds up).
 #'
 #' @param source_urls character vector of source file paths or `/vsicurl/` URLs
 #' @param destination path to the output `.vrt` file
@@ -135,15 +137,30 @@ build_vrt_from_template <- function(source_urls, destination,
     if (!is.null(overview_level)) {
       rx <- as.integer(xml2::xml_attr(x, "rasterXSize"))
       ry <- as.integer(xml2::xml_attr(x, "rasterYSize"))
-      ov_factor <- 2L^(overview_level + 1L)
-      new_rx <- as.integer(rx %/% ov_factor)
-      new_ry <- as.integer(ry %/% ov_factor)
-      if (new_rx < 1L || new_ry < 1L) {
-        stop(
-          "overview_level ", overview_level, " is too coarse for raster ",
-          "dimensions ", rx, " x ", ry
+      # read the size of the overview from the first source: tools round odd
+      # sizes differently (with GDAL 3.8, the COG driver rounds down and
+      # gdaladdo rounds up), so it cannot be computed from the full size
+      open_overview <- function() {
+        terra::rast(
+          source_urls[1L],
+          opts = paste0("OVERVIEW_LEVEL=", overview_level)
         )
       }
+      ov_rast <- tryCatch(
+        if (grepl("^/vsicurl/", source_urls[1L])) {
+          with_vsi_gdal_opts(open_overview())
+        } else {
+          open_overview()
+        },
+        error = function(e) {
+          stop(
+            "overview_level ", overview_level, " is not available in ",
+            source_urls[1L], call. = FALSE
+          )
+        }
+      )
+      new_rx <- as.integer(terra::ncol(ov_rast))
+      new_ry <- as.integer(terra::nrow(ov_rast))
 
       # update dataset dimensions and scale GeoTransform pixel sizes
       xml2::xml_set_attr(x, "rasterXSize", as.character(new_rx))

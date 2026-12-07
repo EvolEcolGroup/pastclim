@@ -31,6 +31,8 @@ When \code{overview_level} is provided (e.g. \code{0L} for 2x, \code{1L} for 4x,
 run on main IFD 0 so that dataset metadata (\code{SRS}, \code{NoDataValue}, \code{Offset},
 and \code{Scale}) are preserved, and the VRT XML is then rewritten to point each
 source directly at that overview IFD via \verb{<OpenOptions>}
-(\code{OVERVIEW_LEVEL}).
+(\code{OVERVIEW_LEVEL}). The size of the overview is read from the first
+source, as tools round odd sizes differently (with GDAL 3.8, the COG
+driver rounds down and \code{gdaladdo} rounds up).
 }
 \keyword{internal}
