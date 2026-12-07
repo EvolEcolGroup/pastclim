@@ -247,6 +247,8 @@ test_that("build_vrt_from_template supports COG overview_level", {
     build_vrt_from_template(cog_files, vrt_ov, overview_level = 5L),
     "overview_level 5 is not available.*Cannot open overview level 5"
   )
+  # and no partial VRT is left at the destination
+  expect_false(file.exists(vrt_ov))
 
   # sources with odd sizes (255 x 257): the VRT has the size and the values
   # of the overview that GDAL reads, whether the tool that made it rounds

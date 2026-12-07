@@ -109,6 +109,14 @@ build_vrt_from_template <- function(source_urls, destination,
   if (file.exists(destination)) {
     file.remove(destination)
   }
+  # remove a partial VRT if the build stops before it is complete (e.g. when
+  # the overview cannot be opened), as download_dataset() would later find
+  # it and skip the download
+  built <- FALSE
+  on.exit(
+    if (!built && file.exists(destination)) file.remove(destination),
+    add = TRUE
+  )
   # probe only the first file to get authoritative SRS/GeoTransform/etc
   probe_vrt <- function() {
     sf::gdal_utils(
@@ -213,5 +221,6 @@ build_vrt_from_template <- function(source_urls, destination,
     }
     xml2::write_xml(x, destination)
   }
+  built <- TRUE
   invisible(destination)
 }
