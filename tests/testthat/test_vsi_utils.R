@@ -282,6 +282,21 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   }
   expect_length(fun_size, 2L)
   expect_identical(fun_size[2], fun_size[1])
+  # nor the terra objects given as ext and crop (a SpatExtent or a
+  # SpatVector serialises to about 40 MB, with terra's Rcpp module)
+  fun_size <- numeric(0)
+  crop_vrt_parallel(
+    vrt_file = vrt_file,
+    band_indices = c(1L, 3L),
+    var_times = c(-300, -100),
+    var_names = c("bio01_-300", "bio01_-100"),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    crop = poly,
+    n_cores = 2L
+  )
+  expect_length(fun_size, 1L)
+  expect_lt(fun_size, 1e6)
 
   # 6. crops written to disk by the workers go to terra's temporary folder
   # (here one set with terraOptions(), and todisk = TRUE to write them); the

@@ -288,6 +288,10 @@ crop_vrt_parallel <- function(
   # serialize terra objects to plain R/Packed forms for Windows PSOCK workers
   ext_vec <- if (!is.null(ext)) as.vector(ext) else NULL
   crop_packed <- if (!is.null(crop)) terra::wrap(crop) else NULL
+  # and drop the terra objects themselves from this frame, which PSOCK
+  # workers receive with worker_fn: each carries terra's Rcpp module, about
+  # 41 MB when serialised (terra 1.9-60)
+  rm(ext, crop)
   # terra's temporary folder in this process (R's tempdir() unless the user
   # set another with terraOptions(tempdir = ), e.g. because R's is too small)
   parent_tmpdir <- terra::terraOptions(print = FALSE)$tempdir
