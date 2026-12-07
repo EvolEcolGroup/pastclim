@@ -278,6 +278,7 @@ test_that("parallel VRT crop and point extraction match serial offline", {
     add = TRUE
   )
   terra::terraOptions(tempdir = terra_tmp, todisk = TRUE)
+  old_parallel <- terra::terraOptions(print = FALSE)$parallel
   r_disk <- crop_vrt_parallel(
     vrt_file = vrt_file,
     band_indices = c(1L, 3L),
@@ -301,6 +302,58 @@ test_that("parallel VRT crop and point extraction match serial offline", {
   expect_equal(
     as.vector(terra::values(r_disk)),
     as.vector(terra::values(terra::crop(r_full[[c(1, 3)]], ext_box)))
+  )
+  # the workers turn off terra's parallel option, and restore it when they
+  # run in this process
+  expect_identical(terra::terraOptions(print = FALSE)$parallel, old_parallel)
+})
+
+test_that("forked workers write their crops to disk without hanging", {
+  skip_on_cran()
+  # the workers are forked processes on Linux and macOS only
+  skip_on_os("windows")
+  tmp <- file.path(tempdir(), "pastclim_vrt_par_fork")
+  unlink(tmp, recursive = TRUE)
+  dir.create(tmp, recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+
+  # writing a compressed GeoTIFF of several blocks makes GDAL start its pool
+  # of threads in this process (with terra's default, parallel = TRUE)
+  src <- file.path(tmp, "src.tif")
+  terra::writeRaster(
+    terra::rast(nrows = 100, ncols = 200, nlyrs = 4, vals = 1),
+    src
+  )
+  # the crops are written to disk by the forked workers, in terra's
+  # temporary folder
+  terra_tmp <- file.path(tmp, "terra_tmp")
+  dir.create(terra_tmp)
+  old_terra_opts <- terra::terraOptions(print = FALSE)[c("tempdir", "todisk")]
+  on.exit(
+    terra::terraOptions(
+      tempdir = old_terra_opts$tempdir,
+      todisk = old_terra_opts$todisk
+    ),
+    add = TRUE
+  )
+  terra::terraOptions(tempdir = terra_tmp, todisk = TRUE)
+  ext_box <- terra::ext(-120, 80, -50, 60)
+  # when the workers wrote with GDAL's threads, this call never returned
+  r_fork <- crop_vrt_parallel(
+    vrt_file = src,
+    band_indices = 1:4,
+    var_times = 1:4,
+    var_names = paste0("b", 1:4),
+    bio_var_pastclim = "bio01",
+    ext = ext_box,
+    n_cores = 2L
+  )
+  expect_true(all(
+    normalizePath(dirname(terra::sources(r_fork))) == normalizePath(terra_tmp)
+  ))
+  expect_equal(
+    as.vector(terra::values(r_fork)),
+    as.vector(terra::values(terra::crop(terra::rast(src), ext_box)))
   )
 })
 

@@ -285,6 +285,15 @@ crop_vrt_parallel <- function(
   vsi_opts <- vsi_worker_gdal_opts()
 
   worker_fn <- function(chunk_idx) {
+    # write without threads: terra (1.9-60) writes compressed GeoTIFFs with
+    # GDAL's NUM_THREADS when terraOptions(parallel = TRUE), the default, so
+    # GDAL keeps a pool of threads once the session has written one; a
+    # forked worker inherits the pool but not its threads, and its first
+    # write (a crop spilled to disk) would wait for them for ever
+    old_parallel <- terra::terraOptions(print = FALSE)$parallel
+    terra::terraOptions(parallel = FALSE)
+    # restore the option (needed only when the worker runs in this process)
+    on.exit(terra::terraOptions(parallel = old_parallel), add = TRUE)
     for (k in names(vsi_opts)) {
       terra::setGDALconfig(k, vsi_opts[[k]])
     }
