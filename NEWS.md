@@ -7,6 +7,7 @@
 * `location_slice()` and `location_series()` with `nn_interpol` (the default of `location_slice()` only) read the neighbours together with the locations, up to 1.5x faster over `Krapp2021`
 * `location_slice()` uses about half the memory with dates spread over many time steps (2000 locations over `Krapp2021`), and is slightly faster
 * fix `location_series()` with integer cell numbers
+* fix the `biome` file of `Krapp2021` (now `Krapp2021_biome_v2.3.0.nc`), whose sea cells were not declared missing: `nn_interpol` and `buffer` gave `NA` for many coastal locations, and `distance_from_sea()` stopped with an error; restart R, then download it again with `download_dataset("Krapp2021", "biome")`, and remove the old file with `clean_data_path()`
 * new `make_custom_nc()` extracts a regional subset of any `pastclim` dataset (including virtual CHELSA `*_vsi` datasets) into a single local custom netcdf-4 file with per-variable recovery, automatic memory-aware fetch strategy, and optional resampling
 * `region_series()` now opens `dataset = "custom"` netcdf files once via `terra::sds()`, combines `crop` and `mask` into a single pass, and accepts `sf`/`sfc` crop polygons
 * `location_slice()`, `location_series()` and `location_slice_from_region_series()`: fix `nn_interpol` and `buffer` for longitude/latitude locations in projected custom datasets

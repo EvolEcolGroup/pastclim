@@ -1,5 +1,5 @@
 variable,ncvar,dataset,monthly,file_name,download_path,download_function,file_name_orig,download_path_orig,version,long_name,abbreviated_name,time_frame,units,units_exp,dataset_list_v
-bio01,BIO1,Example,FALSE,example_climate_v1.3.0.nc,,,,,1.3.0,annual mean temperature,ann. mean T,year,degrees Celsius,*degree*C*,2.3.0
+bio01,BIO1,Example,FALSE,example_climate_v1.3.0.nc,,,,,1.3.0,annual mean temperature,ann. mean T,year,degrees Celsius,*degree*C*,2.3.1
 bio10,BIO10,Example,FALSE,example_climate_v1.3.0.nc,,,,,1.3.0,mean temperature of warmest quarter,mean T of warmest qtr,year,degrees Celsius,*degree*C*,
 bio12,BIO12,Example,FALSE,example_climate_v1.3.0.nc,,,,,1.3.0,annual precipitation,ann. P,year,mm per year,*mm~yr^-1*,
 biome,biome,Example,FALSE,example_climate_v1.3.0.nc,,,,,1.3.0,biome (from BIOME4),biome,year,,,
@@ -115,7 +115,7 @@ bio17,bio17,Krapp2021,FALSE,Krapp2021_bio17_v1.4.0.nc,https://zenodo.org/record/
 bio18,bio18,Krapp2021,FALSE,Krapp2021_bio18_v1.4.0.nc,https://zenodo.org/record/8415273/files/Krapp2021_bio18_v1.4.0.nc?download=1,,bio18_800ka.nc,https://osf.io/a2uhm/?action=download,1.4.0,precipitation of warmest quarter,P of warmest qtr,year,mm per quarter,*mm~qtr^-1*,
 bio19,bio19,Krapp2021,FALSE,Krapp2021_bio19_v1.4.0.nc,https://zenodo.org/record/8415273/files/Krapp2021_bio19_v1.4.0.nc?download=1,,bio19_800ka.nc,https://osf.io/3mbd9/?action=download,1.4.0,precipitation of coldest quarter,P of coldest qtr,year,mm per quarter,*mm~qtr^-1*,
 npp,npp,Krapp2021,FALSE,Krapp2021_npp_v1.2.2.nc,https://zenodo.org/record/8415273/files/Krapp2021_npp_v1.2.2.nc?download=1,,biome4output_800ka.nc,https://osf.io/cf5zp/?action=download,1.2.2,net primary productivity,NPP,year,gC per m^2 per year,*gC~m^-2~yr^-1*,
-biome,biome,Krapp2021,FALSE,Krapp2021_biome_v1.2.2.nc,https://zenodo.org/record/8415273/files/Krapp2021_biome_v1.2.2.nc?download=1,,biome4output_800ka.nc,https://osf.io/cf5zp/?action=download,1.2.2,biome (from BIOME4),biome (from BIOME4),year,,,
+biome,biome,Krapp2021,FALSE,Krapp2021_biome_v2.3.0.nc,https://zenodo.org/records/24906555/files/Krapp2021_biome_v2.3.0.nc?download=1,,biome4output_800ka.nc,https://osf.io/cf5zp/?action=download,2.3.0,biome (from BIOME4),biome (from BIOME4),year,,,
 lai,lai,Krapp2021,FALSE,Krapp2021_lai_v1.2.3.nc,https://zenodo.org/record/7434553/files/Krapp2021_lai_v1.2.3.nc?download=1,,biome4output_800ka.nc,https://osf.io/cf5zp/?action=download,1.2.2,leaf area index,LAI,year,gC per m^2,*gC~m^-2*,
 altitude,altitude,Krapp2021,FALSE,Krapp2021_topography_v1.2.2.nc,https://zenodo.org/record/8415273/files/Krapp2021_topography_v1.2.2.nc?download=1,,,,1.2.2,altitude over the sea level,altitude over the sea level,year,m,*m*,
 rugosity,rugosity,Krapp2021,FALSE,Krapp2021_topography_v1.2.2.nc,https://zenodo.org/record/8415273/files/Krapp2021_topography_v1.2.2.nc?download=1,,,,1.2.2,rugosity,rugosity,year,,,

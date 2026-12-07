@@ -51,6 +51,29 @@ test_that("dataset_list_included urls and download_function are well-formed", {
   }
 })
 
+test_that("Krapp2021 biome uses the file with the sea declared missing", {
+  tbl <- pastclim:::dataset_list_included
+  biome <- tbl[tbl$dataset == "Krapp2021" & tbl$variable == "biome", ]
+  # v2.3.0 declares the sea cells (-2147483648) as missing values, which
+  # v1.2.2 did not, so that GDAL and terra read them as NA
+  expect_identical(biome$file_name, "Krapp2021_biome_v2.3.0.nc")
+  expect_identical(biome$version, "2.3.0")
+  expect_identical(
+    biome$download_path,
+    paste0(
+      "https://zenodo.org/records/24906555/files/", biome$file_name,
+      "?download=1"
+    )
+  )
+})
+
+test_that("the Krapp2021 biome file can be downloaded", {
+  skip_if_not_checking_urls()
+  tbl <- pastclim:::dataset_list_included
+  biome <- tbl[tbl$dataset == "Krapp2021" & tbl$variable == "biome", ]
+  expect_true(url_is_valid_retry(biome$download_path))
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)
