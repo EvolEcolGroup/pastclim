@@ -10,7 +10,7 @@ For the next session: read this and `summary.md` first. History is in
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9019`, `a51b798`, PRs #102, #103, #104, #106, #105 and #107 merged) | `main` | yes | — |
-| `cr105_followup` | PR #108: CodeRabbit's 4 minor comments on PR #105 (`15518aa`, version `2.2.0.9020`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1 | `dev` `8a799c4` | yes | no (PR #108) |
+| `cr105_followup` | PR #108: CodeRabbit's 4 minor comments on PR #105 (`0811f5e`, version `2.2.0.9020`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1 | `dev` `8a799c4` | yes | no (PR #108) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 
 The hashes in `code_review_2026-12.md` are those of the commits of PRs #102
@@ -23,8 +23,8 @@ The next steps of `summary.md`, in the same order and with the same labels.
 ### 1. **P2** [review] Merge PR #108 (CodeRabbit's 4 minor comments on PR #105)
 
 - **Branch:** `cr105_followup` (worktree
-  `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1), 7
-  commits on `dev` `8a799c4`, tip `15518aa`, version `2.2.0.9020`.
+  `/media/andrea/annex/tmp/claude/pastclim/wt_cr105` on laptopX1), 8
+  commits on `dev` `8a799c4`, tip `0811f5e`, version `2.2.0.9020`.
 - **State:** `653323f` `validate_n_cores()` rejects values above the
   integer limit; `d84be30` + `8f164a4` `build_vrt_from_template()` reads
   the overview's size from the source (GDAL 3.8.4: the COG driver rounds
@@ -32,9 +32,11 @@ The next steps of `summary.md`, in the same order and with the same labels.
   have broken COG-driver files), and a missing level errors with GDAL's
   message; `93b65e7` + `821bb8a` `crop_vrt_parallel()` writes spilled crops
   to terra's `tempdir` as `spat_*.tif`; `7035574` bump; `15518aa` test
-  order. 2005 tests pass, 0 lints; an independent agent passed every commit
-  (CHELSA 1m–8m VRTs byte-identical to `dev`). Replied on the 4 threads of
-  #105.
+  order; `0811f5e` a build that stops leaves no partial VRT (CodeRabbit's
+  one comment on #108, answered). 2006 tests pass, 0 lints, CI green; an
+  independent agent passed every commit (CHELSA 1m–8m VRTs byte-identical
+  to `dev`). Replied on the 4 threads of #105. CodeRabbit's review of
+  `0811f5e` was rate limited.
 - **Do:** check CI and CodeRabbit (answer or fix comments, one commit
   each, checked by an independent agent; the bump stays `2.2.0.9020`);
   squash-merge on Andrea's approval; then remove `wt_cr105`, `lib_cr105`

@@ -2,6 +2,12 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-07 (laptopX1): PR #108: CodeRabbit's comment fixed
+
+- **Done:** CodeRabbit reviewed PR #108 (triggered after its hourly limit) with one comment, valid: a build of `build_vrt_from_template()` that stopped after the probe left the native-resolution VRT at the destination, which `download_dataset()` then reused. Fixed in `0811f5e` (removed unless the build completes), with a test that fails on `15518aa`; answered on the thread.
+- **Result:** independent agent passed it (successful builds byte-identical, including remote CHELSA 8m; validation errors still leave an existing file); 2006 tests pass, 0 lints, CI green.
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-07 (laptopX1): PR #108 opened: CodeRabbit's 4 minor comments on PR #105
 
 - **Done:** on `cr105_followup` (from `dev` `8a799c4`), one commit per fix, each with a test that fails on its parent: `validate_n_cores()` rejects values above `.Machine$integer.max` (`653323f`); `build_vrt_from_template()` reads the size of an overview from the first source with the `OVERVIEW_LEVEL` open option (`d84be30`), and a level that cannot be opened errors with GDAL's message (`8f164a4`); `crop_vrt_parallel()` writes crops that spill to disk into terra's `tempdir` (`93b65e7`), named `spat_*.tif` so that `terra::tmpFiles()` finds them (`821bb8a`); version `2.2.0.9020` (`7035574`); test order (`15518aa`). PR #108 opened; replied on the 4 threads of #105.
