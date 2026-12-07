@@ -49,3 +49,23 @@ are in `dev_notes/` (start with `summary.md` and `handover.md`).
   the worst case. Include them in every benchmark of point extraction. On
   `dev` before `speedreview2`, 100 such locations over `Krapp2021` took
   39 minutes: run slow baselines once, not three times.
+
+## Parallel workers (`n_cores`)
+
+- `parallel_lapply()` forks the workers on Linux and macOS
+  (`mclapply()`) and starts a PSOCK cluster on Windows.
+- Forked workers must not write with GDAL's threads. terra (1.9-60)
+  writes compressed GeoTIFFs with GDAL's `NUM_THREADS` (16) when
+  `terraOptions(parallel = TRUE)`, its default, and GDAL then keeps a
+  pool of threads in the session; a forked child inherits the pool but
+  not its threads, so its first write (e.g. a crop too big for memory)
+  waits for ever. Workers that may write set
+  `terraOptions(parallel = FALSE)` (PR #109). A test of this needs a
+  GeoTIFF of 100 rows or more written in the test process first: 10 x 10
+  files do not start the pool.
+- A function sent to PSOCK workers takes its environment with it. Keep
+  terra objects out of it (a `SpatExtent` or a `SpatVector` serialises to
+  about 41 MB, as it carries terra's Rcpp module; send `as.vector(ext)` or
+  `terra::wrap(x)`), and force the arguments it uses (an unevaluated
+  argument carries the caller's frame). Check with
+  `length(serialize(fun, NULL))`, as `test_vsi_utils.R` does.
