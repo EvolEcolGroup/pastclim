@@ -55,14 +55,17 @@ are in `dev_notes/` (start with `summary.md` and `handover.md`).
 - `parallel_lapply()` forks the workers on Linux and macOS
   (`mclapply()`) and starts a PSOCK cluster on Windows.
 - Forked workers must not write with GDAL's threads. terra (1.9-60)
-  writes compressed GeoTIFFs with GDAL's `NUM_THREADS` (16) when
-  `terraOptions(parallel = TRUE)`, its default, and GDAL then keeps a
-  pool of threads in the session; a forked child inherits the pool but
-  not its threads, so its first write (e.g. a crop too big for memory)
-  waits for ever. Workers that may write set
-  `terraOptions(parallel = FALSE)` (PR #109). A test of this needs a
-  GeoTIFF of 100 rows or more written in the test process first: 10 x 10
-  files do not start the pool.
+  writes compressed GeoTIFFs with GDAL's `NUM_THREADS` (terra's
+  `threads`, 16) when `terraOptions(parallel = TRUE)`, its default; GDAL
+  (3.8.4) starts the pool's threads lazily, one per compressed block, and
+  keeps them. A forked child inherits the pool but not its threads: once
+  the pool is full (16 threads, e.g. after writing a 100 x 200 x 4
+  GeoTIFF; 100 x 200 x 1 starts only 10), the child's first such write
+  (e.g. a crop or resample too large for memory) waits for ever. A
+  `GDAL_NUM_THREADS` set by the user does the same. So
+  `parallel_lapply()` runs every forked worker with
+  `terraOptions(parallel = FALSE)` and `GDAL_NUM_THREADS = 1` (PR #109);
+  keep new forked code inside it. Tests of this must fill the pool first.
 - A function sent to PSOCK workers takes its environment with it. Keep
   terra objects out of it (a `SpatExtent` or a `SpatVector` serialises to
   about 41 MB, as it carries terra's Rcpp module; send `as.vector(ext)` or
