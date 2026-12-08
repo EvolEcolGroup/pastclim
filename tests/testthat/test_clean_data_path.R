@@ -41,6 +41,23 @@ test_that("clean data path", {
   for (d in cache_dirs) {
     expect_true(dir.exists(file.path(get_data_path(), d)))
   }
+
+  # VRTs of virtual CHELSA datasets built by pastclim 2.2.0 point to urls
+  # that no longer exist, so they are obsolete; the current ones are kept
+  old_vrts <- c(
+    "CHELSA_2.1_0.5m_bio01_v1.0.0_vsi.vrt",
+    "CHELSA_trace21k_1.0_0.5m_bio01_v1.0.0.vrt"
+  )
+  new_vrts <- c(
+    "CHELSA_2.1_0.5m_bio01_v1.1.0_vsi.vrt",
+    "CHELSA_trace21k_1.0_0.5m_bio01_v1.1.0.vrt"
+  )
+  for (this_vrt in c(old_vrts, new_vrts)) {
+    writeLines("<VRTDataset/>", file.path(get_data_path(), this_vrt))
+  }
+  expect_true(clean_data_path(ask = FALSE))
+  expect_false(any(old_vrts %in% list.files(get_data_path())))
+  expect_true(all(new_vrts %in% list.files(get_data_path())))
 })
 
 ################################################################################
