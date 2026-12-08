@@ -1,7 +1,7 @@
 # pastclim: handover
 
 Updated 2026-12-08 (manica01), after PR #110 (stale VRTs of virtual CHELSA
-datasets) was opened; PR #109 was merged into `dev` (`f2c8ad5`).
+datasets) was merged into `dev` (`4c23866`).
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -9,8 +9,7 @@ For the next session: read this and `summary.md` first. History is in
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9021`, `f2c8ad5`, PRs #102–#109 merged) | `main` | yes | — |
-| `stale_vrt` | PR #110: VRTs of virtual CHELSA datasets renamed `v1.1.0` (list v2.3.2), `with_vrt_check()` for unreachable remote files; version `2.2.0.9022`; tip `0ae5a75` + notes | `dev` `f2c8ad5` | yes | no (PR #110) |
+| `dev` | active development branch (`2.2.0.9022`, `4c23866`, PRs #102–#110 merged) | `main` | yes | — |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
 
@@ -21,25 +20,16 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Merge PR #110 (stale VRTs of virtual CHELSA datasets)
+### 1. **P2** [claude] Check that the WorldClim url tests pass again
 
-- **Branch:** `stale_vrt` (checkout `~/git/pastclim` on manica01), 3 code
-  commits on `dev` `f2c8ad5`: `75962c7` renames the VRTs of all 3575
-  `*_vsi` CHELSA entries of `data-raw/data_files/dataset_list_included.csv`
-  to `_v1.1.0` (version 1.1.0, list v2.3.2; `R/sysdata.rda` regenerated
-  with `data-raw/make_data/make_internal_datasets.R`; bump `2.2.0.9022`);
-  `178fefc` `with_vrt_check()` in `R/vsi_utils.R`, used in
-  `region_series()` and `location_slice_from_region_series()`; `0ae5a75`
-  live test of the rebuild in `test_download_dataset.R`.
-- **Why:** VRTs built by pastclim 2.2.0 point to CHELSA urls that give 404
-  (`envicloud/...`); with unchanged names they were never rebuilt and users
-  had to delete them by hand.
-- **State:** each new test fails on its parent; full suite 0 failures
-  with `PASTCLIM_CHECK_URLS=false` (manica01); live tests of the three
-  changed test files pass. CI and CodeRabbit not yet seen.
-- **Do:** watch CI and CodeRabbit; answer or fix any comment (one commit
-  each); squash-merge on Andrea's approval; delete the branch.
-- **Done when:** merged.
+- **Why:** `geodata.ucdavis.edu` has been down for days (2026-12-08):
+  `test-coverage` fails its 32 WorldClim url checks
+  (`test_filenames_worldclim_present.R`, `test_filenames_worldclim_future.R`)
+  on every PR, and PR #110 was merged over them.
+- **Do:** `curl -sI https://geodata.ucdavis.edu/climate/worldclim/2_1/base/wc2.1_10m_bio.zip`;
+  once it answers, re-run `test-coverage` on `dev`; if the server has moved
+  instead, update the WorldClim urls.
+- **Done when:** `test-coverage` is green on `dev`.
 
 ### 2. **P3** [cleanup] Remove the leftovers of PR #109 and the old HYDE branches
 
@@ -62,8 +52,8 @@ The next steps of `summary.md`, in the same order and with the same labels.
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
-- **Do:** after PR #110 (CRAN users' CHELSA `_vsi` VRTs are broken until
-  then); run the `submit-to-cran` checklist (R CMD check `--as-cran`,
+- **Do:** now that PR #110 is merged (CRAN users' CHELSA `_vsi` VRTs are
+  broken until the release); run the `submit-to-cran` checklist (R CMD check `--as-cran`,
   spelling, URLs, win/mac-builder, R-hub). Then update the `dataset_list`
   branch too (left alone until the release, Andrea, 2026-12-06: CRAN 2.2.0
   code given the new names would rebuild VRTs with the dead urls).

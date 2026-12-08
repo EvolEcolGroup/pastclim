@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-08 (manica01): PR #110 merged
+
+- **Done:** CodeRabbit's one comment (restart R before the rebuild, as `.onLoad()` keeps the dataset list option) fixed in the NEWS item (`af6e03f`) and in `with_vrt_check()`'s error (`c1aed4e`, Andrea). Squash-merged into `dev` as `4c23866` (`2.2.0.9022`); `stale_vrt` deleted.
+- **Result:** R CMD check green on macOS, Windows, Ubuntu oldrel-1 and no-suggests; `test-coverage` failed only on the 32 WorldClim url checks (`geodata.ucdavis.edu` down for days); two Ubuntu jobs still queued; CodeRabbit skipped the two wording commits (review limit).
+- **Decisions:** Andrea merged despite the WorldClim failures (admin override), as the server has been down for a couple of days.
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-08 (manica01): PR #110 opened: stale VRTs of virtual CHELSA datasets
 
 - **Problem (Andrea):** users with VRTs of virtual CHELSA datasets built by pastclim 2.2.0 had to delete them by hand. Cause: the VRTs point to CHELSA urls that now give 404 (`envicloud/chelsa/chelsa_V1/chelsa_trace`, `envicloud/chelsa/chelsa_V2/GLOBAL`), and `dev` changed the urls but not the VRT names, so `download_dataset()` skipped them, the readers failed in terra ("cannot read values"), and `clean_data_path()` kept them.
