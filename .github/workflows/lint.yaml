@@ -29,8 +29,13 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::lintr, local::.
+          dependencies: '"hard"'
+          extra-packages: any::lintr
           needs: lint
+
+      - name: Install pastclim for object_usage_linter
+        run: R CMD INSTALL --no-multiarch --no-byte-compile --no-help .
+        shell: bash
 
       - name: Lint
         run: lintr::lint_package()
