@@ -2,6 +2,15 @@
 
 ## pastclim (development version)
 
+- fix virtual CHELSA datasets (`*_vsi`) built with pastclim 2.2.0, whose
+  VRT files point to urls that no longer exist: the VRTs now have new
+  names (`v1.1.0`): restart R, then
+  [`download_dataset()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.md)
+  rebuilds them and
+  [`clean_data_path()`](https://evolecolgroup.github.io/pastclim/dev/reference/clean_data_path.md)
+  removes the old ones
+- reads of a virtual dataset whose remote files cannot be reached now
+  stop with an error that says how to rebuild its VRT files
 - add coarser virtual CHELSA 2.1 resolutions (`1m`, `2m`, `4m`, and
   `8m`, e.g. `CHELSA_2.1_8m_vsi` and
   `CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi`) reading precomputed
