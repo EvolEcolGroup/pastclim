@@ -24,6 +24,12 @@ skip_if_not_checking_urls <- function() {
 # error such as a connection timeout. To avoid failing the tests of the file
 # names for a server hiccup, each url is tried up to `tries` times, `wait`
 # seconds apart; an error counts as a failed attempt.
+#
+# A server that cannot be reached at all is down, not moved (e.g.
+# geodata.ucdavis.edu for WorldClim for days in December 2026, which failed
+# every check after about 100 s each): after a failed attempt, if the server
+# does not answer, the test is skipped. A server that answers, even with an
+# error such as 404, is checked as usual, so files that have moved still fail.
 url_is_valid_retry <- function(url, tries = 3, wait = 5) {
   for (i in seq_len(tries)) {
     # an error (e.g. a timeout) is treated as an invalid answer
@@ -31,10 +37,42 @@ url_is_valid_retry <- function(url, tries = 3, wait = 5) {
     if (isTRUE(valid)) {
       return(TRUE)
     }
+    skip_if_server_down(url)
     # wait before the next attempt (but not after the last one)
     if (i < tries) {
       Sys.sleep(wait)
     }
   }
   FALSE
+}
+
+# Skip the test if the server of a url cannot be reached at all.
+#
+# The server's root is asked for its headers: any answer, even an error status,
+# means that the server is up; a failure to connect (or to resolve its name)
+# within `connecttimeout` seconds means that it is down.
+skip_if_server_down <- function(url, connecttimeout = 10) {
+  parsed <- curl::curl_parse_url(url)
+  server_url <- paste0(parsed$scheme, "://", parsed$host, "/")
+  reached <- tryCatch(
+    {
+      curl::curl_fetch_memory(
+        server_url,
+        handle = curl::new_handle(
+          nobody = TRUE,
+          connecttimeout = connecttimeout,
+          timeout = 30
+        )
+      )
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  if (!reached) {
+    testthat::skip(paste0(
+      "the server ", parsed$host, " cannot be reached (down?), so its urls ",
+      "are not checked"
+    ))
+  }
+  invisible(TRUE)
 }

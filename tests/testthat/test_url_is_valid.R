@@ -78,3 +78,18 @@ test_that("download_or_explain() explains servers that cannot be reached", {
     "^The requested URL returned error: 404$"
   )
 })
+
+test_that("url checks skip servers that are down, but not moved files", {
+  skip_if_not_checking_urls()
+  # a file missing from a server that answers still fails the check
+  expect_false(url_is_valid_retry(
+    "https://zenodo.org/records/23208896/files/no_such_file.nc",
+    tries = 1
+  ))
+  # a server that cannot be reached skips the test that checks it
+  expect_condition(
+    url_is_valid_retry("https://pastclim-test.invalid/file.zip", tries = 1),
+    "pastclim-test.invalid cannot be reached",
+    class = "skip"
+  )
+})
