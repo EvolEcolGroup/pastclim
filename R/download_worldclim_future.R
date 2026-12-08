@@ -51,7 +51,8 @@ download_worldclim_future <- function(dataset, bio_var, filename = NULL) {
     success = logical(length(download_url))
   )
   for (i in seq_along(download_url)) {
-    download_res$url[i] <- curl::curl_download(download_url[i],
+    # (explaining the error if the server cannot be reached)
+    download_res$url[i] <- download_or_explain(download_url[i],
       destfile = worldclim_url[i],
       quiet = FALSE
     )
