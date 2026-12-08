@@ -634,3 +634,64 @@ test_that("CHELSA 2.1 coarse VSI overview datasets work end-to-end", {
   )
   expect_true(all(ls_fut$temperature_01 > -30 & ls_fut$temperature_01 < 30))
 })
+
+test_that("with_vrt_check() explains reads of VRTs whose files have moved", {
+  # a VRT of two bands from a small local file
+  tif_file <- tempfile(fileext = ".tif")
+  vrt_file <- tempfile(fileext = ".vrt")
+  on.exit(unlink(c(tif_file, vrt_file)), add = TRUE)
+  r <- terra::rast(nrows = 4, ncols = 4, vals = 1:16)
+  terra::writeRaster(r, tif_file)
+  build_vrt_from_template(c(tif_file, tif_file), vrt_file)
+  # a VRT of local files has no remote source
+  expect_null(vrt_first_remote_source(vrt_file))
+  # a read that works is returned unchanged, without any request
+  expect_identical(with_vrt_check(1:3, vrt_file), 1:3)
+  # without remote sources, the original error is raised again
+  expect_error(with_vrt_check(stop("local failure"), vrt_file), "local failure")
+
+  # point the bands to the url of CHELSA-TraCE21k used by pastclim 2.2.0,
+  # which no longer exists
+  old_url <- paste0(
+    "https://os.zhdk.cloud.switch.ch/envicloud/chelsa/chelsa_V1/",
+    "chelsa_trace/bio/CHELSA_TraCE21k_bio01_20_V1.0.tif"
+  )
+  vrt_xml <- xml2::read_xml(vrt_file)
+  for (src_node in xml2::xml_find_all(vrt_xml, ".//SourceFilename")) {
+    xml2::xml_text(src_node) <- paste0("/vsicurl/", old_url)
+    xml2::xml_set_attr(src_node, "relativeToVRT", "0")
+  }
+  xml2::write_xml(vrt_xml, vrt_file)
+  expect_identical(vrt_first_remote_source(vrt_file), old_url)
+
+  skip_if_not_checking_urls()
+  # the failed read is explained, and the original error kept
+  expect_error(
+    with_vrt_check(stop("cannot read values"), vrt_file),
+    "cannot be reached.*clean_data_path.*download_dataset.*cannot read values"
+  )
+  # also when extracting locations from a series of the old VRT
+  old_series <- terra::sds(list(bio01 = terra::rast(vrt_file)))
+  time_bp(old_series) <- c(0, -100)
+  expect_error(
+    suppressWarnings(location_slice_from_region_series(
+      x = data.frame(longitude = 0, latitude = 0),
+      time_bp = 0,
+      region_series = old_series,
+      nn_interpol = FALSE
+    )),
+    "cannot be reached"
+  )
+  # a source that can be reached gives the original error
+  vrt_xml <- xml2::read_xml(vrt_file)
+  for (src_node in xml2::xml_find_all(vrt_xml, ".//SourceFilename")) {
+    xml2::xml_text(src_node) <- paste0(
+      "/vsicurl/", sub("envicloud/chelsa/chelsa_V1", "chelsav1", old_url)
+    )
+  }
+  xml2::write_xml(vrt_xml, vrt_file)
+  expect_error(
+    with_vrt_check(stop("another failure"), vrt_file),
+    "^another failure$"
+  )
+})
