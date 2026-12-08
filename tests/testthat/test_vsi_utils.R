@@ -668,7 +668,10 @@ test_that("with_vrt_check() explains reads of VRTs whose files have moved", {
   # the failed read is explained, and the original error kept
   expect_error(
     with_vrt_check(stop("cannot read values"), vrt_file),
-    "cannot be reached.*clean_data_path.*download_dataset.*cannot read values"
+    paste0(
+      "cannot be reached.*restart R.*clean_data_path.*download_dataset",
+      ".*cannot read values"
+    )
   )
   # also when extracting locations from a series of the old VRT
   old_series <- terra::sds(list(bio01 = terra::rast(vrt_file)))

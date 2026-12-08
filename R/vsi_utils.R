@@ -181,9 +181,9 @@ with_vrt_check <- function(expr, vrt_file) {
         remote_url, " cannot be reached.\n",
         "Either the server is down at the moment, or the files have moved ",
         "(VRTs built by pastclim 2.2.0 or earlier point to old CHELSA urls). ",
-        "If the problem persists, update pastclim, remove the obsolete VRTs ",
-        "with `clean_data_path()` (or delete this file), and rebuild them ",
-        "with `download_dataset()`.\n",
+        "If the problem persists, update pastclim and restart R, then remove ",
+        "the obsolete VRTs with `clean_data_path()` (or delete this file), ",
+        "and rebuild them with `download_dataset()`.\n",
         "The original error was: ", conditionMessage(e),
         call. = FALSE
       )
