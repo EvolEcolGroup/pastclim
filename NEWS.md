@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `download_dataset()`: when a server cannot be reached (e.g. WorldClim's), stop with an error that says the server may be down and to try again later, with WorldClim's own notice of the outage
 * fix virtual CHELSA datasets (`*_vsi`) built with pastclim 2.2.0, whose VRT files point to urls that no longer exist: the VRTs now have new names (`v1.1.0`): restart R, then `download_dataset()` rebuilds them and `clean_data_path()` removes the old ones
 * reads of a virtual dataset whose remote files cannot be reached now stop with an error that says how to rebuild its VRT files
 * add coarser virtual CHELSA 2.1 resolutions (`1m`, `2m`, `4m`, and `8m`, e.g. `CHELSA_2.1_8m_vsi` and `CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi`) reading precomputed Cloud-Optimized GeoTIFF overviews directly from `chelsa02` for much faster and smaller regional/global extractions

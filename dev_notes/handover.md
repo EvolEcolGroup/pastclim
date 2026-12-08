@@ -1,7 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-08 (manica01), after PR #110 (stale VRTs of virtual CHELSA
-datasets) was merged into `dev` (`4c23866`).
+Updated 2026-12-08 (manica01), after PR #111 (servers that are down) was
+opened; PR #110 is merged into `dev` (`4c23866`).
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -10,6 +10,7 @@ For the next session: read this and `summary.md` first. History is in
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9022`, `4c23866`, PRs #102–#110 merged) | `main` | yes | — |
+| `server_down` | PR #111: `download_or_explain()` and url tests skipped when a server is down; version `2.2.0.9023` | `dev` `b64b152` | yes | no (PR #111) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
 
@@ -20,16 +21,22 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [claude] Check that the WorldClim url tests pass again
+### 1. **P2** [review] Merge PR #111 (servers that are down)
 
-- **Why:** `geodata.ucdavis.edu` has been down for days (2026-12-08):
-  `test-coverage` fails its 32 WorldClim url checks
-  (`test_filenames_worldclim_present.R`, `test_filenames_worldclim_future.R`)
-  on every PR, and PR #110 was merged over them.
-- **Do:** `curl -sI https://geodata.ucdavis.edu/climate/worldclim/2_1/base/wc2.1_10m_bio.zip`;
-  once it answers, re-run `test-coverage` on `dev`; if the server has moved
-  instead, update the WorldClim urls.
-- **Done when:** `test-coverage` is green on `dev`.
+- **Branch:** `server_down` (checkout `~/git/pastclim` on manica01), on
+  `dev` `b64b152`: `9d65ff1` `download_or_explain()` in
+  `R/url_is_valid.R` (used by `download_worldclim_present()`,
+  `download_worldclim_future()` and `download_dataset()`); `b1fd568`
+  `skip_if_server_down()` in `tests/testthat/helper-url_is_valid_retry.R`,
+  called by `url_is_valid_retry()`; tests in `test_url_is_valid.R`.
+- **State:** full suite 0 failures with live url checks on manica01
+  (WorldClim tests skipped: `geodata.ucdavis.edu` down since about
+  2026-12-06). CI and CodeRabbit not yet seen.
+- **Do:** watch CI and CodeRabbit, answer or fix comments (one commit
+  each), squash-merge on Andrea's approval, delete the branch. Once
+  `geodata.ucdavis.edu` is back, check that the WorldClim url tests pass
+  (they now skip while it is down).
+- **Done when:** merged.
 
 ### 2. **P3** [cleanup] Remove the leftovers of PR #109 and the old HYDE branches
 

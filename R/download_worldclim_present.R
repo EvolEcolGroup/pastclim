@@ -40,7 +40,8 @@ download_worldclim_present <- function(dataset, bio_var, filename) {
 
   # and now download the zip file (so the url is actually a local file)
   worldclim_url <- file.path(worldclim_dir, basename(download_url))
-  curl::curl_download(download_url,
+  # (explaining the error if the server cannot be reached)
+  download_or_explain(download_url,
     destfile = worldclim_url,
     quiet = FALSE
   )

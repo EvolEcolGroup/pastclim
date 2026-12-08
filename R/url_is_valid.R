@@ -63,3 +63,60 @@ urls_are_valid <- function(urls, timeout = 30) {
   curl::multi_run(pool = pool)
   valid
 }
+
+#' Download a file, explaining failures to reach its server
+#'
+#' A wrapper around [curl::curl_download()]. If the server cannot be reached
+#' (it does not accept the connection within `curl`'s 10 seconds, or its name
+#' cannot be resolved), it stops with an error that says that the server may
+#' be down and to try again later; for the WorldClim server
+#' (`geodata.ucdavis.edu`), it adds WorldClim's own notice of the outage
+#' (`https://www.worldclim.org/noservice.txt`), as `geodata` does. Other
+#' errors (e.g. a file missing on the server) are raised unchanged.
+#'
+#' `curl` has no limit on the total time of a download (it only gives up on a
+#' transfer slower than 1 byte per second for 10 minutes), so large files on
+#' slow connections do not time out, and R's `timeout` option (used by
+#' [utils::download.file()]) does not apply. Nothing is checked before the
+#' download, so downloads that work make no extra request.
+#'
+#' @param url the url of the file
+#' @param destfile the path of the downloaded file
+#' @param quiet whether to hide the progress of the download
+#' @returns `destfile`, invisibly
+#'
+#' @keywords internal
+download_or_explain <- function(url, destfile, quiet = FALSE) {
+  tryCatch(
+    curl::curl_download(url, destfile = destfile, quiet = quiet),
+    error = function(e) {
+      # http errors come from a server that answered: raise them unchanged
+      if (!inherits(e, "curl_error") ||
+            inherits(e, "curl_error_http_returned_error")) {
+        stop(e)
+      }
+      host <- curl::curl_parse_url(url)$host
+      notice <- NULL
+      # WorldClim announces its outages on a different server
+      if (identical(host, "geodata.ucdavis.edu")) {
+        notice <- tryCatch(
+          rawToChar(curl::curl_fetch_memory(
+            "https://www.worldclim.org/noservice.txt",
+            handle = curl::new_handle(connecttimeout = 5, timeout = 10)
+          )$content),
+          error = function(e2) NULL
+        )
+      }
+      stop(
+        "the server ", host, " cannot be reached, so ", basename(url),
+        " cannot be downloaded:\n", conditionMessage(e), "\n",
+        if (!is.null(notice) && nzchar(trimws(notice))) {
+          paste0("WorldClim says: ", trimws(notice), "\n")
+        },
+        "The server may be down at the moment: try again later.",
+        call. = FALSE
+      )
+    }
+  )
+  invisible(destfile)
+}
