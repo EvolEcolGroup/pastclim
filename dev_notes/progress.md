@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-08 (manica01): PR #111 opened: servers that are down
+
+- **Asked (Andrea):** how other packages handle timeouts. `geodata` 0.6-9 checks the server with a 5 s connection before each download, prints WorldClim's notice (`https://www.worldclim.org/noservice.txt`, which said the geodata server is out of service) and returns `NULL`; it raises `options(timeout)` to 6000 s at load (only for `download.file()`). WorldClimData (GitHub only) re-hosts WorldClim's current zips as GitHub release assets (piggyback), without timeout or retry handling. `curl` (8.0.0) gives up only on connecting (10 s) or below 1 byte/s for 600 s, so pastclim's downloads have no total timeout and R's `timeout` option does not apply: no option added.
+- **Done:** on `server_down` (from `dev` `b64b152`): `9d65ff1` `download_or_explain()` (in `url_is_valid.R`) explains servers that cannot be reached, with WorldClim's notice (WorldClim present and future, `download_dataset()`), version `2.2.0.9023`; `b1fd568` `url_is_valid_retry()` skips tests whose server does not answer at all (`skip_if_server_down()`). PR #111 into `dev`.
+- **Result:** full suite 0 failures with live url checks (WorldClim's two tests skip in about 20 s each, instead of 23 minutes of failures on CI).
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-08 (manica01): PR #110 merged
 
 - **Done:** CodeRabbit's one comment (restart R before the rebuild, as `.onLoad()` keeps the dataset list option) fixed in the NEWS item (`af6e03f`) and in `with_vrt_check()`'s error (`c1aed4e`, Andrea). Squash-merged into `dev` as `4c23866` (`2.2.0.9022`); `stale_vrt` deleted.
