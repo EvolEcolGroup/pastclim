@@ -153,3 +153,62 @@ parallel_lapply <- function(x, fun, n_cores = 1L) {
   on.exit(parallel::stopCluster(cl), add = TRUE)
   parallel::parLapply(cl, x, fun)
 }
+
+
+#' Evaluate a read of a VRT, explaining failures of its remote files
+#'
+#' Evaluates `expr`, which reads values from `vrt_file`. If the read fails and
+#' the first remote (`/vsicurl/`) file of the VRT cannot be reached, it stops
+#' with an error that says how to rebuild the VRT (e.g. VRTs built by
+#' pastclim 2.2.0 point to CHELSA urls that no longer exist, and terra only
+#' says that it cannot read values); otherwise the original error is raised
+#' again. The remote file is checked only after a failure, so reads that
+#' succeed make no extra requests.
+#'
+#' @param expr expression that reads values from `vrt_file`
+#' @param vrt_file path to the VRT file
+#' @returns the result of evaluating `expr`
+#' @noRd
+with_vrt_check <- function(expr, vrt_file) {
+  tryCatch(expr, error = function(e) {
+    remote_url <- vrt_first_remote_source(vrt_file)
+    # an error of the check itself (e.g. no connection) counts as unreachable
+    url_ok <- !is.null(remote_url) &&
+      isTRUE(tryCatch(url_is_valid(remote_url), error = function(e2) FALSE))
+    if (!is.null(remote_url) && !url_ok) {
+      stop(
+        "the remote files of ", vrt_file, " cannot be read:\n",
+        remote_url, " cannot be reached.\n",
+        "Either the server is down at the moment, or the files have moved ",
+        "(VRTs built by pastclim 2.2.0 or earlier point to old CHELSA urls). ",
+        "If the problem persists, update pastclim and restart R, then remove ",
+        "the obsolete VRTs with `clean_data_path()` (or delete this file), ",
+        "and rebuild them with `download_dataset()`.\n",
+        "The original error was: ", conditionMessage(e),
+        call. = FALSE
+      )
+    }
+    # not a problem of the remote files: raise the original error
+    stop(e)
+  })
+}
+
+
+#' The first remote file of a VRT
+#'
+#' @param vrt_file path to the VRT file
+#' @returns the url (without the `/vsicurl/` prefix) of the first remote
+#'   source of the VRT, or `NULL` if it has none (or cannot be parsed)
+#' @noRd
+vrt_first_remote_source <- function(vrt_file) {
+  x <- tryCatch(xml2::read_xml(vrt_file), error = function(e) NULL)
+  if (is.null(x)) {
+    return(NULL)
+  }
+  sources <- xml2::xml_text(xml2::xml_find_all(x, ".//SourceFilename"))
+  sources <- sources[startsWith(sources, "/vsicurl/")]
+  if (length(sources) == 0L) {
+    return(NULL)
+  }
+  sub("^/vsicurl/", "", sources[1L])
+}

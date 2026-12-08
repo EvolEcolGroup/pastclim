@@ -38,6 +38,25 @@ test_that("download_dataset", {
   expect_error(download_dataset("Example"), NA)
 })
 
+test_that("download_dataset() rebuilds the VRTs of virtual CHELSA datasets", {
+  skip_if_not_checking_urls()
+  # a VRT built by pastclim 2.2.0, which points to a url that no longer exists
+  old_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.0.0_vsi.vrt")
+  writeLines("<VRTDataset/>", old_vrt)
+  expect_true(download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01"))
+  # the VRT is rebuilt under its new name, pointing to the current server
+  new_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.1.0_vsi.vrt")
+  expect_true(file.exists(new_vrt))
+  expect_match(
+    vrt_first_remote_source(new_vrt),
+    "^https://os.unil.cloud.switch.ch/chelsa02/"
+  )
+  # and the old one is obsolete
+  expect_true(clean_data_path(ask = FALSE))
+  expect_false(file.exists(old_vrt))
+  expect_true(file.exists(new_vrt))
+})
+
 test_that("download_worldclim_future names monthly VRTs correctly", {
   # build a tiny 12-band GeoTIFF locally to mock curl::curl_download offline
   mock_tif <- function(url, destfile, quiet = FALSE, ...) {

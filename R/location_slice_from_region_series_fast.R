@@ -227,12 +227,23 @@ location_slice_from_region_series <- # nolint
     # its time slice
     neighbours_values <- list()
     for (var in bio_variables) {
-      var_values <- extract_cell_layer(
-        climate_brick[[var]],
-        cells = read_cells,
-        layers = read_layers,
-        n_cores = n_cores
-      )
+      read_var <- function() {
+        extract_cell_layer(
+          climate_brick[[var]],
+          cells = read_cells,
+          layers = read_layers,
+          n_cores = n_cores
+        )
+      }
+      var_values <- if (is_vrt_raster(climate_brick[[var]])) {
+        # explain the error if the remote files of the VRT cannot be reached
+        with_vrt_check(
+          read_var(),
+          vrt_file = terra::sources(climate_brick[[var]])[1L]
+        )
+      } else {
+        read_var()
+      }
       if (!buffer) {
         # the values of the locations themselves
         locations_data[[var]] <- var_values[seq_len(n_own)]

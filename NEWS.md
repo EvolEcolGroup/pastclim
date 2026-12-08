@@ -1,4 +1,6 @@
 # pastclim (development version)
+* fix virtual CHELSA datasets (`*_vsi`) built with pastclim 2.2.0, whose VRT files point to urls that no longer exist: the VRTs now have new names (`v1.1.0`): restart R, then `download_dataset()` rebuilds them and `clean_data_path()` removes the old ones
+* reads of a virtual dataset whose remote files cannot be reached now stop with an error that says how to rebuild its VRT files
 * add coarser virtual CHELSA 2.1 resolutions (`1m`, `2m`, `4m`, and `8m`, e.g. `CHELSA_2.1_8m_vsi` and `CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi`) reading precomputed Cloud-Optimized GeoTIFF overviews directly from `chelsa02` for much faster and smaller regional/global extractions
 * speed up remote virtual (`.vrt` / `*_vsi`) CHELSA reads by temporarily configuring GDAL (`GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR`, `VSI_CACHE=TRUE`, `GDAL_HTTP_MERGE_CONSECUTIVE_RANGES=YES`) to eliminate wasted sidecar HTTP 404 probes, and add `n_cores` parallel fetching to `make_custom_nc()`, `region_series()`, `location_series()`, `location_slice()`, and `location_slice_from_region_series()`
 * `location_slice()` and `location_series()` are much faster for locations spread around the globe with `Krapp2021` (100 locations at different time steps: about 6 s rather than 39 minutes)

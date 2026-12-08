@@ -192,17 +192,21 @@ region_series <-
       if (use_vsi_opts && n_cores > 1L && length(target_idx) > 1L &&
             (!is.null(ext) || !is.null(crop))) {
         # crop band chunks concurrently over multiple HTTP/1.1 connections
-        var_brick <- crop_vrt_parallel(
-          vrt_file = this_file,
-          band_indices = target_idx,
-          var_times = time_bp(var_brick)[target_idx],
-          var_names = names(var_brick)[target_idx],
-          bio_var_pastclim = this_var,
-          var_longname = this_var_longname,
-          var_units = this_var_units,
-          ext = ext,
-          crop = crop,
-          n_cores = n_cores
+        # (explaining the error if the remote files cannot be reached)
+        var_brick <- with_vrt_check(
+          crop_vrt_parallel(
+            vrt_file = this_file,
+            band_indices = target_idx,
+            var_times = time_bp(var_brick)[target_idx],
+            var_names = names(var_brick)[target_idx],
+            bio_var_pastclim = this_var,
+            var_longname = this_var_longname,
+            var_units = this_var_units,
+            ext = ext,
+            crop = crop,
+            n_cores = n_cores
+          ),
+          vrt_file = this_file
         )
       } else {
         read_and_crop <- function() {
@@ -223,7 +227,11 @@ region_series <-
           var_brick
         }
         var_brick <- if (use_vsi_opts) {
-          with_vsi_gdal_opts(read_and_crop())
+          # explain the error if the remote files cannot be reached
+          with_vrt_check(
+            with_vsi_gdal_opts(read_and_crop()),
+            vrt_file = this_file
+          )
         } else {
           read_and_crop()
         }

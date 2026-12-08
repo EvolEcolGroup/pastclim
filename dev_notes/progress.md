@@ -2,6 +2,14 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-08 (manica01): PR #110 opened: stale VRTs of virtual CHELSA datasets
+
+- **Problem (Andrea):** users with VRTs of virtual CHELSA datasets built by pastclim 2.2.0 had to delete them by hand. Cause: the VRTs point to CHELSA urls that now give 404 (`envicloud/chelsa/chelsa_V1/chelsa_trace`, `envicloud/chelsa/chelsa_V2/GLOBAL`), and `dev` changed the urls but not the VRT names, so `download_dataset()` skipped them, the readers failed in terra ("cannot read values"), and `clean_data_path()` kept them.
+- **Done:** on `stale_vrt` (from `dev` `f2c8ad5`, PR #109 merged): `75962c7` renames the VRTs of all 3575 `*_vsi` CHELSA entries to `v1.1.0` (list v2.3.2, `sysdata.rda` regenerated, version `2.2.0.9022`); `178fefc` `with_vrt_check()` (in `vsi_utils.R`): after a failed VRT read, one HEAD on the first `/vsicurl/` source, and a clear error saying how to rebuild (wraps `region_series()` and `location_slice_from_region_series()`); `0ae5a75` live test of the rebuild. PR #110 into `dev`.
+- **Result:** each new test fails on its parent; full suite 0 failures with `PASTCLIM_CHECK_URLS=false` (with live checks, only `geodata.ucdavis.edu` timeouts and one transient Zenodo failure for HYDE, which answered 200 afterwards).
+- **Decisions:** Andrea chose new names (`v1.1.0`) over checking the urls of existing VRTs; the `dataset_list` branch is left alone until the release (CRAN 2.2.0 code would rebuild dead urls under the new names).
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-07 (laptopX1): PR #109: the hang fixed for every forked worker
 
 - **Done:** the independent check confirmed `772446c`–`1cd5db5`, and found the same hang in `make_custom_nc()`'s forked workers (crop, resample), a second trigger (a `GDAL_NUM_THREADS` set by the user) and a wrong trigger in `772446c`'s message. `7c715fc` relaxes the worker-size test to 10 MB (CI installs with `R_KEEP_PKG_SOURCE=yes`: 1.15 MB); `654cdd0` turns off terra's `parallel` in every forked worker of `parallel_lapply()` (the per-worker lines of `crop_vrt_parallel()` removed); `6359789` sets `GDAL_NUM_THREADS` to 1 there. PR #109 retitled and described; CodeRabbit's review requested after its hourly limit.

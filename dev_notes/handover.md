@@ -1,7 +1,7 @@
 # pastclim: handover
 
-Updated 2026-12-07 (laptopX1), after PR #108 was merged and PR #109
-(`crop_vrt_parallel()` fixes) was opened.
+Updated 2026-12-08 (manica01), after PR #110 (stale VRTs of virtual CHELSA
+datasets) was opened; PR #109 was merged into `dev` (`f2c8ad5`).
 For the next session: read this and `summary.md` first. History is in
 `progress.md`; designs and reports are listed in `README.md`.
 
@@ -9,9 +9,10 @@ For the next session: read this and `summary.md` first. History is in
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9020`, `5253b21`, PRs #102–#108 merged) | `main` | yes | — |
-| `crop_vrt_fixes` | PR #109: parallel-worker fixes (hang of forked workers in `crop_vrt_parallel()` and `make_custom_nc()`, forced arguments, single write, PSOCK payload; `6359789`, version `2.2.0.9021`); worktree `/media/andrea/annex/tmp/claude/pastclim/wt_cvp` on laptopX1 | `dev` `5253b21` | yes | no (PR #109) |
+| `dev` | active development branch (`2.2.0.9021`, `f2c8ad5`, PRs #102–#109 merged) | `main` | yes | — |
+| `stale_vrt` | PR #110: VRTs of virtual CHELSA datasets renamed `v1.1.0` (list v2.3.2), `with_vrt_check()` for unreachable remote files; version `2.2.0.9022`; tip `0ae5a75` + notes | `dev` `f2c8ad5` | yes | no (PR #110) |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
+| `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
 
 The hashes in `code_review_2026-12.md` are those of the commits of PRs #102
 and #106 (listed on their pages on GitHub).
@@ -20,53 +21,52 @@ and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Merge PR #109 (parallel-worker fixes)
+### 1. **P2** [review] Merge PR #110 (stale VRTs of virtual CHELSA datasets)
 
-- **Branch:** `crop_vrt_fixes` (worktree
-  `/media/andrea/annex/tmp/claude/pastclim/wt_cvp` on laptopX1; scratch
-  library `lib_cvp` with the tip installed, for lint), 8 commits on `dev`
-  `5253b21`, tip `6359789`, version `2.2.0.9021` (bump in `94d819e`, then
-  follow-ups).
-- **State:** `772446c` + `654cdd0` + `6359789` forked workers hung for
-  ever when they wrote a GeoTIFF (a crop or resample too large for memory)
-  once GDAL's pool of threads was full in the session (16 threads, e.g.
-  after a 100 x 200 x 4 GeoTIFF), or with a user's `GDAL_NUM_THREADS`:
-  `parallel_lapply()` now runs forked workers with
-  `terraOptions(parallel = FALSE)` and `GDAL_NUM_THREADS = 1` (covers
-  `crop_vrt_parallel()` and `make_custom_nc()`); `8cb7260` arguments forced
-  before PSOCK workers are sent; `852a485` a spilled crop is written once
-  by forked workers (copied only from PSOCK workers); `1cd5db5` `ext` and
-  `crop` removed from the workers' environment (41.7 MB → 24 kB per PSOCK
-  worker); `7c715fc` size test at 10 MB (source references on CI). Each
-  new test fails or hangs on its parent; 2020 tests pass, 0 lints; two
-  independent checks confirmed every commit. CI green on `6359789`
-  (codecov patch 100%); CodeRabbit reviewed up to `6359789` with no
-  comments (merge risk minimal).
-- **Do:** squash-merge on Andrea's approval (any new comment: answer or
-  fix it, one commit each, checked by an independent agent; the bump stays
-  `2.2.0.9021`); if a Windows machine is available, run
-  `region_series()` on a CHELSA `_vsi` dataset with `n_cores = 2` and
-  `ext` there (the PSOCK path was only simulated on Linux); then remove `wt_cvp`, `lib_cvp`, `lib_cr105` and
-  `verify_cvp/`, and delete the branch.
+- **Branch:** `stale_vrt` (checkout `~/git/pastclim` on manica01), 3 code
+  commits on `dev` `f2c8ad5`: `75962c7` renames the VRTs of all 3575
+  `*_vsi` CHELSA entries of `data-raw/data_files/dataset_list_included.csv`
+  to `_v1.1.0` (version 1.1.0, list v2.3.2; `R/sysdata.rda` regenerated
+  with `data-raw/make_data/make_internal_datasets.R`; bump `2.2.0.9022`);
+  `178fefc` `with_vrt_check()` in `R/vsi_utils.R`, used in
+  `region_series()` and `location_slice_from_region_series()`; `0ae5a75`
+  live test of the rebuild in `test_download_dataset.R`.
+- **Why:** VRTs built by pastclim 2.2.0 point to CHELSA urls that give 404
+  (`envicloud/...`); with unchanged names they were never rebuilt and users
+  had to delete them by hand.
+- **State:** each new test fails on its parent; full suite 0 failures
+  with `PASTCLIM_CHECK_URLS=false` (manica01); live tests of the three
+  changed test files pass. CI and CodeRabbit not yet seen.
+- **Do:** watch CI and CodeRabbit; answer or fix any comment (one commit
+  each); squash-merge on Andrea's approval; delete the branch.
 - **Done when:** merged.
 
-### 2. **P3** [andrea] Revoke the Zenodo token
+### 2. **P3** [cleanup] Remove the leftovers of PR #109 and the old HYDE branches
+
+- **Do:** on laptopX1, remove the worktree
+  `/media/andrea/annex/tmp/claude/pastclim/wt_cvp`, the scratch libraries
+  `lib_cvp`, `lib_cr105` and `verify_cvp/` (if still there), and the local
+  `crop_vrt_fixes`; delete `hyde-zenodo`, `fix_hyde` and `hyde_fix` (local
+  and origin) after checking with `git cherry dev <branch>` that nothing is
+  left in them, with Andrea's OK.
+- **Done when:** removed.
+
+### 3. **P3** [andrea] Revoke the Zenodo token
 
 - **Do:** revoke it at https://zenodo.org/account/settings/applications/
   and delete `~/.config/zenodo/token` on laptopX1, unless more uploads are
   planned.
 - **Done when:** revoked.
 
-### 3. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
+### 4. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
-- **Do:** after PR #109 (it fixes a hang of the new `n_cores`); the
-  Krapp2021 fix is in `dev` (PR #107); run the
-  `submit-to-cran` checklist (R CMD check `--as-cran`, spelling, URLs,
-  win/mac-builder, R-hub). The fixed biome file reaches CRAN users with it; then
-  update the `dataset_list` branch too (left alone until the release,
-  Andrea, 2026-12-06).
+- **Do:** after PR #110 (CRAN users' CHELSA `_vsi` VRTs are broken until
+  then); run the `submit-to-cran` checklist (R CMD check `--as-cran`,
+  spelling, URLs, win/mac-builder, R-hub). Then update the `dataset_list`
+  branch too (left alone until the release, Andrea, 2026-12-06: CRAN 2.2.0
+  code given the new names would rebuild VRTs with the dead urls).
 - **Done when:** Package passes all CRAN pre-submission checks.
 
 ## Desktop queue
@@ -131,6 +131,8 @@ None currently queued.
   merge_method=squash` (admin: bypasses the required review).
 - terra bug, not reported: negative years written to a GeoTIFF come back
   as year 0 (CRAN and master, December 2026).
+- Note on URL checks: on 2026-12-08 `geodata.ucdavis.edu` (WorldClim
+  future) timed out for the whole run on manica01.
 - Note on CI: the live URL checks in `test-coverage` fail when a data host
   is briefly down (Zenodo and PaleoClim on 2026-12-06); check the host, then
   re-run the failed job (`gh run rerun <id> --failed`).
