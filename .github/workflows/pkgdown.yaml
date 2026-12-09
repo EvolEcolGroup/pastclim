@@ -32,13 +32,17 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, local::.
+          extra-packages: any::pkgdown
           needs: website
           
 #      - name: Get dev terra for dev pastclim
 #        if: ${{ github.base_ref == 'dev' }} || ${{ github.ref_name == 'dev' }}
 #        run: install.packages('terra', repos='https://rspatial.r-universe.dev')
 #        shell: Rscript {0}
+
+      - name: Install pastclim to use it when building the site
+        run: R CMD INSTALL --no-multiarch .
+        shell: bash
 
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
