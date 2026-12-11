@@ -214,6 +214,8 @@ idw_interp_gstat <- function(x, x_gap, nmax, set, ...) {
     debug.level = 0
   )
   # put the predictions in the gaps of x, by cell (rebuilding a raster from
-  # their coordinates failed when the gaps were all in one row or column)
-  return(fill_cells(x, x_gap_df$cell, idw_pred$var1.pred))
+  # their coordinates failed when the gaps were all in one row or column);
+  # the predictions are the third column (x, y, <id>.pred, <id>.var), whose
+  # name depends on the id given to gstat
+  return(fill_cells(x, x_gap_df$cell, idw_pred[[3]]))
 }

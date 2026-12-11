@@ -167,3 +167,10 @@ test_that("idw_interp works with large inverse distance powers", {
   x_filled <- idw_interp(inputs$x, inputs$y, nmax = 3, set = list(idp = 200))
   expect_false(anyNA(terra::values(x_filled, mat = FALSE)))
 })
+
+test_that("idw_interp with method gstat accepts an id for gstat", {
+  skip_if_not_installed("gstat")
+  inputs <- make_idw_inputs()
+  x_filled <- idw_interp(inputs$x, inputs$y, method = "gstat", id = "temp")
+  expect_false(anyNA(terra::values(x_filled, mat = FALSE)))
+})
