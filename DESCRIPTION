@@ -31,6 +31,7 @@ Depends:
   terra (>= 1.9-1)
 Imports:
   curl,
+  FNN,
   lubridate,
   gstat,
   httr,
