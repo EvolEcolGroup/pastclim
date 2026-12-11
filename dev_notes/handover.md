@@ -10,6 +10,7 @@ in `progress.md`; designs and reports are listed in `README.md`.
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9023`, `dce77ee`, PRs #102–#112 merged) | `main` | yes | — |
+| `fast_idw` (local and origin) | k-d tree IDW in `idw_interp()` for `delta_compute()`/`delta_downscale()` (`2.2.0.9024`); PR into `dev` | `dev` (`9ed16282`) | yes | no |
 | `server_down`, `ci_speedup` (local and origin) | PRs #111 and #112 | `dev` | yes | yes (squash): delete with Andrea's OK |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
