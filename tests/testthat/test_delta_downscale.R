@@ -158,3 +158,12 @@ test_that("delta_downscale fills gaps with method gstat", {
   )
   expect_equal(sum(is.na(terra::values(x_down))), 0)
 })
+
+test_that("idw_interp works with large inverse distance powers", {
+  inputs <- make_idw_inputs()
+  # 1 / d^200 overflows for distances below 1, unless weights are rescaled
+  terra::ext(inputs$x) <- terra::ext(0, 0.05, 0, 0.05)
+  terra::ext(inputs$y) <- terra::ext(inputs$x)
+  x_filled <- idw_interp(inputs$x, inputs$y, nmax = 3, set = list(idp = 200))
+  expect_false(anyNA(terra::values(x_filled, mat = FALSE)))
+})

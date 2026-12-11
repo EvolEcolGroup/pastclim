@@ -160,8 +160,10 @@ idw_nn <- function(data_xy, data_values, query_xy, nmax, idp,
       }
       k <- min(n_data, 2 * k)
     }
-    # inverse distance weights for the neighbours used
-    weights <- 1 / nn$nn.dist^idp
+    # inverse distance weights for the neighbours used, relative to the
+    # nearest one (the scale cancels out, and 1 / d^idp would overflow to Inf
+    # for small distances and large powers)
+    weights <- (nn$nn.dist[, 1] / nn$nn.dist)^idp
     weights[!within] <- 0
     neighbour_values <- matrix(data_values[nn$nn.index], nrow = length(rows))
     chunk_pred <- rowSums(weights * neighbour_values) / rowSums(weights)
