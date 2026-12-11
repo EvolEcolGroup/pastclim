@@ -138,7 +138,8 @@ All on manica01, 2026-12-11, script from `dev` `dce77ee`, pastclim
 
 To reproduce (from `dev_notes/beyer2020_repackage/`, on manica01, with
 `W=~/project_temp/claude/pastclim/repackage_beyer` holding the figshare files
-and the v1.3.1 files):
+and the v1.3.1 files; both were deleted after the check, so fetch and
+regenerate them first):
 
 - `Rscript compare_beyer2020.R $W ~/.local/share/R/pastclim`: v1.3.1 cut vs
   v1.2.2, uncut vs cut, uncut vs figshare (`compare_beyer2020.log`,
@@ -165,6 +166,7 @@ and the v1.3.1 files):
   `create_internal_seas_raster.R` used only the Caspian and Black Sea.
 - **Uncut contents:** all variables (as now), or only monthly temperature and
   precipitation, as `Notes on downscaling` suggested?
-- **The v1.3.1 files of 2026-12-11** (in `$W`) are not to be published. The
-  `pastclim_downscale_Beyer` project uses temperature and precipitation of the
-  uncut monthly file; a rerun of the vegetation changes only `mo_npp` there.
+- **The v1.3.1 files of 2026-12-11** are not to be published (deleted after
+  the check). The `pastclim_downscale_Beyer` project keeps a copy of the
+  uncut monthly file and uses its temperature and precipitation; a rerun of
+  the vegetation changes only `mo_npp` there.

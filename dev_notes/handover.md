@@ -58,9 +58,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
   (climate identical to v1.2.2 and to the figshare data; uncut equal to cut
   where the cut has data), plus the vegetation against the rerun's files.
 - **Then:** publishing (Zenodo, the dataset list, the `Beyer2020`
-  documentation, NEWS) is a separate step for Andrea to decide. Delete
-  `~/project_temp/claude/pastclim/repackage_beyer/` (3.9 GB) once the
-  `pastclim_downscale_Beyer` project no longer needs its uncut monthly file.
+  documentation, NEWS) is a separate step for Andrea to decide.
 - **Done when:** the new files pass the checks and the script changes are in
   a PR.
 
@@ -110,10 +108,11 @@ None currently queued.
 
 ## Backlog
 
-- Beyer2020 v1.3.1 files of 2026-12-11 are in
-  `~/project_temp/claude/pastclim/repackage_beyer/` on manica01 (not to be
-  published: vegetation to be rerun), with the two figshare files; scripts
-  and logs of the run in `~/project_temp/claude/pastclim/scripts/`.
+- The Beyer2020 v1.3.1 files of 2026-12-11 and the figshare files were
+  deleted from manica01 after the check (rebuild: about 10 min); the
+  `pastclim_downscale_Beyer` project keeps a copy of the uncut monthly file
+  in its `data/raw/downloads/model/`. The run's scripts and logs are in
+  `~/project_temp/claude/pastclim/scripts/` (124 kB).
 - Beyer2020 `lai` metadata: pastclim says "gC per m^2", the 2021 file
   m²/m², and the values (mean 145, max about 650) look like LAI x 100.
 - terra bug, reported by Andrea as rspatial/terra#2252 (open): `NAflag<-`
