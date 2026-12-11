@@ -2,6 +2,15 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-11 (manica01): Beyer2020 v1.3.1 (uncut and cut) made and checked; vegetation to be rerun
+
+- **Asked (Andrea):** find "Beyer2020uncut" (not on manica01: only `data-raw/to_update/repackage_beyer2020 rewrite.R` makes it), run that script, and check its files against pastclim's.
+- **Done:** ran a copy of the script on manica01 (8 min; fixes: `bio_variables =` in `region_slice()`, files fetched from `ndownloader.figshare.com` as figshare's old urls return a bot check, `cdo` from the conda env `cdo`); compared v1.3.1 cut with v1.2.2 (identical to Zenodo's MD5s), uncut with cut, and uncut with the figshare files; analysed the 2020 "water bodies" and the 2021 vegetation. No code committed.
+- **Result:** every climate variable identical to v1.2.2 and to figshare (0 differences); the script takes `biome` from the 2021 file but `npp`/`lai` from the 2020 one; the 2020 `biome` 0 is exposed shelf with no simulated vegetation (99.5% sea today, `npp` = 0), and the 2021 run also raises tropical `npp`/`lai` by 20–29%.
+- **Decisions:** altitude and rugosity need not be reproduced for this check; rerun the vegetation model instead of using either file's vegetation (both Andrea).
+- **Also:** PR #111 (`e05eafe`, 2026-12-08) and PR #112 (`dce77ee`, 2026-12-09, CI only) were merged but missing from these notes; `geodata.ucdavis.edu` answers again.
+- **Notes changed:** `beyer2020_repackage.md` and `beyer2020_repackage/` (new), `handover.md`, `summary.md`, `README.md`.
+
 ## 2026-12-08 (manica01): PR #111 opened: servers that are down
 
 - **Asked (Andrea):** how other packages handle timeouts. `geodata` 0.6-9 checks the server with a 5 s connection before each download, prints WorldClim's notice (`https://www.worldclim.org/noservice.txt`, which said the geodata server is out of service) and returns `NULL`; it raises `options(timeout)` to 6000 s at load (only for `download.file()`). WorldClimData (GitHub only) re-hosts WorldClim's current zips as GitHub release assets (piggyback), without timeout or retry handling. `curl` (8.0.0) gives up only on connecting (10 s) or below 1 byte/s for 600 s, so pastclim's downloads have no total timeout and R's `timeout` option does not apply: no option added.

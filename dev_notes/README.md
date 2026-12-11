@@ -14,3 +14,7 @@
 ## terra
 
 - `terra_naflag_copy.md` — report for `rspatial/terra`, with a reprex: `NAflag<-` changes every copy of a SpatRaster (terra 1.9-60 and 1.9-64); filed as rspatial/terra#2252.
+
+## Datasets
+
+- `beyer2020_repackage.md` — the new Beyer2020 files (v1.3.1, uncut and cut) of `data-raw/to_update/repackage_beyer2020 rewrite.R`: what the script does and must fix, the December 2026 check against v1.2.2, the 2020 "water bodies" artefact and the 2021 vegetation; scripts, logs and maps in `beyer2020_repackage/`.
