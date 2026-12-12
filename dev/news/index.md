@@ -2,6 +2,13 @@
 
 ## pastclim (development version)
 
+- [`download_etopo()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_etopo.md)
+  and
+  [`download_dataset()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.md)
+  (CHELSA, PaleoClim): fix error pages of the server (e.g. HTTP 503)
+  saved as the data and reported as successful downloads; the bad file
+  is now removed, with a warning or an error that gives the HTTP status
+  ([\#116](https://github.com/EvolEcolGroup/pastclim/issues/116))
 - [`region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/region_series.md)
   and
   [`region_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/region_slice.md)
