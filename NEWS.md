@@ -1,4 +1,5 @@
 # pastclim (development version)
+* reads of virtual datasets whose remote files cannot be reached now tell a server that does not respond (try again later) from files that have moved (rebuild the VRT files), also in `make_custom_nc()` with `n_cores > 1`
 * `download_dataset()` for virtual CHELSA datasets (`*_vsi`): when the server does not respond, give an error that names it and says to try again later, rather than a bare error of `curl` or an "invalid URL" that could also mean the files had moved
 * `download_dataset()` (CHELSA, PaleoClim) and `download_etopo()`: failed downloads now give an error (a warning for `download_etopo()`) that names the server, and says to try again later if it does not respond or answers with an error of its own (e.g. HTTP 503)
 * `update_dataset_list()`: when GitHub does not respond, stop with an error that names the server and says to try again later, rather than the bare error of `curl`

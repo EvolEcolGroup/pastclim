@@ -664,12 +664,51 @@ test_that("with_vrt_check() explains reads of VRTs whose files have moved", {
   xml2::write_xml(vrt_xml, vrt_file)
   expect_identical(vrt_first_remote_source(vrt_file), old_url)
 
+  # a failed read, with the status of the remote file mocked (no request is
+  # made)
+  read_with_status <- function(status_code, error = NA) {
+    with_mocked_bindings(
+      with_vrt_check(stop("cannot read values"), vrt_file),
+      url_status = function(urls, ...) {
+        data.frame(url = urls, status_code = status_code, error = error)
+      }
+    )
+  }
+  # a server that does not answer, or answers with an error of its own, may
+  # be down: the error names it and says to try again later
+  err <- expect_error(
+    read_with_status(0L, "Timeout was reached [os.zhdk.cloud.switch.ch]"),
+    paste0(
+      "^the remote files of .* cannot be read:\nthe server ",
+      "os.zhdk.cloud.switch.ch cannot be reached.*Timeout was reached.*",
+      "try again later.*The original error was: cannot read values$"
+    ),
+    class = "pastclim_server_down"
+  )
+  expect_no_match(conditionMessage(err), "clean_data_path")
+  expect_error(
+    read_with_status(503L),
+    "answered with an error \\(HTTP status 503\\).*try again later",
+    class = "pastclim_server_down"
+  )
+  # a file that is not on the server: the VRT is obsolete
+  err <- expect_error(
+    read_with_status(404L),
+    paste0(
+      "HTTP status 404.*restart R.*clean_data_path.*download_dataset",
+      ".*cannot read values"
+    )
+  )
+  expect_false(inherits(err, "pastclim_server_down"))
+  # a file that can be reached: the original error
+  expect_error(read_with_status(200L), "^cannot read values$")
+
   skip_if_not_checking_urls()
   # the failed read is explained, and the original error kept
   expect_error(
     with_vrt_check(stop("cannot read values"), vrt_file),
     paste0(
-      "cannot be reached.*restart R.*clean_data_path.*download_dataset",
+      "HTTP status 404.*restart R.*clean_data_path.*download_dataset",
       ".*cannot read values"
     )
   )
@@ -683,7 +722,7 @@ test_that("with_vrt_check() explains reads of VRTs whose files have moved", {
       region_series = old_series,
       nn_interpol = FALSE
     )),
-    "cannot be reached"
+    "HTTP status 404"
   )
   # a source that can be reached gives the original error
   vrt_xml <- xml2::read_xml(vrt_file)
