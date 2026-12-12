@@ -7,6 +7,9 @@
 #' column, named 'dataset_list_v', provides the version of this table, and the
 #' most advanced table is used.
 #'
+#' If the server of the list (GitHub) does not respond, it stops with an error
+#' that names the server and says to try again later.
+#'
 #' @param on_cran boolean to make this function run on ci tests using tempdir
 #' @returns TRUE if the dataset was updated
 #' @export
@@ -14,7 +17,9 @@
 update_dataset_list <- function(on_cran = FALSE) {
   downloaded_table <- tempfile(fileext = ".csv")
   on.exit(unlink(downloaded_table))
-  curl::curl_download("https://raw.githubusercontent.com/EvolEcolGroup/pastclim/dataset_list/dataset_list_included.csv", # nolint
+  # download the list from github (explaining the error if the server does
+  # not respond)
+  download_or_explain("https://raw.githubusercontent.com/EvolEcolGroup/pastclim/dataset_list/dataset_list_included.csv", # nolint
     destfile = downloaded_table,
     quiet = FALSE
   )

@@ -42,11 +42,42 @@ test_that("download_etopo does not keep an error page of the server (#116)", {
   local_mocked_bindings(
     multi_download = function(urls, destfiles, ...) {
       writeLines("<html>503 Service Unavailable</html>", destfiles)
-      data.frame(success = TRUE, status_code = 503, destfile = destfiles)
+      data.frame(
+        success = TRUE, status_code = 503, url = urls, error = NA,
+        destfile = destfiles
+      )
     },
     .package = "curl"
   )
   expect_warning(download_etopo(etopo_dir), "HTTP status 503")
+  expect_false(file.exists(file.path(etopo_dir, "etopo2022_1m_v1.nc")))
+  unlink(etopo_dir, recursive = TRUE)
+})
+
+test_that("download_etopo explains a server that cannot be reached", {
+  etopo_dir <- file.path(tempdir(), "etopo_no_server")
+  dir.create(etopo_dir, showWarnings = FALSE)
+  # the server does not answer (so curl writes no file)
+  local_mocked_bindings(
+    multi_download = function(urls, destfiles, ...) {
+      data.frame(
+        success = FALSE, status_code = 0, url = urls,
+        error = "Timeout was reached [www.ngdc.noaa.gov]",
+        destfile = destfiles
+      )
+    },
+    .package = "curl"
+  )
+  expect_warning(
+    download_etopo(etopo_dir),
+    paste0(
+      "the server www.ngdc.noaa.gov cannot be reached, so ",
+      "ETOPO_2022_v1_60s_N90W180_bed.nc cannot be downloaded:\n",
+      "Timeout was reached.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # no file is left behind
   expect_false(file.exists(file.path(etopo_dir, "etopo2022_1m_v1.nc")))
   unlink(etopo_dir, recursive = TRUE)
 })

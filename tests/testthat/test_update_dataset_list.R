@@ -36,3 +36,34 @@ test_that("update_dataset_list installs a newer list", {
     "already the latest version"
   )
 })
+
+test_that("update_dataset_list explains a server that does not respond", {
+  old_list <- getOption("pastclim.dataset_list")
+  config_file <- file.path(tempdir(), "dataset_list_included.csv")
+  unlink(config_file)
+  # github cannot be reached
+  local_mocked_bindings(
+    curl_download = function(url, destfile, ...) {
+      stop(structure(
+        class = c("curl_error_couldnt_connect", "curl_error", "error",
+                  "condition"),
+        list(
+          message = "Failed to connect to raw.githubusercontent.com port 443",
+          call = NULL
+        )
+      ))
+    },
+    .package = "curl"
+  )
+  expect_error(
+    update_dataset_list(on_cran = TRUE),
+    paste0(
+      "the server raw.githubusercontent.com cannot be reached, so ",
+      "dataset_list_included.csv cannot be downloaded.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # the list in use is unchanged, and none is saved
+  expect_identical(getOption("pastclim.dataset_list"), old_list)
+  expect_false(file.exists(config_file))
+})

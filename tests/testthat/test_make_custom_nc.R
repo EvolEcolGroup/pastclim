@@ -388,72 +388,131 @@ test_that("make_custom_nc supports keep_temp, resume, append, and overwrite", {
   expect_equal(get_time_bp_steps("custom", path_to_nc = out_nc), 0)
 })
 
+test_that("make_custom_nc explains remote files whose server is down", {
+  dataset <- "CHELSA_2.1_0.5m_vsi"
+  # VRTs of two variables of a virtual dataset, built from a small local file
+  # and then pointed to a server that cannot be reached
+  tif_file <- tempfile(fileext = ".tif")
+  r <- terra::rast(nrows = 4, ncols = 4, xmin = 0, xmax = 4, ymin = 0,
+                   ymax = 4, crs = "lonlat", vals = 1:16)
+  terra::writeRaster(r, tif_file)
+  vrt_files <- file.path(
+    data_path,
+    c(
+      get_var_meta("bio01", dataset)$file_name,
+      get_var_meta("bio12", dataset)$file_name
+    )
+  )
+  on.exit(unlink(c(tif_file, vrt_files)), add = TRUE)
+  for (i in seq_along(vrt_files)) {
+    build_vrt_from_template(tif_file, vrt_files[i])
+    vrt_set_meta(
+      vrt_files[i],
+      description = c("bio01", "bio12")[i], time_vector = 1990,
+      time_bp = FALSE
+    )
+    vrt_xml <- xml2::read_xml(vrt_files[i])
+    for (src_node in xml2::xml_find_all(vrt_xml, ".//SourceFilename")) {
+      xml2::xml_text(src_node) <- "/vsicurl/https://pastclim-test.invalid/a.tif"
+      xml2::xml_set_attr(src_node, "relativeToVRT", "0")
+    }
+    xml2::write_xml(vrt_xml, vrt_files[i])
+  }
+  # the server gives no answer (mocked, so that no request is made to check)
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(
+        url = urls, status_code = 0L,
+        error = "Could not resolve host: pastclim-test.invalid"
+      )
+    }
+  )
+  # the variables are read concurrently, and the error names the server (the
+  # warnings of the failed workers are not tested)
+  expect_error(
+    suppressWarnings(make_custom_nc(
+      bio_variables = c("bio01", "bio12"),
+      dataset = dataset,
+      path_to_nc = file.path(data_path, "server_down.nc"),
+      ext = c(0, 2, 0, 2),
+      n_cores = 2L,
+      verbose = FALSE
+    )),
+    "the server pastclim-test.invalid cannot be reached.*try again later",
+    class = "pastclim_server_down"
+  )
+  expect_false(file.exists(file.path(data_path, "server_down.nc")))
+})
+
 test_that("make_custom_nc downloads a tiny chunk from CHELSA VSI datasets", {
   skip_on_cran()
   skip_if_offline()
 
-  # 0.05 x 0.05 deg box at 0.5 arcmin = 6 x 6 pixels (very small chunk)
-  tiny_ext <- c(10.0, 10.05, 46.0, 46.05)
+  # (skipping the test if a server of CHELSA does not respond)
+  skip_on_server_down({
+    # 0.05 x 0.05 deg box at 0.5 arcmin = 6 x 6 pixels (very small chunk)
+    tiny_ext <- c(10.0, 10.05, 46.0, 46.05)
 
-  # 1. CHELSA 2.1 present (single time step, tiled COG on chelsa02)
-  out_c21 <- file.path(data_path, "chelsa_21_tiny.nc")
-  make_custom_nc(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "CHELSA_2.1_0.5m_vsi",
-    path_to_nc = out_c21,
-    ext = tiny_ext,
-    overwrite = TRUE,
-    verbose = FALSE
-  )
-  expect_true(file.exists(out_c21))
-  expect_true(validate_nc(out_c21))
+    # 1. CHELSA 2.1 present (single time step, tiled COG on chelsa02)
+    out_c21 <- file.path(data_path, "chelsa_21_tiny.nc")
+    make_custom_nc(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "CHELSA_2.1_0.5m_vsi",
+      path_to_nc = out_c21,
+      ext = tiny_ext,
+      overwrite = TRUE,
+      verbose = FALSE
+    )
+    expect_true(file.exists(out_c21))
+    expect_true(validate_nc(out_c21))
 
-  rs_c21_custom <- region_series(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "custom",
-    path_to_nc = out_c21
-  )
-  rs_c21_direct <- region_series(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "CHELSA_2.1_0.5m_vsi",
-    ext = tiny_ext
-  )
-  expect_equal(time_bp(rs_c21_custom), time_bp(rs_c21_direct))
-  expect_equal(
-    as.vector(terra::values(rs_c21_custom$bio01)),
-    as.vector(terra::values(rs_c21_direct$bio01)),
-    tolerance = 1e-4
-  )
-  expect_equal(
-    as.vector(terra::values(rs_c21_custom$bio12)),
-    as.vector(terra::values(rs_c21_direct$bio12)),
-    tolerance = 1e-4
-  )
+    rs_c21_custom <- region_series(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "custom",
+      path_to_nc = out_c21
+    )
+    rs_c21_direct <- region_series(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "CHELSA_2.1_0.5m_vsi",
+      ext = tiny_ext
+    )
+    expect_equal(time_bp(rs_c21_custom), time_bp(rs_c21_direct))
+    expect_equal(
+      as.vector(terra::values(rs_c21_custom$bio01)),
+      as.vector(terra::values(rs_c21_direct$bio01)),
+      tolerance = 1e-4
+    )
+    expect_equal(
+      as.vector(terra::values(rs_c21_custom$bio12)),
+      as.vector(terra::values(rs_c21_direct$bio12)),
+      tolerance = 1e-4
+    )
 
-  # 2. CHELSA-TraCE21k (two time steps, per_variable strategy)
-  out_tr <- file.path(data_path, "chelsa_trace21k_tiny.nc")
-  make_custom_nc(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
-    path_to_nc = out_tr,
-    time_bp = c(-100, 0),
-    ext = tiny_ext,
-    strategy = "per_variable",
-    overwrite = TRUE,
-    verbose = FALSE
-  )
-  expect_true(file.exists(out_tr))
-  expect_true(validate_nc(out_tr))
+    # 2. CHELSA-TraCE21k (two time steps, per_variable strategy)
+    out_tr <- file.path(data_path, "chelsa_trace21k_tiny.nc")
+    make_custom_nc(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+      path_to_nc = out_tr,
+      time_bp = c(-100, 0),
+      ext = tiny_ext,
+      strategy = "per_variable",
+      overwrite = TRUE,
+      verbose = FALSE
+    )
+    expect_true(file.exists(out_tr))
+    expect_true(validate_nc(out_tr))
 
-  rs_tr_custom <- region_series(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "custom",
-    path_to_nc = out_tr
-  )
-  expect_equal(time_bp(rs_tr_custom), c(-100, 0))
-  expect_equal(terra::nlyr(rs_tr_custom$bio01), 2)
-  expect_equal(terra::nlyr(rs_tr_custom$bio12), 2)
-  expect_true(all(is.finite(terra::values(rs_tr_custom$bio01))))
+    rs_tr_custom <- region_series(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "custom",
+      path_to_nc = out_tr
+    )
+    expect_equal(time_bp(rs_tr_custom), c(-100, 0))
+    expect_equal(terra::nlyr(rs_tr_custom$bio01), 2)
+    expect_equal(terra::nlyr(rs_tr_custom$bio12), 2)
+    expect_true(all(is.finite(terra::values(rs_tr_custom$bio01))))
+  })
 })
 
 ################################################################################

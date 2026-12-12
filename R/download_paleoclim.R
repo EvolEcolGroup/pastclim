@@ -2,6 +2,12 @@
 #'
 #' This function downloads annual and monthly variables from the Paleoclim V1.0
 #' dataset.
+#'
+#' If a download fails, the file it left (an error page of the server, or a
+#' truncated file) is removed, and it stops with an error that names the
+#' server, and says to try again later if the server may be down (see
+#' [check_downloads()]).
+#'
 #' @param dataset the name of the dataset
 #' @param bio_var the variable name
 #' @param filename (NOT USED FOR THIS FUNCTION: the data come as zip of all bio
@@ -31,15 +37,9 @@ download_paleoclim <- function(dataset, bio_var, filename = NULL) {
     destfiles = paleoclim_path
   )
   # check the http status too, as an error page of the server is saved as the
-  # file; check_downloads() removes a bad file
-  failed <- check_downloads(download_res)
-  if (any(failed)) {
-    stop(
-      "something went wrong downloading the data (HTTP status ",
-      paste(unique(download_res$status_code[failed]), collapse = ", "),
-      "); try again"
-    )
-  }
+  # file; check_downloads() removes a bad file, and stops with an error that
+  # names the server (and says to try again later if it may be down)
+  check_downloads(download_res, on_failure = "error")
 
   # create band description and time axis
   #  time_period_codes <- c("LH", "MH", "EH", "YDS", "BA", "HS1", "LIG") # nolint

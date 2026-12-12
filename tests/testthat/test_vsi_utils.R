@@ -503,85 +503,88 @@ test_that("parallel n_cores matches serial on tiny live CHELSA VSI chunks", {
 
   tiny_ext <- c(10.0, 10.05, 46.0, 46.05)
 
-  # 1. make_custom_nc parallel across variables (CHELSA 2.1 present, 1 step)
-  out_ser <- file.path(data_path, "c21_ser.nc")
-  out_par <- file.path(data_path, "c21_par.nc")
-  make_custom_nc(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "CHELSA_2.1_0.5m_vsi",
-    path_to_nc = out_ser,
-    ext = tiny_ext,
-    n_cores = 1L,
-    overwrite = TRUE,
-    verbose = FALSE
-  )
-  make_custom_nc(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "CHELSA_2.1_0.5m_vsi",
-    path_to_nc = out_par,
-    ext = tiny_ext,
-    n_cores = 2L,
-    overwrite = TRUE,
-    verbose = FALSE
-  )
-  expect_true(validate_nc(out_par))
-  rs_s <- region_series(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "custom",
-    path_to_nc = out_ser
-  )
-  rs_p <- region_series(
-    bio_variables = c("bio01", "bio12"),
-    dataset = "custom",
-    path_to_nc = out_par
-  )
-  expect_equal(
-    as.vector(terra::values(rs_p$bio01)),
-    as.vector(terra::values(rs_s$bio01))
-  )
-  expect_equal(
-    as.vector(terra::values(rs_p$bio12)),
-    as.vector(terra::values(rs_s$bio12))
-  )
+  # (skipping the test if a server of CHELSA does not respond)
+  skip_on_server_down({
+    # 1. make_custom_nc parallel across variables (CHELSA 2.1 present, 1 step)
+    out_ser <- file.path(data_path, "c21_ser.nc")
+    out_par <- file.path(data_path, "c21_par.nc")
+    make_custom_nc(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "CHELSA_2.1_0.5m_vsi",
+      path_to_nc = out_ser,
+      ext = tiny_ext,
+      n_cores = 1L,
+      overwrite = TRUE,
+      verbose = FALSE
+    )
+    make_custom_nc(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "CHELSA_2.1_0.5m_vsi",
+      path_to_nc = out_par,
+      ext = tiny_ext,
+      n_cores = 2L,
+      overwrite = TRUE,
+      verbose = FALSE
+    )
+    expect_true(validate_nc(out_par))
+    rs_s <- region_series(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "custom",
+      path_to_nc = out_ser
+    )
+    rs_p <- region_series(
+      bio_variables = c("bio01", "bio12"),
+      dataset = "custom",
+      path_to_nc = out_par
+    )
+    expect_equal(
+      as.vector(terra::values(rs_p$bio01)),
+      as.vector(terra::values(rs_s$bio01))
+    )
+    expect_equal(
+      as.vector(terra::values(rs_p$bio12)),
+      as.vector(terra::values(rs_s$bio12))
+    )
 
-  # 2. region_series and location_series parallel across bands (TraCE21k)
-  download_dataset("CHELSA_trace21k_1.0_0.5m_vsi", bio_variables = "bio01")
-  rs_tr_s <- region_series(
-    time_bp = c(-100, 0),
-    bio_variables = "bio01",
-    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
-    ext = tiny_ext,
-    n_cores = 1L
-  )
-  rs_tr_p <- region_series(
-    time_bp = c(-100, 0),
-    bio_variables = "bio01",
-    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
-    ext = tiny_ext,
-    n_cores = 2L
-  )
-  expect_equal(
-    as.vector(terra::values(rs_tr_p$bio01)),
-    as.vector(terra::values(rs_tr_s$bio01))
-  )
-  expect_equal(time_bp(rs_tr_p), time_bp(rs_tr_s))
+    # 2. region_series and location_series parallel across bands (TraCE21k)
+    download_dataset("CHELSA_trace21k_1.0_0.5m_vsi", bio_variables = "bio01")
+    rs_tr_s <- region_series(
+      time_bp = c(-100, 0),
+      bio_variables = "bio01",
+      dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+      ext = tiny_ext,
+      n_cores = 1L
+    )
+    rs_tr_p <- region_series(
+      time_bp = c(-100, 0),
+      bio_variables = "bio01",
+      dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+      ext = tiny_ext,
+      n_cores = 2L
+    )
+    expect_equal(
+      as.vector(terra::values(rs_tr_p$bio01)),
+      as.vector(terra::values(rs_tr_s$bio01))
+    )
+    expect_equal(time_bp(rs_tr_p), time_bp(rs_tr_s))
 
-  pts <- data.frame(longitude = c(10.01, 10.03), latitude = c(46.01, 46.03))
-  ls_tr_s <- location_series(
-    pts,
-    time_bp = c(-100, 0),
-    bio_variables = "bio01",
-    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
-    n_cores = 1L
-  )
-  ls_tr_p <- location_series(
-    pts,
-    time_bp = c(-100, 0),
-    bio_variables = "bio01",
-    dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
-    n_cores = 2L
-  )
-  expect_equal(ls_tr_p, ls_tr_s)
+    pts <- data.frame(longitude = c(10.01, 10.03), latitude = c(46.01, 46.03))
+    ls_tr_s <- location_series(
+      pts,
+      time_bp = c(-100, 0),
+      bio_variables = "bio01",
+      dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+      n_cores = 1L
+    )
+    ls_tr_p <- location_series(
+      pts,
+      time_bp = c(-100, 0),
+      bio_variables = "bio01",
+      dataset = "CHELSA_trace21k_1.0_0.5m_vsi",
+      n_cores = 2L
+    )
+    expect_equal(ls_tr_p, ls_tr_s)
+  })
 })
 
 test_that("CHELSA 2.1 coarse VSI overview datasets work end-to-end", {
@@ -601,38 +604,41 @@ test_that("CHELSA 2.1 coarse VSI overview datasets work end-to-end", {
     copy_example = FALSE
   )
 
-  # present 8m_vsi: bio01 + monthly temperature_01 (checks -273.15 C offset)
-  expect_true(download_dataset(
-    "CHELSA_2.1_8m_vsi",
-    bio_variables = c("bio01", "temperature_01")
-  ))
-  expect_equal(
-    get_resolution("CHELSA_2.1_8m_vsi"),
-    c(8 / 60, 8 / 60),
-    tolerance = 1e-4
-  )
-  rs_8m <- region_series(
-    bio_variables = c("bio01", "temperature_01"),
-    dataset = "CHELSA_2.1_8m_vsi",
-    ext = c(-2, 12, 45, 53)
-  )
-  expect_true(all(terra::values(rs_8m$bio01) > -40 &
-                    terra::values(rs_8m$bio01) < 40))
-  expect_true(all(terra::values(rs_8m$temperature_01) > -40 &
-                    terra::values(rs_8m$temperature_01) < 40))
+  # (skipping the test if the server of CHELSA does not respond)
+  skip_on_server_down({
+    # present 8m_vsi: bio01 + monthly temperature_01 (checks -273.15 C offset)
+    expect_true(download_dataset(
+      "CHELSA_2.1_8m_vsi",
+      bio_variables = c("bio01", "temperature_01")
+    ))
+    expect_equal(
+      get_resolution("CHELSA_2.1_8m_vsi"),
+      c(8 / 60, 8 / 60),
+      tolerance = 1e-4
+    )
+    rs_8m <- region_series(
+      bio_variables = c("bio01", "temperature_01"),
+      dataset = "CHELSA_2.1_8m_vsi",
+      ext = c(-2, 12, 45, 53)
+    )
+    expect_true(all(terra::values(rs_8m$bio01) > -40 &
+                      terra::values(rs_8m$bio01) < 40))
+    expect_true(all(terra::values(rs_8m$temperature_01) > -40 &
+                      terra::values(rs_8m$temperature_01) < 40))
 
-  # future 8m_vsi (3 time slices)
-  ds_fut <- "CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi"
-  expect_true(download_dataset(ds_fut, bio_variables = "temperature_01"))
-  expect_equal(get_time_ce_steps(ds_fut), c(2025, 2055, 2075))
-  pts <- data.frame(longitude = c(0.1, 8.5), latitude = c(51.5, 46.5))
-  ls_fut <- location_slice(
-    pts,
-    time_ce = 2055,
-    bio_variables = "temperature_01",
-    dataset = ds_fut
-  )
-  expect_true(all(ls_fut$temperature_01 > -30 & ls_fut$temperature_01 < 30))
+    # future 8m_vsi (3 time slices)
+    ds_fut <- "CHELSA_2.1_GFDL-ESM4_ssp126_8m_vsi"
+    expect_true(download_dataset(ds_fut, bio_variables = "temperature_01"))
+    expect_equal(get_time_ce_steps(ds_fut), c(2025, 2055, 2075))
+    pts <- data.frame(longitude = c(0.1, 8.5), latitude = c(51.5, 46.5))
+    ls_fut <- location_slice(
+      pts,
+      time_ce = 2055,
+      bio_variables = "temperature_01",
+      dataset = ds_fut
+    )
+    expect_true(all(ls_fut$temperature_01 > -30 & ls_fut$temperature_01 < 30))
+  })
 })
 
 test_that("with_vrt_check() explains reads of VRTs whose files have moved", {
@@ -664,12 +670,56 @@ test_that("with_vrt_check() explains reads of VRTs whose files have moved", {
   xml2::write_xml(vrt_xml, vrt_file)
   expect_identical(vrt_first_remote_source(vrt_file), old_url)
 
+  # a failed read, with the status of the remote file mocked (no request is
+  # made)
+  read_with_status <- function(status_code, error = NA) {
+    with_mocked_bindings(
+      with_vrt_check(stop("cannot read values"), vrt_file),
+      url_status = function(urls, ...) {
+        data.frame(url = urls, status_code = status_code, error = error)
+      }
+    )
+  }
+  # a server that does not answer, or answers with an error of its own, may
+  # be down: the error names it and says to try again later
+  err <- expect_error(
+    read_with_status(0L, "Timeout was reached [os.zhdk.cloud.switch.ch]"),
+    paste0(
+      "^the remote files of .* cannot be read:\nthe server ",
+      "os.zhdk.cloud.switch.ch cannot be reached.*Timeout was reached.*",
+      "try again later.*The original error was: cannot read values$"
+    ),
+    class = "pastclim_server_down"
+  )
+  expect_no_match(conditionMessage(err), "clean_data_path")
+  expect_error(
+    read_with_status(503L),
+    "answered with an error \\(HTTP status 503\\).*try again later",
+    class = "pastclim_server_down"
+  )
+  # a file that is not on the server: the VRT is obsolete
+  err <- expect_error(
+    read_with_status(404L),
+    paste0(
+      "HTTP status 404.*restart R.*clean_data_path.*download_dataset",
+      ".*cannot read values"
+    )
+  )
+  expect_false(inherits(err, "pastclim_server_down"))
+  # a file that can be reached: the original error
+  expect_error(read_with_status(200L), "^cannot read values$")
+
   skip_if_not_checking_urls()
+  # the server of the old url is that of the current files: skip the test if
+  # it does not respond (the old url gives 404, a server that works)
+  skip_if_server_down(
+    sub("envicloud/chelsa/chelsa_V1", "chelsav1", old_url)
+  )
   # the failed read is explained, and the original error kept
   expect_error(
     with_vrt_check(stop("cannot read values"), vrt_file),
     paste0(
-      "cannot be reached.*restart R.*clean_data_path.*download_dataset",
+      "HTTP status 404.*restart R.*clean_data_path.*download_dataset",
       ".*cannot read values"
     )
   )
@@ -683,7 +733,7 @@ test_that("with_vrt_check() explains reads of VRTs whose files have moved", {
       region_series = old_series,
       nn_interpol = FALSE
     )),
-    "cannot be reached"
+    "HTTP status 404"
   )
   # a source that can be reached gives the original error
   vrt_xml <- xml2::read_xml(vrt_file)

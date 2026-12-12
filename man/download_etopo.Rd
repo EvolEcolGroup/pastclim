@@ -26,3 +26,9 @@ This function downloads the ETOPO2022 global relief model at 0.5 or 1
 arc-minute (i.e. 30 or 60 arc-seconds) resolution. This is a large file
 (>1Gb).
 }
+\details{
+If the download fails, the partial or bad file (e.g. an error page of the
+server) is removed, with a warning that names the server, and says to try
+again later if the server may be down (it gave no answer, or answered with
+an error of its own, e.g. HTTP 503).
+}

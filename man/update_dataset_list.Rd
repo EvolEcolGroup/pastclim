@@ -20,3 +20,7 @@ storing the data for pastclim), download it and start using it as
 column, named 'dataset_list_v', provides the version of this table, and the
 most advanced table is used.
 }
+\details{
+If the server of the list (GitHub) does not respond, it stops with an error
+that names the server and says to try again later.
+}
