@@ -94,25 +94,25 @@ region_series <-
       check_var_in_nc(bio_variables, path_to_nc)
     }
 
-    # Fast path for custom datasets: open the single .nc file once via
-    # terra::sds() rather than reopening it once per variable.
+    # Fast path for custom datasets: open only the requested variables of the
+    # .nc file (as pastclim_rast() does). terra::sds() on the whole file would
+    # open every variable, and terra converts the dates of every time step of
+    # each variable it opens: for a file with 24 variables of 3001 time steps
+    # over 3 million years, opening all of them took 277 s with terra 1.9-50
+    # (4 s with terra 1.9-65), and opening one 23 s (0.24 s)
     if (dataset == "custom") {
-      all_sds <- terra::sds(path_to_nc)
-
-      # compute time indices once from the first requested variable
-      if (!is.null(time_bp)) {
-        times <- time_bp(all_sds[[bio_variables[1]]])
-        time_index <- time_bp_to_i_series(
-          time_bp = time_bp,
-          time_steps = times
-        )
-      } else {
-        time_index <- NULL
-      }
-
+      time_index <- NULL
       climate_spatrasters <- list()
       for (this_var in bio_variables) {
-        var_brick <- all_sds[[this_var]]
+        var_brick <- terra::rast(path_to_nc, subds = this_var)
+
+        # compute time indices once, from the first requested variable
+        if (!is.null(time_bp) && is.null(time_index)) {
+          time_index <- time_bp_to_i_series(
+            time_bp = time_bp,
+            time_steps = time_bp(var_brick)
+          )
+        }
 
         # subset to requested time steps
         if (!is.null(time_index)) {
