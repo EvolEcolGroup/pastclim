@@ -4,12 +4,19 @@
 \alias{check_downloads}
 \title{Check the downloads of \code{\link[curl:multi_download]{curl::multi_download()}}, and remove bad files}
 \usage{
-check_downloads(download_res, resume = FALSE)
+check_downloads(
+  download_res,
+  resume = FALSE,
+  on_failure = c("none", "error", "warning")
+)
 }
 \arguments{
 \item{download_res}{the data frame returned by \code{\link[curl:multi_download]{curl::multi_download()}}}
 
 \item{resume}{whether the downloads were made with \code{resume = TRUE}}
+
+\item{on_failure}{what to do if any download failed: nothing (\code{"none"},
+the default), or explain the failure with an \code{"error"} or a \code{"warning"}}
 }
 \value{
 a logical vector, \code{TRUE} for the downloads that failed
@@ -30,5 +37,12 @@ never writes to the file, which keeps what it held before (e.g. an earlier
 complete download); and a partial file that can still be resumed
 (\code{resume = TRUE}, the request did not complete, and the server did not
 answer with an error).
+
+With \code{on_failure = "error"} or \code{"warning"}, failed downloads are then
+explained with an error or a warning from \code{\link[=download_failure]{download_failure()}}, which
+names the server, and says to try again later if the server may be down
+(it gave no answer, answered with an error of its own, e.g. HTTP 503, or
+stopped answering during the transfer); an error of class
+\code{pastclim_server_down} in that case.
 }
 \keyword{internal}

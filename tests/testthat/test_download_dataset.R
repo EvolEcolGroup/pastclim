@@ -43,7 +43,10 @@ test_that("download_dataset() rebuilds the VRTs of virtual CHELSA datasets", {
   # a VRT built by pastclim 2.2.0, which points to a url that no longer exists
   old_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.0.0_vsi.vrt")
   writeLines("<VRTDataset/>", old_vrt)
-  expect_true(download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01"))
+  # (skipping the test if the server of CHELSA does not respond)
+  expect_true(skip_on_server_down(
+    download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01")
+  ))
   # the VRT is rebuilt under its new name, pointing to the current server
   new_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.1.0_vsi.vrt")
   expect_true(file.exists(new_vrt))
@@ -103,6 +106,120 @@ test_that("download_worldclim_present detects incomplete zip archives", {
     download_dataset("WorldClim_2.1_10m", bio_variables = "bio01"),
     "some files are missing from the downloaded archive"
   )
+})
+
+test_that("download_dataset() explains failed downloads of CHELSA files", {
+  chelsa_dir <- file.path(get_data_path(), "chelsa_2.1")
+  # the server stops answering after part of the file was written
+  local_mocked_bindings(
+    multi_download = function(urls, destfiles, ...) {
+      writeLines("partial", destfiles)
+      data.frame(
+        success = FALSE, status_code = 200, url = urls,
+        error = "Timeout was reached [os.unil.cloud.switch.ch]",
+        destfile = destfiles
+      )
+    },
+    .package = "curl"
+  )
+  expect_error(
+    download_dataset("CHELSA_2.1_0.5m", bio_variables = "bio01"),
+    paste0(
+      "the server os.unil.cloud.switch.ch stopped answering, so ",
+      "CHELSA_bio01_.*\\.tif cannot be downloaded:\nTimeout was reached",
+      ".*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # the partial file is kept, to be resumed, but no VRT is built
+  partial_file <- list.files(chelsa_dir, full.names = TRUE)
+  expect_length(partial_file, 1)
+  expect_false(file.exists(file.path(
+    get_data_path(), get_var_meta("bio01", "CHELSA_2.1_0.5m")$file_name
+  )))
+  unlink(partial_file)
+
+  # the server of CHELSA-TraCE21k answers with an error page, which curl
+  # appends to the file
+  local_mocked_bindings(
+    multi_download = function(urls, destfiles, ...) {
+      for (destfile in destfiles) {
+        cat("<html>503 Service Unavailable</html>", file = destfile,
+            append = TRUE)
+      }
+      data.frame(
+        success = TRUE, status_code = 503, url = urls, error = NA,
+        destfile = destfiles
+      )
+    },
+    .package = "curl"
+  )
+  trace_vrt <- file.path(get_data_path(), "trace21k_bio01.vrt")
+  expect_error(
+    download_chelsa_trace21k(
+      "CHELSA_trace21k_1.0_0.5m",
+      bio_var = "bio01", filename = trace_vrt, time_bp = c(-100, 0)
+    ),
+    paste0(
+      "the server os.zhdk.cloud.switch.ch answered with an error \\(HTTP ",
+      "status 503\\), so CHELSA_TraCE21k_bio01_.*\\.tif \\(and 1 other ",
+      "file\\) cannot be downloaded.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # the error pages are removed, and no VRT is built
+  expect_length(list.files(chelsa_dir), 0)
+  expect_false(file.exists(trace_vrt))
+})
+
+test_that("download_dataset() explains virtual datasets whose server is down", {
+  # remove the VRTs that other tests may have built, so that they are built
+  # again
+  vrt_files <- file.path(get_data_path(), c(
+    get_var_meta("bio01", "CHELSA_2.1_0.5m_vsi")$file_name,
+    get_var_meta("bio01", "CHELSA_trace21k_1.0_0.5m_vsi")$file_name
+  ))
+  unlink(vrt_files)
+  # the server of CHELSA answers with an error of its own
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(url = urls, status_code = 503L, error = NA)
+    }
+  )
+  expect_error(
+    download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01"),
+    paste0(
+      "the server os.unil.cloud.switch.ch answered with an error \\(HTTP ",
+      "status 503\\), so CHELSA_bio01_.*\\.tif cannot be read.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # no VRT is built
+  expect_false(file.exists(file.path(
+    get_data_path(), get_var_meta("bio01", "CHELSA_2.1_0.5m_vsi")$file_name
+  )))
+  # the server of CHELSA-TraCE21k cannot be reached
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(
+        url = urls, status_code = 0L,
+        error = "Could not resolve host: os.zhdk.cloud.switch.ch"
+      )
+    }
+  )
+  expect_error(
+    download_dataset("CHELSA_trace21k_1.0_0.5m_vsi", bio_variables = "bio01"),
+    paste0(
+      "the server os.zhdk.cloud.switch.ch cannot be reached, so ",
+      "CHELSA_TraCE21k_bio01_.*\\.tif \\(and 220 other files\\) cannot be ",
+      "read:\nCould not resolve host.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  expect_false(file.exists(file.path(
+    get_data_path(),
+    get_var_meta("bio01", "CHELSA_trace21k_1.0_0.5m_vsi")$file_name
+  )))
 })
 
 ################################################################################

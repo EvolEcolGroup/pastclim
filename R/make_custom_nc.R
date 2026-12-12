@@ -737,6 +737,9 @@ fetch_per_variable <- function(
 
 #' Fetch multiple VSI variables concurrently and write each to its temp .nc file
 #'
+#' If the reads fail because the remote files cannot be reached (e.g. their
+#' server is down), the error says why, as in `with_vrt_check()`.
+#'
 #' @noRd
 fetch_vars_parallel <- function(
   vars_to_fetch,
@@ -869,7 +872,12 @@ fetch_vars_parallel <- function(
     job$outpath
   }
 
-  parallel_lapply(jobs, worker_fn, n_cores = n_workers)
+  # (explaining the error if the remote files of the VRTs cannot be reached,
+  # e.g. because their server is down)
+  with_vrt_check(
+    parallel_lapply(jobs, worker_fn, n_cores = n_workers),
+    vrt_file = jobs[[1]]$vrt_file
+  )
 
   if (verbose) {
     for (v in vars_to_fetch) {

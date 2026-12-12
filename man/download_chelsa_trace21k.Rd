@@ -28,5 +28,12 @@ v1.0 dataset.
 As this dataset is huge, we should not download all files in most situations.
 For this reason, time_bp has to be set for downloading (but it is allowed for
 virtual datasets)
+
+If a download fails, its bad file is removed (a partial file is kept, to be
+resumed), and it stops with an error that names the server, and says to try
+again later if the server may be down (see \code{\link[=check_downloads]{check_downloads()}}). For a
+virtual dataset, nothing is downloaded, but the remote files must be
+reached: if any cannot, it stops with an error that names the server in the
+same way (see \code{\link[=check_urls]{check_urls()}}), and no VRT is built.
 }
 \keyword{internal}

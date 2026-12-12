@@ -158,12 +158,20 @@ parallel_lapply <- function(x, fun, n_cores = 1L) {
 #' Evaluate a read of a VRT, explaining failures of its remote files
 #'
 #' Evaluates `expr`, which reads values from `vrt_file`. If the read fails and
-#' the first remote (`/vsicurl/`) file of the VRT cannot be reached, it stops
-#' with an error that says how to rebuild the VRT (e.g. VRTs built by
-#' pastclim 2.2.0 point to CHELSA urls that no longer exist, and terra only
-#' says that it cannot read values); otherwise the original error is raised
-#' again. The remote file is checked only after a failure, so reads that
-#' succeed make no extra requests.
+#' the first remote (`/vsicurl/`) file of the VRT cannot be reached (checked
+#' with [url_status()]), it stops with an error that explains why, with the
+#' original error at the end:
+#' * if the server may be down (it gives no answer, or answers with an error
+#'   of its own, e.g. HTTP 503), the error of [download_failure()], which
+#'   names the server and says to try again later (class
+#'   `pastclim_server_down`);
+#' * if the server answers that the file is not there (e.g. HTTP 404), an
+#'   error that says how to rebuild the VRT (e.g. VRTs built by pastclim 2.2.0
+#'   point to CHELSA urls that no longer exist, and terra only says that it
+#'   cannot read values).
+#'
+#' Otherwise the original error is raised again. The remote file is checked
+#' only after a failure, so reads that succeed make no extra requests.
 #'
 #' @param expr expression that reads values from `vrt_file`
 #' @param vrt_file path to the VRT file
@@ -172,24 +180,39 @@ parallel_lapply <- function(x, fun, n_cores = 1L) {
 with_vrt_check <- function(expr, vrt_file) {
   tryCatch(expr, error = function(e) {
     remote_url <- vrt_first_remote_source(vrt_file)
-    # an error of the check itself (e.g. no connection) counts as unreachable
-    url_ok <- !is.null(remote_url) &&
-      isTRUE(tryCatch(url_is_valid(remote_url), error = function(e2) FALSE))
-    if (!is.null(remote_url) && !url_ok) {
-      stop(
-        "the remote files of ", vrt_file, " cannot be read:\n",
-        remote_url, " cannot be reached.\n",
-        "Either the server is down at the moment, or the files have moved ",
-        "(VRTs built by pastclim 2.2.0 or earlier point to old CHELSA urls). ",
-        "If the problem persists, update pastclim and restart R, then remove ",
-        "the obsolete VRTs with `clean_data_path()` (or delete this file), ",
-        "and rebuild them with `download_dataset()`.\n",
-        "The original error was: ", conditionMessage(e),
-        call. = FALSE
-      )
+    # without remote sources, the error is not about them
+    if (is.null(remote_url)) {
+      stop(e)
     }
-    # not a problem of the remote files: raise the original error
-    stop(e)
+    # ask the server for the first remote file (status 0 if it does not
+    # answer)
+    status <- url_status(remote_url)
+    # the file can be reached: the error is not about the remote files
+    if (status$status_code %in% c(200L, 302L)) {
+      stop(e)
+    }
+    # explain why the file cannot be reached, naming its server
+    explained <- download_failure(
+      url = remote_url,
+      status_code = status$status_code,
+      error = status$error,
+      action = "read"
+    )
+    explained$message <- paste0(
+      "the remote files of ", vrt_file, " cannot be read:\n",
+      conditionMessage(explained), "\n",
+      # the server works, but the file is not there: the VRT is obsolete
+      if (!inherits(explained, "pastclim_server_down")) {
+        paste0(
+          "The files have moved (VRTs built by pastclim 2.2.0 or earlier ",
+          "point to old CHELSA urls). Update pastclim and restart R, then ",
+          "remove the obsolete VRTs with `clean_data_path()` (or delete this ",
+          "file), and rebuild them with `download_dataset()`.\n"
+        )
+      },
+      "The original error was: ", conditionMessage(e)
+    )
+    stop(explained)
   })
 }
 

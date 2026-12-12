@@ -17,19 +17,22 @@ download_or_explain(url, destfile, quiet = FALSE)
 \code{destfile}, invisibly
 }
 \description{
-A wrapper around \code{\link[curl:curl_download]{curl::curl_download()}}. If the server cannot be reached
+A wrapper around \code{\link[curl:curl_download]{curl::curl_download()}}. If the server does not respond
 (it does not accept the connection within \code{curl}'s 10 seconds, or its name
-cannot be resolved), it stops with an error that says that the server may
-be down and to try again later; for the WorldClim server
-(\code{geodata.ucdavis.edu}), it adds WorldClim's own notice of the outage
-(\verb{https://www.worldclim.org/noservice.txt}), as \code{geodata} does. Other
-errors (e.g. a file missing on the server) are raised unchanged.
+cannot be resolved), or answers with an error of its own (e.g. HTTP 503,
+"Service Unavailable"; see \code{\link[=server_is_down]{server_is_down()}}), it stops with the error of
+\code{\link[=download_failure]{download_failure()}}, which names the server and says that it may be down
+and to try again later; for the WorldClim server (\code{geodata.ucdavis.edu}),
+it adds WorldClim's own notice of the outage. Other errors (e.g. a file
+missing on the server, HTTP 404) are raised unchanged.
 }
 \details{
 \code{curl} has no limit on the total time of a download (it only gives up on a
 transfer slower than 1 byte per second for 10 minutes), so large files on
 slow connections do not time out, and R's \code{timeout} option (used by
 \code{\link[utils:download.file]{utils::download.file()}}) does not apply. Nothing is checked before the
-download, so downloads that work make no extra request.
+download, so downloads that work make no extra request. A download that
+fails leaves no file behind: \code{\link[curl:curl_download]{curl::curl_download()}} writes to a temporary
+file, which it renames to \code{destfile} only when the download is complete.
 }
 \keyword{internal}
