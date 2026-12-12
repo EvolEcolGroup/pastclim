@@ -34,7 +34,6 @@ Imports:
   FNN,
   lubridate,
   gstat,
-  httr,
   methods,
   ncdf4,
   parallel,
