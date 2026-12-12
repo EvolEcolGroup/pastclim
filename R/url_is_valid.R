@@ -135,7 +135,8 @@ download_or_explain <- function(url, destfile, quiet = FALSE) {
 #' the server (status 0, e.g. the server could not be reached), as curl then
 #' never writes to the file, which keeps what it held before (e.g. an earlier
 #' complete download); and a partial file that can still be resumed
-#' (`resume = TRUE`, and the request did not complete).
+#' (`resume = TRUE`, the request did not complete, and the server did not
+#' answer with an error).
 #'
 #' @param download_res the data frame returned by [curl::multi_download()]
 #' @param resume whether the downloads were made with `resume = TRUE`
@@ -147,15 +148,19 @@ check_downloads <- function(download_res, resume = FALSE) {
   ok_codes <- if (resume) c(200, 206, 416) else 200
   # requests that completed (FALSE for a network error, NA if interrupted)
   completed <- download_res$success %in% TRUE
-  failed <- !completed | !(download_res$status_code %in% ok_codes)
+  ok_status <- download_res$status_code %in% ok_codes
+  failed <- !completed | !ok_status
   # requests that got an answer (status 0: no answer, e.g. the server could
   # not be reached; curl then never writes to the file, which keeps what it
   # held before, e.g. an earlier complete download)
   answered <- !is.na(download_res$status_code) & download_res$status_code > 0
-  # a completed request with a bad status: the file holds (or ends with) the
-  # error page of the server; an incomplete request: the file is truncated,
-  # and can be kept only if the download can be resumed
-  to_remove <- download_res$destfile[failed & answered & (completed | !resume)]
+  # an answer with a bad status, complete or not: the file holds (or ends
+  # with) the error page of the server, or part of it; an incomplete request
+  # with a good status: the file is truncated, and can be kept only if the
+  # download can be resumed
+  to_remove <- download_res$destfile[
+    answered & (!ok_status | (!completed & !resume))
+  ]
   file.remove(to_remove[file.exists(to_remove)])
   failed
 }

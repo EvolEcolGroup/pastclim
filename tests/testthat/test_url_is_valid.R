@@ -117,5 +117,13 @@ test_that("check_downloads catches http errors and removes their files", {
     c(FALSE, FALSE, TRUE, TRUE)
   )
   expect_identical(file.exists(files), c(TRUE, TRUE, TRUE, FALSE))
+  # a resumed download cut short after the server answered with an error
+  # page: the file ends with part of the page, and is removed
+  file.create(files[1])
+  download_res <- data.frame(
+    success = FALSE, status_code = 503, destfile = files[1]
+  )
+  expect_true(check_downloads(download_res, resume = TRUE))
+  expect_false(file.exists(files[1]))
   unlink(files)
 })

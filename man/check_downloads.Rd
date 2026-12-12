@@ -28,6 +28,7 @@ data later. There are two exceptions: a request that got no answer from
 the server (status 0, e.g. the server could not be reached), as curl then
 never writes to the file, which keeps what it held before (e.g. an earlier
 complete download); and a partial file that can still be resumed
-(\code{resume = TRUE}, and the request did not complete).
+(\code{resume = TRUE}, the request did not complete, and the server did not
+answer with an error).
 }
 \keyword{internal}
