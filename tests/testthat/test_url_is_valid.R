@@ -221,3 +221,63 @@ test_that("check_downloads catches http errors and removes their files", {
   expect_false(file.exists(files[1]))
   unlink(files)
 })
+
+test_that("check_downloads explains failures, naming the server", {
+  files <- file.path(tempdir(), paste0("check_downloads_", 1:2, ".txt"))
+  # a good download, and a server that cannot be reached (curl writes no file)
+  file.create(files[1])
+  download_res <- data.frame(
+    success = c(TRUE, FALSE),
+    status_code = c(200, 0),
+    url = c("https://example.org/a.nc", "https://example.org/b.nc"),
+    error = c(NA, "Could not resolve host: example.org"),
+    destfile = files
+  )
+  expect_error(
+    check_downloads(download_res, on_failure = "error"),
+    paste0(
+      "the server example.org cannot be reached, so b.nc cannot be ",
+      "downloaded:\nCould not resolve host: example.org.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  expect_true(file.exists(files[1]))
+  # a server that stops answering during the transfer: the partial file is
+  # removed all the same
+  file.create(files)
+  download_res$status_code <- c(200, 200)
+  download_res$error <- c(NA, "Timeout was reached [example.org]")
+  expect_error(
+    check_downloads(download_res, on_failure = "error"),
+    paste0(
+      "the server example.org stopped answering, so b.nc cannot be ",
+      "downloaded:\nTimeout was reached.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  expect_identical(file.exists(files), c(TRUE, FALSE))
+  # an error page of the server (503), as a warning
+  file.create(files)
+  download_res$success <- c(TRUE, TRUE)
+  download_res$status_code <- c(200, 503)
+  download_res$error <- NA
+  expect_warning(
+    failed <- check_downloads(download_res, on_failure = "warning"),
+    "the server example.org answered with an error \\(HTTP status 503\\)",
+    class = "pastclim_server_down"
+  )
+  expect_identical(failed, c(FALSE, TRUE))
+  expect_identical(file.exists(files), c(TRUE, FALSE))
+  # a file missing from the server is not a server that is down
+  file.create(files)
+  download_res$status_code <- c(200, 404)
+  err <- expect_error(
+    check_downloads(download_res, on_failure = "error"),
+    paste0(
+      "b.nc cannot be downloaded: the server example.org answered with HTTP ",
+      "status 404"
+    )
+  )
+  expect_false(inherits(err, "pastclim_server_down"))
+  unlink(files)
+})

@@ -2,6 +2,11 @@
 #'
 #' This function downloads annual and monthly variables from the CHELSA v2.1
 #' dataset.
+#'
+#' If a download fails, its bad file is removed (a partial file is kept, to be
+#' resumed), and it stops with an error that names the server, and says to try
+#' again later if the server may be down (see [check_downloads()]).
+#'
 #' @param dataset the name of the dataset
 #' @param bio_var the variable name
 #' @param filename the filename as stored in the `data_path` of `pastclim`
@@ -75,16 +80,10 @@ download_chelsa <- function(dataset, bio_var, filename) {
       destfiles = chelsa_url, resume = TRUE
     )
     # check the http status too, as an error page of the server is saved as
-    # (or appended to) the file; check_downloads() removes a bad file, and
-    # keeps a partial one that can be resumed
-    failed <- check_downloads(download_res, resume = TRUE)
-    if (any(failed)) {
-      stop(
-        "something went wrong downloading the data (HTTP status ",
-        paste(unique(download_res$status_code[failed]), collapse = ", "),
-        "); try again"
-      )
-    }
+    # (or appended to) the file; check_downloads() removes a bad file, keeps
+    # a partial one that can be resumed, and stops with an error that names
+    # the server (and says to try again later if it may be down)
+    check_downloads(download_res, resume = TRUE, on_failure = "error")
   }
   # nolint start
   # create the vrt file

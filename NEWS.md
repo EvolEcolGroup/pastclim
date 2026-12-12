@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `download_dataset()` (CHELSA, PaleoClim) and `download_etopo()`: failed downloads now give an error (a warning for `download_etopo()`) that names the server, and says to try again later if it does not respond or answers with an error of its own (e.g. HTTP 503)
 * `update_dataset_list()`: when GitHub does not respond, stop with an error that names the server and says to try again later, rather than the bare error of `curl`
 * `download_dataset()`: a server that answers with an error of its own (e.g. HTTP 503) now gives the same error as one that cannot be reached, which names the server and says to try again later
 * `download_etopo()` and `download_dataset()` (CHELSA, PaleoClim): fix error pages of the server (e.g. HTTP 503) saved as the data and reported as successful downloads; the bad file is now removed, with a warning or an error that gives the HTTP status (#116)

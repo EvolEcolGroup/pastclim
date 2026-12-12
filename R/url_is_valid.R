@@ -140,9 +140,10 @@ server_is_down <- function(status_code) {
 #' Builds the condition (an error or a warning) for files that could not be
 #' downloaded (or read), from the results of their requests.
 #'
-#' If the server may be down (it gave no answer, or answered with an error of
-#' its own; see [server_is_down()]), the message names the server, gives the
-#' error of `curl` or the http status, and says to try again later; for the
+#' If the server may be down (it gave no answer, answered with an error of its
+#' own, see [server_is_down()], or stopped answering during the transfer, with
+#' an error of `curl`), the message names the server, gives the error of
+#' `curl` or the http status, and says to try again later; for the
 #' WorldClim server (`geodata.ucdavis.edu`), it adds WorldClim's own notice of
 #' the outage (`https://www.worldclim.org/noservice.txt`), as `geodata` does.
 #' The condition then has the class `pastclim_server_down`. Any other answer
@@ -155,8 +156,8 @@ server_is_down <- function(status_code) {
 #'
 #' @param url the urls of the files that failed
 #' @param status_code their http status (0 if the server gave no answer)
-#' @param error the error of `curl` for each url (`NA` if the server
-#'   answered)
+#' @param error the error of `curl` for each url (`NA` if the request
+#'   completed)
 #' @param type the type of condition, `"error"` or `"warning"`
 #' @param action what could not be done with the files (e.g. `"downloaded"`)
 #' @returns a condition, to be raised with [stop()] or [warning()]
@@ -166,12 +167,14 @@ download_failure <- function(url, status_code, error = NA_character_,
                              type = c("error", "warning"),
                              action = "downloaded") {
   type <- match.arg(type)
-  # one error of curl per url (NA if the server answered)
+  # one error of curl per url (NA if the request completed)
   if (is.null(error)) {
     error <- NA_character_
   }
   error <- rep_len(error, length(url))
-  down <- server_is_down(status_code)
+  # the server may be down if it gave no answer, answered with an error of its
+  # own, or stopped answering during the transfer (an error of curl)
+  down <- server_is_down(status_code) | !is.na(error)
   # explain a failure of a server that may be down, if there is one
   first <- if (any(down)) which(down)[1] else 1L
   parsed_url <- curl::curl_parse_url(url[first])
@@ -198,14 +201,20 @@ download_failure <- function(url, status_code, error = NA_character_,
       )
     }
     msg <- paste0(
-      # no answer, with the error of curl, or an error of the server
-      if (status_code[first] == 0) {
+      if (status_code[first] == 0 || !is.na(error[first])) {
+        # no answer, or no more answers during the transfer, with the error of
+        # curl
         paste0(
-          "the server ", host, " cannot be reached, so ", files,
-          " cannot be ", action, ":\n",
-          if (!is.na(error[first])) paste0(error[first], "\n")
+          "the server ", host,
+          ifelse(
+            status_code[first] == 0, " cannot be reached", " stopped answering"
+          ),
+          ", so ", files, " cannot be ", action,
+          if (!is.na(error[first])) paste0(":\n", error[first]) else ".",
+          "\n"
         )
       } else {
+        # an error of the server itself
         paste0(
           "the server ", host, " answered with an error (HTTP status ",
           status_code[first], "), so ", files, " cannot be ", action, ".\n"
@@ -250,12 +259,23 @@ download_failure <- function(url, status_code, error = NA_character_,
 #' (`resume = TRUE`, the request did not complete, and the server did not
 #' answer with an error).
 #'
+#' With `on_failure = "error"` or `"warning"`, failed downloads are then
+#' explained with an error or a warning from [download_failure()], which
+#' names the server, and says to try again later if the server may be down
+#' (it gave no answer, answered with an error of its own, e.g. HTTP 503, or
+#' stopped answering during the transfer); an error of class
+#' `pastclim_server_down` in that case.
+#'
 #' @param download_res the data frame returned by [curl::multi_download()]
 #' @param resume whether the downloads were made with `resume = TRUE`
+#' @param on_failure what to do if any download failed: nothing (`"none"`,
+#'   the default), or explain the failure with an `"error"` or a `"warning"`
 #' @returns a logical vector, `TRUE` for the downloads that failed
 #'
 #' @keywords internal
-check_downloads <- function(download_res, resume = FALSE) {
+check_downloads <- function(download_res, resume = FALSE,
+                            on_failure = c("none", "error", "warning")) {
+  on_failure <- match.arg(on_failure)
   # http status codes of a good download
   ok_codes <- if (resume) c(200, 206, 416) else 200
   # requests that completed (FALSE for a network error, NA if interrupted)
@@ -274,5 +294,19 @@ check_downloads <- function(download_res, resume = FALSE) {
     answered & (!ok_status | (!completed & !resume))
   ]
   file.remove(to_remove[file.exists(to_remove)])
+  # explain the failures, naming their server (and whether it may be down)
+  if (any(failed) && on_failure != "none") {
+    explained <- download_failure(
+      url = download_res$url[failed],
+      status_code = download_res$status_code[failed],
+      error = download_res$error[failed],
+      type = on_failure
+    )
+    if (on_failure == "error") {
+      stop(explained)
+    } else {
+      warning(explained)
+    }
+  }
   failed
 }

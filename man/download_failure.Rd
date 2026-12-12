@@ -17,8 +17,8 @@ download_failure(
 
 \item{status_code}{their http status (0 if the server gave no answer)}
 
-\item{error}{the error of \code{curl} for each url (\code{NA} if the server
-answered)}
+\item{error}{the error of \code{curl} for each url (\code{NA} if the request
+completed)}
 
 \item{type}{the type of condition, \code{"error"} or \code{"warning"}}
 
@@ -32,9 +32,10 @@ Builds the condition (an error or a warning) for files that could not be
 downloaded (or read), from the results of their requests.
 }
 \details{
-If the server may be down (it gave no answer, or answered with an error of
-its own; see \code{\link[=server_is_down]{server_is_down()}}), the message names the server, gives the
-error of \code{curl} or the http status, and says to try again later; for the
+If the server may be down (it gave no answer, answered with an error of its
+own, see \code{\link[=server_is_down]{server_is_down()}}, or stopped answering during the transfer, with
+an error of \code{curl}), the message names the server, gives the error of
+\code{curl} or the http status, and says to try again later; for the
 WorldClim server (\code{geodata.ucdavis.edu}), it adds WorldClim's own notice of
 the outage (\verb{https://www.worldclim.org/noservice.txt}), as \code{geodata} does.
 The condition then has the class \code{pastclim_server_down}. Any other answer

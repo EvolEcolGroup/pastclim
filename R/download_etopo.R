@@ -4,6 +4,11 @@
 #' arc-minute (i.e. 30 or 60 arc-seconds) resolution. This is a large file
 #' (>1Gb).
 #'
+#' If the download fails, the partial or bad file (e.g. an error page of the
+#' server) is removed, with a warning that names the server, and says to try
+#' again later if the server may be down (it gave no answer, or answered with
+#' an error of its own, e.g. HTTP 503).
+#'
 #' @param path	character. Path where to download the data to. If left NULL, the
 #'   data will be downloaded from the directory returned by [get_data_path()],
 #'   and automatically named `etopo2022_{resolution}s_v1.nc`
@@ -45,13 +50,10 @@ download_etopo <- function(path = NULL, resolution = 1, force = FALSE) {
     destfile = etopo_filename
   )
   # check the http status too, as an error page of the server (e.g. 503) is
-  # saved as the file; check_downloads() removes a truncated or bad file
-  if (check_downloads(res)) {
-    warning(
-      "the download failed (HTTP status ", res$status_code,
-      "); try again later"
-    )
-  } else {
+  # saved as the file; check_downloads() removes a truncated or bad file, and
+  # gives a warning that names the server (and says to try again later if it
+  # may be down)
+  if (!check_downloads(res, on_failure = "warning")) {
     message(
       "the download was successful; access the relief ",
       "data with `load_etopo()`"

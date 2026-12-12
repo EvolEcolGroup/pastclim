@@ -105,6 +105,70 @@ test_that("download_worldclim_present detects incomplete zip archives", {
   )
 })
 
+test_that("download_dataset() explains failed downloads of CHELSA files", {
+  chelsa_dir <- file.path(get_data_path(), "chelsa_2.1")
+  # the server stops answering after part of the file was written
+  local_mocked_bindings(
+    multi_download = function(urls, destfiles, ...) {
+      writeLines("partial", destfiles)
+      data.frame(
+        success = FALSE, status_code = 200, url = urls,
+        error = "Timeout was reached [os.unil.cloud.switch.ch]",
+        destfile = destfiles
+      )
+    },
+    .package = "curl"
+  )
+  expect_error(
+    download_dataset("CHELSA_2.1_0.5m", bio_variables = "bio01"),
+    paste0(
+      "the server os.unil.cloud.switch.ch stopped answering, so ",
+      "CHELSA_bio01_.*\\.tif cannot be downloaded:\nTimeout was reached",
+      ".*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # the partial file is kept, to be resumed, but no VRT is built
+  partial_file <- list.files(chelsa_dir, full.names = TRUE)
+  expect_length(partial_file, 1)
+  expect_false(file.exists(file.path(
+    get_data_path(), get_var_meta("bio01", "CHELSA_2.1_0.5m")$file_name
+  )))
+  unlink(partial_file)
+
+  # the server of CHELSA-TraCE21k answers with an error page, which curl
+  # appends to the file
+  local_mocked_bindings(
+    multi_download = function(urls, destfiles, ...) {
+      for (destfile in destfiles) {
+        cat("<html>503 Service Unavailable</html>", file = destfile,
+            append = TRUE)
+      }
+      data.frame(
+        success = TRUE, status_code = 503, url = urls, error = NA,
+        destfile = destfiles
+      )
+    },
+    .package = "curl"
+  )
+  trace_vrt <- file.path(get_data_path(), "trace21k_bio01.vrt")
+  expect_error(
+    download_chelsa_trace21k(
+      "CHELSA_trace21k_1.0_0.5m",
+      bio_var = "bio01", filename = trace_vrt, time_bp = c(-100, 0)
+    ),
+    paste0(
+      "the server os.zhdk.cloud.switch.ch answered with an error \\(HTTP ",
+      "status 503\\), so CHELSA_TraCE21k_bio01_.*\\.tif \\(and 1 other ",
+      "file\\) cannot be downloaded.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # the error pages are removed, and no VRT is built
+  expect_length(list.files(chelsa_dir), 0)
+  expect_false(file.exists(trace_vrt))
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)

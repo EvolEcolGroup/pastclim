@@ -19,12 +19,18 @@ test_that("download_paleoclim stops if the download fails", {
       data.frame(
         success = c(FALSE, rep(TRUE, length(urls) - 1)),
         status_code = c(0, rep(200, length(urls) - 1)),
+        url = urls,
+        error = c(
+          "Failed to connect to sdmtoolbox.org port 80",
+          rep(NA, length(urls) - 1)
+        ),
         destfile = destfiles
       )
     },
     .package = "curl"
   )
   dataset <- "paleoclim_1.0_10m"
+  # the error names the server, and says to try again later
   expect_error(
     download_paleoclim(
       # here using the masked multi_download function
@@ -34,8 +40,48 @@ test_that("download_paleoclim stops if the download fails", {
         get_var_meta("bio01", dataset)$file_name
       )
     ),
-    "something went wrong downloading the data"
+    paste0(
+      "the server sdmtoolbox.org cannot be reached, so ",
+      "CHELSA_cur_V1_2B_r10m.zip cannot be downloaded:\n",
+      "Failed to connect.*try again later"
+    ),
+    class = "pastclim_server_down"
   )
+})
+
+test_that("download_paleoclim removes the error pages of the server", {
+  # the server answers with an error page (503, Service Unavailable), which
+  # curl saves as the file
+  local_mocked_bindings(
+    multi_download = function(urls, destfiles, ...) {
+      for (destfile in destfiles) {
+        writeLines("<html>503 Service Unavailable</html>", destfile)
+      }
+      data.frame(
+        success = TRUE, status_code = 503, url = urls, error = NA,
+        destfile = destfiles
+      )
+    },
+    .package = "curl"
+  )
+  dataset <- "paleoclim_1.0_10m"
+  expect_error(
+    download_paleoclim(
+      dataset = dataset, bio_var = "bio01",
+      filename = file.path(
+        get_data_path(),
+        get_var_meta("bio01", dataset)$file_name
+      )
+    ),
+    paste0(
+      "the server sdmtoolbox.org answered with an error \\(HTTP status ",
+      "503\\), so CHELSA_cur_V1_2B_r10m.zip \\(and 8 other files\\) ",
+      "cannot be downloaded.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # no error page is left, to be taken for the data
+  expect_length(list.files(file.path(get_data_path(), "paleoclim_1.0")), 0)
 })
 
 ################################################################################
