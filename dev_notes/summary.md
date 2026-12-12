@@ -16,6 +16,8 @@ The Beyer2020 work: `data-raw/to_update/repackage_beyer2020 rewrite.R` (May 2023
 `dev` has PRs #102–#112 and #115 merged (the speed review and its follow-up, `make_custom_nc()` with Michela Leonardi, the CodeRabbit fixes, `crop_vrt_parallel()` fixes, rebuilt CHELSA VRTs, servers that are down, CI speed-ups), and `0` open GitHub issues. Krapp2021's biome file v2.3.0 declares the sea as missing (NEWS).
 
 **Next steps**
+- [ ] **P1** [review] Review and merge PR #118 (custom files: open only the requested variables; the Timmerman 3 Ma run needs it): done when merged and the run restarted with it and terra 1.9-65.
+- [ ] **P2** [review] Review and merge PR #117 (check the HTTP status of downloads, so that server error pages are not saved as data, #116): done when CI is green and it is merged.
 - [ ] **P2** [decide] How should the vegetation model (BIOME4) be rerun for Beyer2020, on the full land mask including the exposed shelf? Options: ask Robert Beyer to rerun it, or for his set-up (recommended: he made both runs, and only he knows what the 2021 run changed in the tropics); run BIOME4 ourselves on the Beyer climate. Blocks the new Beyer2020 files.
 - [ ] **P3** [claude] After the rerun, fix `repackage_beyer2020 rewrite.R` (vegetation from the rerun, figshare urls with MD5 check, `bio_variables =`, topography), then regenerate the uncut and cut files on manica01 and check them with `dev_notes/beyer2020_repackage/compare_beyer2020.R`: done when they pass the checks of `beyer2020_repackage.md`.
 - [ ] **P3** [claude] Check the WorldClim url tests now that `geodata.ucdavis.edu` answers again (HTTP 200, 2026-12-11): done when they pass.
