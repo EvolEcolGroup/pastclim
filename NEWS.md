@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `update_dataset_list()`: when GitHub does not respond, stop with an error that names the server and says to try again later, rather than the bare error of `curl`
 * `download_dataset()`: a server that answers with an error of its own (e.g. HTTP 503) now gives the same error as one that cannot be reached, which names the server and says to try again later
 * `download_etopo()` and `download_dataset()` (CHELSA, PaleoClim): fix error pages of the server (e.g. HTTP 503) saved as the data and reported as successful downloads; the bad file is now removed, with a warning or an error that gives the HTTP status (#116)
 * `region_series()` and `region_slice()` with `dataset = "custom"` open only the requested variables of the file, rather than all of them (one of the 24 variables of a file with 3001 time steps: 23 s rather than 277 s with terra 1.9-50, 0.3 s rather than 4 s with terra 1.9-65)
