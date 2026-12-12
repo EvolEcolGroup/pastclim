@@ -11,7 +11,16 @@ computed.
 ## Usage
 
 ``` r
-delta_compute(x, ref_time, obs, max_land = NULL)
+delta_compute(
+  x,
+  ref_time,
+  obs,
+  max_land = NULL,
+  nmax = 7,
+  set = list(idp = 0.5),
+  method = c("nn", "gstat"),
+  ...
+)
 ```
 
 ## Arguments
@@ -35,6 +44,29 @@ delta_compute(x, ref_time, obs, max_land = NULL)
   a
   [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
   with the maximum land extent
+
+- nmax:
+
+  the number of nearest cells used to interpolate the delta outside the
+  observations (see the details of
+  [`delta_downscale()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_downscale.md))
+
+- set:
+
+  named list of parameters for the interpolation: `idp`, the inverse
+  distance power (with `method = "gstat"`, any set command of gstat)
+
+- method:
+
+  the interpolation method: `"nn"` (k-d tree, the default) or `"gstat"`
+  (see the details of
+  [`delta_downscale()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_downscale.md))
+
+- ...:
+
+  further parameters to be passed to
+  [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
+  (only with `method = "gstat"`)
 
 ## Value
 

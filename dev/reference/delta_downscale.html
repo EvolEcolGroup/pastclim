@@ -15,7 +15,7 @@ as an argument for this function."><meta property="og:image" content="https://ev
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,6 +66,7 @@ as an argument for this function.</p>
 <span>  range_limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nmax <span class="op">=</span> <span class="fl">7</span>,</span>
 <span>  set <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>idp <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nn"</span>, <span class="st">"gstat"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -96,20 +97,26 @@ left to NULL.</p></dd>
 
 
 <dt id="arg-nmax">nmax<a class="anchor" aria-label="anchor" href="#arg-nmax"></a></dt>
-<dd><p>the number of nearest observations that should be used for a
-kriging prediction or simulation, where nearest is defined in terms
-of the space of the spatial locations (see <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code> for details)</p></dd>
+<dd><p>the number of nearest cells with values used to interpolate
+each missing cell; with <code>method = "nn"</code>, cells at the same distance as the
+<code>nmax</code>-th nearest one are also used</p></dd>
 
 
 <dt id="arg-set">set<a class="anchor" aria-label="anchor" href="#arg-set"></a></dt>
-<dd><p>named list with optional parameters to be passed to gstat
-(only set commands of gstat are allowed, and not all of them may be
-relevant; see the gstat manual for gstat stand-alone, URL and more details
-in the <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code> help page)</p></dd>
+<dd><p>named list of parameters for the interpolation: <code>idp</code>, the
+inverse distance power (2 if not given, as in gstat); with
+<code>method = "gstat"</code>, any set command of gstat (see the gstat manual for
+gstat stand-alone, URL and more details in the <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code> help page)</p></dd>
+
+
+<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
+<dd><p>the interpolation method: <code>"nn"</code> (k-d tree, the default) or
+<code>"gstat"</code> (see details)</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>further parameters to be passed to <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code></p></dd>
+<dd><p>further parameters to be passed to <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code> (only with
+<code>method = "gstat"</code>)</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -122,9 +129,19 @@ layers is a time step.</p>
     <p>It is possible to also provide a high resolution landmask to this function.
 For cells which are not included in the original simulation (e.g. because
 the landmask was discretised at lower resolution), an inverse
-distance weighted algorithm (as implemented in <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code>) is used
-to interpolate the missing values. See the manpage for <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code>
-for more parameters that can change the behaviour of the iwd interpolation.</p>
+distance weighted algorithm is used to interpolate the missing values.</p>
+<p>The inverse distance weighted interpolation gives each missing cell the
+weighted mean of its <code>nmax</code> nearest cells with values, with weights
+<code>1 / distance^idp</code>. With <code>method = "nn"</code> (the default), the nearest cells
+are found with a k-d tree (<code><a href="https://rdrr.io/pkg/FNN/man/get.knn.html" class="external-link">FNN::get.knnx()</a></code>), which takes seconds for
+hundreds of thousands of cells, and all the cells at the same distance as
+the <code>nmax</code>-th nearest one are used, so that the result does not depend on
+the order in which tied cells are found (on a regular grid, ties are
+common). With <code>method = "gstat"</code>, the interpolation is fitted with
+<code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code>, as in pastclim up to version 2.2.0: it picks among tied
+cells arbitrarily, and is much slower for large rasters (hours for a gap
+of 640,000 cells at 5 arc-minutes); see the manpage for <code><a href="https://r-spatial.github.io/gstat/reference/gstat.html" class="external-link">gstat::gstat()</a></code>
+for more parameters that can change the behaviour of this interpolation.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

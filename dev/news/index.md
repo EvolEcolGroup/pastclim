@@ -2,6 +2,14 @@
 
 ## pastclim (development version)
 
+- [`delta_compute()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_compute.md)
+  and
+  [`delta_downscale()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_downscale.md)
+  interpolate missing cells much faster, with a k-d tree (`FNN`) instead
+  of `gstat` (5 s rather than over an hour for 640,000 cells at 5
+  arc-minutes); all cells tied with the `nmax`-th nearest are now used,
+  so values differ slightly where gstat picked one of them; the new
+  `method = "gstat"` gives the old interpolation
 - [`download_dataset()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.md):
   when a server cannot be reached (e.g. WorldClim’s), stop with an error
   that says the server may be down and to try again later, with

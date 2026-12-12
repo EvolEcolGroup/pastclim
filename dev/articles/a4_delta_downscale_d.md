@@ -254,7 +254,7 @@ model_downscaled
 #> source(s)   : memory
 #> names       : temper~-20000, temper~-15000, temper~-10000, temper~_-5000, temper~e_01_0
 #> min values  :      -10.4035,      -10.4035,      -10.4035,     -9.289666,      -10.3005
-#> max values  :      1.350215,       4.70648,      7.546785,       8.99752,      7.445105
+#> max values  :      1.004597,       4.70648,      7.546785,       8.99752,      7.445105
 #> time (years): -18050-00-00 to 1950-00-00 (5 steps)
 ```
 

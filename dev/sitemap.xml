@@ -58,6 +58,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/filenames_paleoclim.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/filenames_worldclim_future.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/filenames_worldclim_present.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/fill_cells.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/get_available_datasets.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/get_biome_classes.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/get_data_path.html</loc></url>
@@ -74,6 +75,8 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/get_vars_for_dataset.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/help_console.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/idw_interp.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/idw_interp_gstat.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/idw_nn.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/index.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/is_region_series.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/koeppen_classes.html</loc></url>

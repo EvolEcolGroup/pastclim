@@ -17,6 +17,7 @@ delta_downscale(
   range_limits = NULL,
   nmax = 7,
   set = list(idp = 0.5),
+  method = c("nn", "gstat"),
   ...
 )
 ```
@@ -50,25 +51,29 @@ delta_downscale(
 
 - nmax:
 
-  the number of nearest observations that should be used for a kriging
-  prediction or simulation, where nearest is defined in terms of the
-  space of the spatial locations (see
-  [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
-  for details)
+  the number of nearest cells with values used to interpolate each
+  missing cell; with `method = "nn"`, cells at the same distance as the
+  `nmax`-th nearest one are also used
 
 - set:
 
-  named list with optional parameters to be passed to gstat (only set
-  commands of gstat are allowed, and not all of them may be relevant;
-  see the gstat manual for gstat stand-alone, URL and more details in
-  the
+  named list of parameters for the interpolation: `idp`, the inverse
+  distance power (2 if not given, as in gstat); with `method = "gstat"`,
+  any set command of gstat (see the gstat manual for gstat stand-alone,
+  URL and more details in the
   [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
   help page)
+
+- method:
+
+  the interpolation method: `"nn"` (k-d tree, the default) or `"gstat"`
+  (see details)
 
 - ...:
 
   further parameters to be passed to
   [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
+  (only with `method = "gstat"`)
 
 ## Value
 
@@ -81,9 +86,22 @@ of the downscaled variable, where each layers is a time step.
 It is possible to also provide a high resolution landmask to this
 function. For cells which are not included in the original simulation
 (e.g. because the landmask was discretised at lower resolution), an
-inverse distance weighted algorithm (as implemented in
-[`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html))
-is used to interpolate the missing values. See the manpage for
+inverse distance weighted algorithm is used to interpolate the missing
+values.
+
+The inverse distance weighted interpolation gives each missing cell the
+weighted mean of its `nmax` nearest cells with values, with weights
+`1 / distance^idp`. With `method = "nn"` (the default), the nearest
+cells are found with a k-d tree
+([`FNN::get.knnx()`](https://rdrr.io/pkg/FNN/man/get.knn.html)), which
+takes seconds for hundreds of thousands of cells, and all the cells at
+the same distance as the `nmax`-th nearest one are used, so that the
+result does not depend on the order in which tied cells are found (on a
+regular grid, ties are common). With `method = "gstat"`, the
+interpolation is fitted with
+[`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html),
+as in pastclim up to version 2.2.0: it picks among tied cells
+arbitrarily, and is much slower for large rasters (hours for a gap of
+640,000 cells at 5 arc-minutes); see the manpage for
 [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
-for more parameters that can change the behaviour of the iwd
-interpolation.
+for more parameters that can change the behaviour of this interpolation.

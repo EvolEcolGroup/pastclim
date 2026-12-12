@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,8 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
 <ul><li>
+<code><a href="../reference/delta_compute.html">delta_compute()</a></code> and <code><a href="../reference/delta_downscale.html">delta_downscale()</a></code> interpolate missing cells much faster, with a k-d tree (<code>FNN</code>) instead of <code>gstat</code> (5 s rather than over an hour for 640,000 cells at 5 arc-minutes); all cells tied with the <code>nmax</code>-th nearest are now used, so values differ slightly where gstat picked one of them; the new <code>method = "gstat"</code> gives the old interpolation</li>
+<li>
 <code><a href="../reference/download_dataset.html">download_dataset()</a></code>: when a server cannot be reached (e.g. WorldClim’s), stop with an error that says the server may be down and to try again later, with WorldClim’s own notice of the outage</li>
 <li>fix virtual CHELSA datasets (<code>*_vsi</code>) built with pastclim 2.2.0, whose VRT files point to urls that no longer exist: the VRTs now have new names (<code>v1.1.0</code>): restart R, then <code><a href="../reference/download_dataset.html">download_dataset()</a></code> rebuilds them and <code><a href="../reference/clean_data_path.html">clean_data_path()</a></code> removes the old ones</li>
 <li>reads of a virtual dataset whose remote files cannot be reached now stop with an error that says how to rebuild its VRT files</li>
