@@ -2,6 +2,12 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-12 (manica01, from laptopX1gen14): PR #119 merged (servers that do not respond)
+
+- **Done:** a subagent wrote PR #119 (branch `graceful_downloads`, rebuilt on `dev` after #117): `download_failure()` explains every failed download or read of remote files (class `pastclim_server_down`, field `host`), `url_status()`/`check_urls()` replace `urls_are_valid()`, and the live-server tests skip when a server does not respond. Review: real curl 503/404 messages and no file left after failures checked live; full suite with every server made unreachable (proxy `127.0.0.1:9`): 17 tests skipped, 0 failures. Review fixes: one NEWS item (`709713c2`), curl >= 6.0.0 for `curl_parse_url()` (`1e16d374`), `url_is_valid()` and httr removed (`59a01cc4`). CI green; squash-merged as `4e91f73c` (`2.2.0.9027`).
+- **Decisions (Andrea):** push the three fixes and merge if all checks pass. CodeRabbit's two comments (local curl errors reported as a server down; only the first parallel job's VRT checked) are left for a follow-up (handover task 2).
+- **Notes changed:** `summary.md`, `handover.md`.
+
 ## 2026-12-12 (manica01, from laptopX1gen14): PRs #118 and #117 merged
 
 - **Done:** PR #118 squash-merged as `cf2fdd00` (`2.2.0.9025`); PR #117 got `dev` merged in (`2.2.0.9026`), two CodeRabbit fixes to `check_downloads()` (`80abfada`: keep files the server never answered, status 0, as curl never writes to them; `ada04665`: remove error pages of incomplete resumed downloads), full test suite passing, CI green, squash-merged as `2b1f9160`; issue #116 closed.

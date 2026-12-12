@@ -8,10 +8,10 @@ in `progress.md`; designs and reports are listed in `README.md`.
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9026`, `2b1f9160`, PRs #102–#112, #115, #117 and #118 merged) | `main` | yes | — |
+| `dev` | active development branch (`2.2.0.9027`, `4e91f73c`, PRs #102–#112, #115 and #117–#119 merged) | `main` | yes | — |
 | `fast_idw` (local and origin; worktree `~/git/pastclim_fast_idw` on manica01) | k-d tree IDW in `idw_interp()` for `delta_compute()`/`delta_downscale()` (PR #115) | `dev` (`9ed16282`) | yes | yes (squash, `98301e41`): delete with Andrea's OK |
 | `download_status` (local and origin) | check the HTTP status of downloads (#116, PR #117) | `dev` | yes | yes (squash, `2b1f9160`): delete with Andrea's OK |
-| `graceful_downloads` (agent; worktree `~/git/pastclim_graceful` on manica01) | all downloads fail gracefully when a server does not respond; live-server tests skip then (PR to come, `2.2.0.9027`) | `download_status`, then `dev` | by the agent | no |
+| `graceful_downloads` (local and origin; worktree `~/git/pastclim_graceful` on manica01) | servers that do not respond are explained, and their tests skip (PR #119) | `dev` | yes | yes (squash, `4e91f73c`): delete with Andrea's OK |
 | `custom_one_var` (local and origin; worktree `~/git/pastclim_custom_one_var` on manica01) | `region_series()` opens only the requested variables of a custom file (PR #118) | `dev` | yes | yes (squash, `cf2fdd00`): delete with Andrea's OK |
 | `server_down`, `ci_speedup` (local and origin) | PRs #111 and #112 | `dev` | yes | yes (squash): delete with Andrea's OK |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
@@ -26,18 +26,7 @@ of the commits of PRs #102 and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [review] Review and merge the graceful-downloads PR (agent)
-
-- **Branch:** `graceful_downloads` (worktree `~/git/pastclim_graceful` on
-  manica01), by a subagent of the 2026-12-12 session (Andrea's request).
-- **Context:** `test-coverage` failed several times on 2026-12-12 when the
-  PaleoClim server (sdmtoolbox.org) did not answer for a few minutes. The PR
-  makes every download fail with a clear error when a server does not
-  respond (no partial files left), and the live-server tests skip, rather
-  than fail, when a server is down; a 404 still fails.
-- **Done when:** CI is green and Andrea merges it (version `2.2.0.9027`).
-
-### 2. **P2** [decide] How to rerun the vegetation model for Beyer2020
+### 1. **P2** [decide] How to rerun the vegetation model for Beyer2020
 
 - **Read first:** `dev_notes/beyer2020_repackage.md` (sections on the water
   bodies, the 2021 vegetation and the open questions), and the maps in
@@ -54,17 +43,30 @@ The next steps of `summary.md`, in the same order and with the same labels.
   to about 650).
 - **Done when:** the rerun's files exist, or there is a plan with a date.
 
-### 3. **P3** [claude] Downloads cut short without an error
+### 2. **P3** [claude] Follow-ups of the download errors (#116, PR #119)
 
-- **Context:** NOAA closed an ETOPO transfer after 204 Mb of 469 Mb with
-  HTTP 200 and no error (2026-12-12): it sends no Content-Length, so curl
-  reports success (comment on #116, closed by PR #117).
+- **Context:** three cases are still not explained well (2026-12-12):
+  - NOAA closed an ETOPO transfer after 204 Mb of 469 Mb with HTTP 200 and
+    no error: it sends no Content-Length, so curl reports success (comment
+    on #116).
+  - A local curl error (e.g. `curl_error_write_error`, a full disk; in
+    `multi_download()` results only the message "Failed writing body") is
+    reported as a server that may be down (CodeRabbit on PR #119,
+    `R/url_is_valid.R`).
+  - `fetch_vars_parallel()` (`make_custom_nc(n_cores > 1)`) checks only the
+    VRT of the first job after a failure, so an outage seen by another
+    variable alone gives terra's bare error (CodeRabbit on PR #119,
+    `R/make_custom_nc.R`).
 - **Do:** in `download_etopo()`, check that terra can open the file (remove it
   with a warning if not), or resume the download (the server accepts Range
-  requests; `pastclim_downscale_timmerman23` `f29f720` does this).
-- **Done when:** a truncated file is never kept.
+  requests; `pastclim_downscale_timmerman23` `f29f720` does this); raise
+  local curl errors unchanged in `download_or_explain()` and
+  `download_failure()`; check the VRT of each job after a failure, with a
+  test where only the second variable fails.
+- **Done when:** a truncated file is never kept, and each case gives the
+  right error.
 
-### 4. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 2)
+### 3. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 1)
 
 - **Branch:** create one from `dev` (e.g. `beyer2020_v1.3`).
 - **Read first:** `dev_notes/beyer2020_repackage.md` ("What has to change"),
@@ -86,7 +88,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
 - **Done when:** the new files pass the checks and the script changes are in
   a PR.
 
-### 5. **P3** [claude] Check the WorldClim url tests
+### 4. **P3** [claude] Check the WorldClim url tests
 
 - **Branch:** `dev`.
 - **Do:** `geodata.ucdavis.edu` answers again (HTTP 200 on 2026-12-11), so
@@ -96,7 +98,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
   (PR #111).
 - **Done when:** they pass, or a failure is reported.
 
-### 6. **P3** [cleanup] Remove leftovers and merged branches
+### 5. **P3** [cleanup] Remove leftovers and merged branches
 
 - **Do:** on laptopX1, remove the worktree
   `/media/andrea/annex/tmp/claude/pastclim/wt_cvp`, the scratch libraries
@@ -105,19 +107,21 @@ The next steps of `summary.md`, in the same order and with the same labels.
   #111 and #112) and `fast_idw` (PR #115, with its worktree
   `~/git/pastclim_fast_idw` on manica01: `git worktree remove`), and
   `hyde-zenodo`, `fix_hyde` and `hyde_fix` (local and
-  origin), `download_status` (PR #117) and `custom_one_var` (PR #118, with
-  its worktree `~/git/pastclim_custom_one_var` on manica01) after checking with `git cherry dev <branch>` that nothing is left
+  origin), `download_status` (PR #117), `custom_one_var` (PR #118, with
+  its worktree `~/git/pastclim_custom_one_var` on manica01) and
+  `graceful_downloads` (PR #119, with its worktree `~/git/pastclim_graceful`
+  on manica01) after checking with `git cherry dev <branch>` that nothing is left
   in them, with Andrea's OK.
 - **Done when:** removed.
 
-### 7. **P3** [andrea] Revoke the Zenodo token
+### 6. **P3** [andrea] Revoke the Zenodo token
 
 - **Do:** revoke it at https://zenodo.org/account/settings/applications/
   and delete `~/.config/zenodo/token` on laptopX1, unless more uploads are
   planned (the new Beyer2020 files will need one).
 - **Done when:** revoked.
 
-### 8. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
+### 7. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
