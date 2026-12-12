@@ -97,14 +97,16 @@ test_that("url checks skip servers that are down, but not moved files", {
 test_that("check_downloads catches http errors and removes their files", {
   files <- file.path(tempdir(), paste0("check_downloads_", 1:4, ".txt"))
   file.create(files)
-  # a good download, an error page (503), a network error, an interruption
+  # a good download, an error page (503), a server that could not be reached
+  # (status 0: curl never wrote to the file, e.g. an earlier good download,
+  # which is kept), a download interrupted after the server answered
   download_res <- data.frame(
     success = c(TRUE, TRUE, FALSE, NA),
-    status_code = c(200, 503, 0, 0),
+    status_code = c(200, 503, 0, 200),
     destfile = files
   )
   expect_identical(check_downloads(download_res), c(FALSE, TRUE, TRUE, TRUE))
-  expect_identical(file.exists(files), c(TRUE, FALSE, FALSE, FALSE))
+  expect_identical(file.exists(files), c(TRUE, FALSE, TRUE, FALSE))
   # resumed downloads: 206 and 416 are good; a partial file left by a network
   # error is kept, to be resumed; an error page is removed
   file.create(files)

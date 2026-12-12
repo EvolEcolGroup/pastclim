@@ -24,8 +24,10 @@ already complete), as the help page of \code{\link[curl:multi_download]{curl::mu
 }
 \details{
 The file of a failed download is removed, so that it is not taken for the
-data later; the exception is a partial file that can still be resumed
-(\code{resume = TRUE}, and the request did not complete, e.g. because of a
-network error).
+data later. There are two exceptions: a request that got no answer from
+the server (status 0, e.g. the server could not be reached), as curl then
+never writes to the file, which keeps what it held before (e.g. an earlier
+complete download); and a partial file that can still be resumed
+(\code{resume = TRUE}, and the request did not complete).
 }
 \keyword{internal}
