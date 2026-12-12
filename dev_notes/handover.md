@@ -8,10 +8,11 @@ in `progress.md`; designs and reports are listed in `README.md`.
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9024`, `98301e41`, PRs #102–#112 and #115 merged) | `main` | yes | — |
+| `dev` | active development branch (`2.2.0.9026`, `2b1f9160`, PRs #102–#112, #115, #117 and #118 merged) | `main` | yes | — |
 | `fast_idw` (local and origin; worktree `~/git/pastclim_fast_idw` on manica01) | k-d tree IDW in `idw_interp()` for `delta_compute()`/`delta_downscale()` (PR #115) | `dev` (`9ed16282`) | yes | yes (squash, `98301e41`): delete with Andrea's OK |
-| `download_status` (local and origin) | check the HTTP status of downloads, remove error pages (#116, PR #117, `2.2.0.9025`) | `dev` (`360fe90f`) | yes | no: waiting for review |
-| `custom_one_var` (local and origin; worktree `~/git/pastclim_custom_one_var` on manica01) | `region_series()` opens only the requested variables of a custom file (PR #118, `2.2.0.9025`) | `dev` (`8123e117`) | yes | no: waiting for review |
+| `download_status` (local and origin) | check the HTTP status of downloads (#116, PR #117) | `dev` | yes | yes (squash, `2b1f9160`): delete with Andrea's OK |
+| `graceful_downloads` (agent; worktree `~/git/pastclim_graceful` on manica01) | all downloads fail gracefully when a server does not respond; live-server tests skip then (PR to come, `2.2.0.9027`) | `download_status`, then `dev` | by the agent | no |
+| `custom_one_var` (local and origin; worktree `~/git/pastclim_custom_one_var` on manica01) | `region_series()` opens only the requested variables of a custom file (PR #118) | `dev` | yes | yes (squash, `cf2fdd00`): delete with Andrea's OK |
 | `server_down`, `ci_speedup` (local and origin) | PRs #111 and #112 | `dev` | yes | yes (squash): delete with Andrea's OK |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
@@ -25,36 +26,18 @@ of the commits of PRs #102 and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P1** [review] Review and merge PR #118, then restart the Timmerman run
+### 1. **P2** [review] Review and merge the graceful-downloads PR (agent)
 
-- **Branch:** `custom_one_var` (pushed), from `dev` `8123e117`.
-- **Context:** the custom-file path of `region_series()` (PR #103) opened every
-  variable with `terra::sds()`; with terra 1.9-50 each opening converts the
-  dates of all 3001 steps slowly (rspatial/terra#2250, fixed in terra 1.9-65,
-  not on CRAN yet). The Timmerman 3 Ma run spent 277 s of each 4.5-minute
-  job there (about a week for 72,024 jobs). The PR opens only the requested
-  variables: 23 s with terra 1.9-50, 0.3 s with 1.9-65; identical results.
-- **Then (Andrea's plan, 2026-12-12):** merge (bump to `2.2.0.9026` if PR #117
-  merges first), install `dev` into the Timmerman run's library, and restart
-  the run with terra 1.9-65 (`pastclim_downscale_Beyer` handover, task 3).
-- **Done when:** merged and the run restarted.
+- **Branch:** `graceful_downloads` (worktree `~/git/pastclim_graceful` on
+  manica01), by a subagent of the 2026-12-12 session (Andrea's request).
+- **Context:** `test-coverage` failed several times on 2026-12-12 when the
+  PaleoClim server (sdmtoolbox.org) did not answer for a few minutes. The PR
+  makes every download fail with a clear error when a server does not
+  respond (no partial files left), and the live-server tests skip, rather
+  than fail, when a server is down; a 404 still fails.
+- **Done when:** CI is green and Andrea merges it (version `2.2.0.9027`).
 
-### 2. **P2** [review] Review and merge PR #117 (download status checks, #116)
-
-- **Branch:** `download_status` (pushed), from `dev` `360fe90f`.
-- **Context:** `curl::multi_download()` reports success whatever the HTTP
-  status, so `download_etopo()` saved NOAA's 503 page as the ETOPO file on
-  2026-12-12 (the Timmerman rerun stopped on it). New internal
-  `check_downloads()` (`R/url_is_valid.R`) for ETOPO, PaleoClim and CHELSA
-  downloads; tests fail without the fix; version `2.2.0.9025`.
-- **Not covered:** a transfer the server closes early without an error. NOAA
-  sends no Content-Length, so curl takes 204 Mb of the 469 Mb ETOPO file as
-  complete (seen on 2026-12-12). A follow-up could check that terra opens the
-  file in `download_etopo()`, or resume the download; the Timmerman pipeline
-  resumes it itself (`pastclim_downscale_timmerman23` `f29f720`).
-- **Done when:** CI is green and Andrea merges it.
-
-### 3. **P2** [decide] How to rerun the vegetation model for Beyer2020
+### 2. **P2** [decide] How to rerun the vegetation model for Beyer2020
 
 - **Read first:** `dev_notes/beyer2020_repackage.md` (sections on the water
   bodies, the 2021 vegetation and the open questions), and the maps in
@@ -71,7 +54,17 @@ The next steps of `summary.md`, in the same order and with the same labels.
   to about 650).
 - **Done when:** the rerun's files exist, or there is a plan with a date.
 
-### 4. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 1)
+### 3. **P3** [claude] Downloads cut short without an error
+
+- **Context:** NOAA closed an ETOPO transfer after 204 Mb of 469 Mb with
+  HTTP 200 and no error (2026-12-12): it sends no Content-Length, so curl
+  reports success (comment on #116, closed by PR #117).
+- **Do:** in `download_etopo()`, check that terra can open the file (remove it
+  with a warning if not), or resume the download (the server accepts Range
+  requests; `pastclim_downscale_timmerman23` `f29f720` does this).
+- **Done when:** a truncated file is never kept.
+
+### 4. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 2)
 
 - **Branch:** create one from `dev` (e.g. `beyer2020_v1.3`).
 - **Read first:** `dev_notes/beyer2020_repackage.md` ("What has to change"),
@@ -112,7 +105,8 @@ The next steps of `summary.md`, in the same order and with the same labels.
   #111 and #112) and `fast_idw` (PR #115, with its worktree
   `~/git/pastclim_fast_idw` on manica01: `git worktree remove`), and
   `hyde-zenodo`, `fix_hyde` and `hyde_fix` (local and
-  origin) after checking with `git cherry dev <branch>` that nothing is left
+  origin), `download_status` (PR #117) and `custom_one_var` (PR #118, with
+  its worktree `~/git/pastclim_custom_one_var` on manica01) after checking with `git cherry dev <branch>` that nothing is left
   in them, with Andrea's OK.
 - **Done when:** removed.
 

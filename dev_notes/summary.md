@@ -16,16 +16,17 @@ The Beyer2020 work: `data-raw/to_update/repackage_beyer2020 rewrite.R` (May 2023
 `dev` has PRs #102–#112 and #115 merged (the speed review and its follow-up, `make_custom_nc()` with Michela Leonardi, the CodeRabbit fixes, `crop_vrt_parallel()` fixes, rebuilt CHELSA VRTs, servers that are down, CI speed-ups), and `0` open GitHub issues. Krapp2021's biome file v2.3.0 declares the sea as missing (NEWS).
 
 **Next steps**
-- [ ] **P1** [review] Review and merge PR #118 (custom files: open only the requested variables; the Timmerman 3 Ma run needs it): done when merged and the run restarted with it and terra 1.9-65.
-- [ ] **P2** [review] Review and merge PR #117 (check the HTTP status of downloads, so that server error pages are not saved as data, #116): done when CI is green and it is merged.
+- [ ] **P2** [review] Review and merge the agent's PR making all downloads fail gracefully when a server does not respond, with live-server tests that skip then (branch `graceful_downloads`): done when merged.
 - [ ] **P2** [decide] How should the vegetation model (BIOME4) be rerun for Beyer2020, on the full land mask including the exposed shelf? Options: ask Robert Beyer to rerun it, or for his set-up (recommended: he made both runs, and only he knows what the 2021 run changed in the tropics); run BIOME4 ourselves on the Beyer climate. Blocks the new Beyer2020 files.
+- [ ] **P3** [claude] Make `download_etopo()` catch transfers the server cuts short without an error (check that terra opens the file, or resume): done when a truncated file is never kept.
 - [ ] **P3** [claude] After the rerun, fix `repackage_beyer2020 rewrite.R` (vegetation from the rerun, figshare urls with MD5 check, `bio_variables =`, topography), then regenerate the uncut and cut files on manica01 and check them with `dev_notes/beyer2020_repackage/compare_beyer2020.R`: done when they pass the checks of `beyer2020_repackage.md`.
 - [ ] **P3** [claude] Check the WorldClim url tests now that `geodata.ucdavis.edu` answers again (HTTP 200, 2026-12-11): done when they pass.
-- [ ] **P3** [cleanup] Remove PR #109's worktree `wt_cvp` and scratch libraries on laptopX1, the merged branches `server_down`, `ci_speedup` and `fast_idw` (local and origin; `fast_idw` has the worktree `~/git/pastclim_fast_idw` on manica01), and the old HYDE branches (`hyde-zenodo`, `fix_hyde`, `hyde_fix`, already in `dev` via PR #94), with Andrea's OK: done when removed.
+- [ ] **P3** [cleanup] Remove the branches of PRs #117 and #118 (and the worktree `pastclim_custom_one_var`), PR #109's worktree `wt_cvp` and scratch libraries on laptopX1, the merged branches `server_down`, `ci_speedup` and `fast_idw` (local and origin; `fast_idw` has the worktree `~/git/pastclim_fast_idw` on manica01), and the old HYDE branches (`hyde-zenodo`, `fix_hyde`, `hyde_fix`, already in `dev` via PR #94), with Andrea's OK: done when removed.
 - [ ] **P3** [andrea] Revoke the Zenodo token (`~/.config/zenodo/token` on laptopX1) unless more uploads are planned (the new Beyer2020 files will need one): done when revoked and the file deleted.
 - [ ] **P3** [decide] Prepare a CRAN release (2.3.0) from `dev`? Options: release now that PRs #110 and #111 are merged (recommended: CRAN users' virtual CHELSA datasets are broken until then, and WorldClim's server answers again), or wait for more changes.
 
 **Done**
+- PRs #118 (`cf2fdd00`, custom files open only the requested variables) and #117 (`2b1f9160`, HTTP status of downloads, fixes #116) merged (squash), 2026-12-12.
 - PR #115 merged (`98301e41`, squash, after CodeRabbit's two comments were fixed), 2026-12-12.
 - PR #112 merged (`dce77ee`), 2026-12-09.
 - PR #111 merged (`e05eafe`), 2026-12-08.

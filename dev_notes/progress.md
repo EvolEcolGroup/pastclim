@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-12 (manica01, from laptopX1gen14): PRs #118 and #117 merged
+
+- **Done:** PR #118 squash-merged as `cf2fdd00` (`2.2.0.9025`); PR #117 got `dev` merged in (`2.2.0.9026`), two CodeRabbit fixes to `check_downloads()` (`80abfada`: keep files the server never answered, status 0, as curl never writes to them; `ada04665`: remove error pages of incomplete resumed downloads), full test suite passing, CI green, squash-merged as `2b1f9160`; issue #116 closed.
+- **Decisions (Andrea):** merge both (with admin rights, as earlier PRs); a subagent makes all downloads fail gracefully and the live-server tests skip when a server is down (branch `graceful_downloads`, PR to come).
+- **Used by:** the Timmerman 3 Ma run (pastclim `cf2fdd00` with terra 1.9-65), started 18:09.
+- **Notes changed:** `summary.md`, `handover.md`.
+
 ## 2026-12-12 (manica01, from laptopX1gen14): custom files open only the requested variables (PR #118)
 
 - **Why:** the Timmerman 3 Ma downscaling ran at 4.5 min per job: `region_slice()` on the 24-variable, 3001-step custom file spent 277 s in `terra::sds()` opening every variable (terra 1.9-50 converts dates far in the past slowly; rspatial/terra#2250, fixed in 1.9-65).
