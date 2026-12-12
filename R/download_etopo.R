@@ -44,15 +44,16 @@ download_etopo <- function(path = NULL, resolution = 1, force = FALSE) {
   res <- curl::multi_download(etopo_url,
     destfile = etopo_filename
   )
-  if (!res$success) {
-    warning("the download failed!")
-    # if a truncated file was left behind, remove it
-    if (file.exists(etopo_filename)) {
-      file.remove(etopo_filename)
-    }
+  # check the http status too, as an error page of the server (e.g. 503) is
+  # saved as the file; check_downloads() removes a truncated or bad file
+  if (check_downloads(res)) {
+    warning(
+      "the download failed (HTTP status ", res$status_code,
+      "); try again later"
+    )
   } else {
     message(
-      "the download was successul; access the relief ",
+      "the download was successful; access the relief ",
       "data with `load_etopo()`"
     )
   }

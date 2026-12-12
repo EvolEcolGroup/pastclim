@@ -120,3 +120,36 @@ download_or_explain <- function(url, destfile, quiet = FALSE) {
   )
   invisible(destfile)
 }
+
+#' Check the downloads of [curl::multi_download()], and remove bad files
+#'
+#' [curl::multi_download()] reports `success = TRUE` whenever a request
+#' completes, whatever its HTTP status: an error page from the server (e.g.
+#' HTTP 503, "Service Unavailable") is then saved as the file. A download is
+#' good only if it completed with HTTP 200 or, for downloads made with
+#' `resume = TRUE`, 206 (the rest of a partial file) or 416 (the file was
+#' already complete), as the help page of [curl::multi_download()] explains.
+#'
+#' The file of a failed download is removed, so that it is not taken for the
+#' data later; the exception is a partial file that can still be resumed
+#' (`resume = TRUE`, and the request did not complete, e.g. because of a
+#' network error).
+#'
+#' @param download_res the data frame returned by [curl::multi_download()]
+#' @param resume whether the downloads were made with `resume = TRUE`
+#' @returns a logical vector, `TRUE` for the downloads that failed
+#'
+#' @keywords internal
+check_downloads <- function(download_res, resume = FALSE) {
+  # http status codes of a good download
+  ok_codes <- if (resume) c(200, 206, 416) else 200
+  # requests that completed (FALSE for a network error, NA if interrupted)
+  completed <- download_res$success %in% TRUE
+  failed <- !completed | !(download_res$status_code %in% ok_codes)
+  # a completed request with a bad status: the file holds (or ends with) the
+  # error page of the server; an incomplete request: the file is truncated,
+  # and can be kept only if the download can be resumed
+  to_remove <- download_res$destfile[failed & (completed | !resume)]
+  file.remove(to_remove[file.exists(to_remove)])
+  failed
+}
