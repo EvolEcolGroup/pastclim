@@ -30,7 +30,7 @@ Depends:
   R (>= 4.0.0),
   terra (>= 1.9-1)
 Imports:
-  curl,
+  curl (>= 6.0.0),
   FNN,
   lubridate,
   gstat,
