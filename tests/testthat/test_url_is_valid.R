@@ -183,9 +183,61 @@ test_that("url checks skip servers that are down, but not moved files", {
   # a server that cannot be reached skips the test that checks it
   expect_condition(
     url_is_valid_retry("https://pastclim-test.invalid/file.zip", tries = 1),
-    "pastclim-test.invalid cannot be reached",
+    "the server pastclim-test.invalid is not responding",
     class = "skip"
   )
+})
+
+test_that("url checks skip servers that answer with errors of their own", {
+  # url_status() is mocked, so that no request is made
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(url = urls, status_code = 503L, error = NA)
+    }
+  )
+  expect_condition(
+    url_is_valid_retry("https://example.org/a.zip", tries = 2, wait = 0),
+    "the server example.org is not responding \\(HTTP status 503\\)",
+    class = "skip"
+  )
+  # a server that gives no answer is skipped without trying again
+  n_requests <- 0
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      n_requests <<- n_requests + 1
+      data.frame(url = urls, status_code = 0L, error = "Timeout was reached")
+    }
+  )
+  expect_condition(
+    url_is_valid_retry("https://example.org/a.zip", tries = 3, wait = 0),
+    "the server example.org is not responding \\(Timeout was reached\\)",
+    class = "skip"
+  )
+  expect_identical(n_requests, 1)
+  # a file that is not on the server fails the check, after all the attempts
+  n_requests <- 0
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      n_requests <<- n_requests + 1
+      data.frame(url = urls, status_code = 404L, error = NA)
+    }
+  )
+  expect_false(
+    url_is_valid_retry("https://example.org/a.zip", tries = 2, wait = 0)
+  )
+  expect_identical(n_requests, 2)
+  # the errors of pastclim for a server that is down skip the test; other
+  # errors are raised
+  expect_condition(
+    skip_on_server_down(stop(download_failure("https://example.org/a", 503))),
+    "the server example.org is not responding",
+    class = "skip"
+  )
+  expect_error(
+    skip_on_server_down(stop(download_failure("https://example.org/a", 404))),
+    "HTTP status 404"
+  )
+  expect_identical(skip_on_server_down(1 + 1), 2)
 })
 
 test_that("check_downloads catches http errors and removes their files", {

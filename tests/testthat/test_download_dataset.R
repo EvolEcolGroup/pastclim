@@ -43,7 +43,10 @@ test_that("download_dataset() rebuilds the VRTs of virtual CHELSA datasets", {
   # a VRT built by pastclim 2.2.0, which points to a url that no longer exists
   old_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.0.0_vsi.vrt")
   writeLines("<VRTDataset/>", old_vrt)
-  expect_true(download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01"))
+  # (skipping the test if the server of CHELSA does not respond)
+  expect_true(skip_on_server_down(
+    download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01")
+  ))
   # the VRT is rebuilt under its new name, pointing to the current server
   new_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.1.0_vsi.vrt")
   expect_true(file.exists(new_vrt))
