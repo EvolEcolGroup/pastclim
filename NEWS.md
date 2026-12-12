@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `download_dataset()` for virtual CHELSA datasets (`*_vsi`): when the server does not respond, give an error that names it and says to try again later, rather than a bare error of `curl` or an "invalid URL" that could also mean the files had moved
 * `download_dataset()` (CHELSA, PaleoClim) and `download_etopo()`: failed downloads now give an error (a warning for `download_etopo()`) that names the server, and says to try again later if it does not respond or answers with an error of its own (e.g. HTTP 503)
 * `update_dataset_list()`: when GitHub does not respond, stop with an error that names the server and says to try again later, rather than the bare error of `curl`
 * `download_dataset()`: a server that answers with an error of its own (e.g. HTTP 503) now gives the same error as one that cannot be reached, which names the server and says to try again later

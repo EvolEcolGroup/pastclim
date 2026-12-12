@@ -9,8 +9,8 @@
 url_is_valid <- function(url, verbose = FALSE) {
   HTTP_STATUS_OK <- 200
   HTTP_STATUS_REDIRECT_SUCCESS <- 302
-  # ask the server for the headers only (httr is imported, as
-  # download_chelsa() and download_chelsa_trace21k() check their urls here)
+  # ask the server for the headers only (pastclim itself now checks urls with
+  # url_status(), which also reports servers that give no answer)
   hd <- httr::HEAD(url, httr::timeout(30))
   status <- hd$all_headers[[1]]$status
   if (verbose) {
@@ -19,24 +19,32 @@ url_is_valid <- function(url, verbose = FALSE) {
   return(status %in% c(HTTP_STATUS_OK, HTTP_STATUS_REDIRECT_SUCCESS))
 }
 
-#' Test whether multiple URLs are valid in parallel
+#' The http status of urls
 #'
-#' Checks a vector of URLs concurrently with HTTP HEAD requests using a
-#' `curl` multi-handle pool, avoiding one round-trip per URL.
-#' @param urls character vector of URLs to test
+#' Asks the server of each url for the headers of the file (HTTP HEAD
+#' requests), concurrently with a `curl` multi-handle pool, avoiding one
+#' round-trip per url. Redirects are not followed. A url whose server gives no
+#' answer (its name cannot be resolved, it refuses the connection, or it does
+#' not answer within `timeout` seconds) gets the status 0 and the error of
+#' `curl`, as in the results of [curl::multi_download()]; no error is raised.
+#'
+#' @param urls character vector of urls to check
 #' @param timeout per-request timeout in seconds
-#' @returns logical vector of the same length as `urls`
+#' @returns a data frame with a row per url, and the columns `url`,
+#'   `status_code` (0 if the server gave no answer) and `error` (the error of
+#'   `curl`, `NA` if the server answered)
 #'
 #' @keywords internal
-urls_are_valid <- function(urls, timeout = 30) {
+url_status <- function(urls, timeout = 30) {
   n <- length(urls)
+  status <- data.frame(
+    url = urls,
+    status_code = integer(n),
+    error = rep(NA_character_, n)
+  )
   if (n == 0L) {
-    return(logical(0))
+    return(status)
   }
-  if (n == 1L) {
-    return(url_is_valid(urls[1L]))
-  }
-  valid <- rep(FALSE, n)
   pool <- curl::new_pool(total_con = 20L, host_con = 10L)
   for (i in seq_len(n)) {
     local({
@@ -49,11 +57,13 @@ urls_are_valid <- function(urls, timeout = 30) {
       )
       curl::curl_fetch_multi(
         url = urls[idx],
+        # the server answered: keep its http status
         done = function(resp) {
-          valid[idx] <<- resp$status_code %in% c(200L, 302L)
+          status$status_code[idx] <<- resp$status_code
         },
+        # no answer: keep the error of curl (the status stays 0)
         fail = function(msg) {
-          valid[idx] <<- FALSE
+          status$error[idx] <<- msg
         },
         pool = pool,
         handle = h
@@ -61,7 +71,36 @@ urls_are_valid <- function(urls, timeout = 30) {
     })
   }
   curl::multi_run(pool = pool)
-  valid
+  status
+}
+
+#' Check that remote files can be reached, explaining those that cannot
+#'
+#' Checks the urls with [url_status()]: a url is valid if its server answers
+#' with HTTP 200, or with a redirect (302). If any url is not valid, it stops
+#' with the error of [download_failure()], which names the server, and says
+#' to try again later if the server may be down (an error of class
+#' `pastclim_server_down`), or gives the http status and the url (e.g. 404,
+#' the file has moved).
+#'
+#' @param urls character vector of urls to check
+#' @param timeout per-request timeout in seconds
+#' @returns `TRUE`, invisibly, if all urls are valid
+#'
+#' @keywords internal
+check_urls <- function(urls, timeout = 30) {
+  status <- url_status(urls, timeout = timeout)
+  # valid urls answer with the file, or a redirect to it
+  invalid <- !status$status_code %in% c(200L, 302L)
+  if (any(invalid)) {
+    stop(download_failure(
+      url = status$url[invalid],
+      status_code = status$status_code[invalid],
+      error = status$error[invalid],
+      action = "read"
+    ))
+  }
+  invisible(TRUE)
 }
 
 #' Download a file, explaining failures to reach its server

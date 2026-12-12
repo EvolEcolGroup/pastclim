@@ -9,7 +9,10 @@
 #'
 #' If a download fails, its bad file is removed (a partial file is kept, to be
 #' resumed), and it stops with an error that names the server, and says to try
-#' again later if the server may be down (see [check_downloads()]).
+#' again later if the server may be down (see [check_downloads()]). For a
+#' virtual dataset, nothing is downloaded, but the remote files must be
+#' reached: if any cannot, it stops with an error that names the server in the
+#' same way (see [check_urls()]), and no VRT is built.
 #'
 #' @param dataset the name of the dataset
 #' @param bio_var the variable name
@@ -83,13 +86,9 @@ download_chelsa_trace21k <- function(dataset, bio_var, filename = NULL,
   }
 
   if (virtual) {
-    if (!all(urls_are_valid(download_url))) {
-      stop(
-        "invalid URL for variable ", bio_var,
-        "; either the server can not be reached at the moment, or ",
-        "the path has changed"
-      )
-    }
+    # check that the remote files can be reached, with an error that names
+    # the server (and says to try again later if it may be down) if not
+    check_urls(download_url)
     # add prefix for vsi dataset
     chelsa_url <- paste0("/vsicurl/", download_url) # urls of target files
   } else { # download the files

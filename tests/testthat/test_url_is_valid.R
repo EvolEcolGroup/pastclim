@@ -281,3 +281,55 @@ test_that("check_downloads explains failures, naming the server", {
   expect_false(inherits(err, "pastclim_server_down"))
   unlink(files)
 })
+
+test_that("url_status reports servers that give no answer, without an error", {
+  skip_on_cran()
+  # nothing listens on port 9 of this machine, so the connection is refused
+  status <- url_status(c("http://127.0.0.1:9/a.tif", "http://127.0.0.1:9/b"))
+  expect_identical(names(status), c("url", "status_code", "error"))
+  expect_identical(status$status_code, c(0L, 0L))
+  expect_true(all(!is.na(status$error)))
+  expect_identical(nrow(url_status(character(0))), 0L)
+})
+
+test_that("check_urls explains urls that cannot be reached", {
+  urls <- c("https://example.org/a.tif", "https://example.org/b.tif")
+  # all the files can be reached
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(url = urls, status_code = c(200L, 302L), error = NA)
+    }
+  )
+  expect_true(check_urls(urls))
+  # the server does not answer
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(
+        url = urls, status_code = 0L,
+        error = "Timeout was reached [example.org]"
+      )
+    }
+  )
+  expect_error(
+    check_urls(urls),
+    paste0(
+      "the server example.org cannot be reached, so a.tif \\(and 1 other ",
+      "file\\) cannot be read:\nTimeout was reached.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # a file has moved
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(url = urls, status_code = c(200L, 404L), error = NA)
+    }
+  )
+  err <- expect_error(
+    check_urls(urls),
+    paste0(
+      "b.tif cannot be read: the server example.org answered with HTTP ",
+      "status 404 for https://example.org/b.tif"
+    )
+  )
+  expect_false(inherits(err, "pastclim_server_down"))
+})

@@ -169,6 +169,56 @@ test_that("download_dataset() explains failed downloads of CHELSA files", {
   expect_false(file.exists(trace_vrt))
 })
 
+test_that("download_dataset() explains virtual datasets whose server is down", {
+  # remove the VRTs that other tests may have built, so that they are built
+  # again
+  vrt_files <- file.path(get_data_path(), c(
+    get_var_meta("bio01", "CHELSA_2.1_0.5m_vsi")$file_name,
+    get_var_meta("bio01", "CHELSA_trace21k_1.0_0.5m_vsi")$file_name
+  ))
+  unlink(vrt_files)
+  # the server of CHELSA answers with an error of its own
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(url = urls, status_code = 503L, error = NA)
+    }
+  )
+  expect_error(
+    download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01"),
+    paste0(
+      "the server os.unil.cloud.switch.ch answered with an error \\(HTTP ",
+      "status 503\\), so CHELSA_bio01_.*\\.tif cannot be read.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  # no VRT is built
+  expect_false(file.exists(file.path(
+    get_data_path(), get_var_meta("bio01", "CHELSA_2.1_0.5m_vsi")$file_name
+  )))
+  # the server of CHELSA-TraCE21k cannot be reached
+  local_mocked_bindings(
+    url_status = function(urls, ...) {
+      data.frame(
+        url = urls, status_code = 0L,
+        error = "Could not resolve host: os.zhdk.cloud.switch.ch"
+      )
+    }
+  )
+  expect_error(
+    download_dataset("CHELSA_trace21k_1.0_0.5m_vsi", bio_variables = "bio01"),
+    paste0(
+      "the server os.zhdk.cloud.switch.ch cannot be reached, so ",
+      "CHELSA_TraCE21k_bio01_.*\\.tif \\(and 220 other files\\) cannot be ",
+      "read:\nCould not resolve host.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  expect_false(file.exists(file.path(
+    get_data_path(),
+    get_var_meta("bio01", "CHELSA_trace21k_1.0_0.5m_vsi")$file_name
+  )))
+})
+
 ################################################################################
 # clean up for the next test
 unlink(data_path, recursive = TRUE)
