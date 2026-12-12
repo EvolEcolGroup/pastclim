@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `delta_compute()` and `delta_downscale()` interpolate missing cells much faster, with a k-d tree (`FNN`) instead of `gstat` (5 s rather than over an hour for 640,000 cells at 5 arc-minutes); all cells tied with the `nmax`-th nearest are now used, so values differ slightly where gstat picked one of them; the new `method = "gstat"` gives the old interpolation
 * `download_dataset()`: when a server cannot be reached (e.g. WorldClim's), stop with an error that says the server may be down and to try again later, with WorldClim's own notice of the outage
 * fix virtual CHELSA datasets (`*_vsi`) built with pastclim 2.2.0, whose VRT files point to urls that no longer exist: the VRTs now have new names (`v1.1.0`): restart R, then `download_dataset()` rebuilds them and `clean_data_path()` removes the old ones
 * reads of a virtual dataset whose remote files cannot be reached now stop with an error that says how to rebuild its VRT files

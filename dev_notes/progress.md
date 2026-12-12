@@ -2,6 +2,16 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-11 (manica01, from laptopX1gen14): k-d tree IDW for delta downscaling (branch `fast_idw`)
+
+- **Asked (Andrea):** make the delta downscaling faster, as it is used a lot (it came up in `pastclim_downscale_Beyer`, which recreates `Beyer2020_bioclim_vars_5min.nc` for Zenodo).
+- **Done:** `idw_interp()` finds the nearest cells with `FNN::get.knnx()` instead of gstat, and uses every cell tied with the `nmax`-th; `method = "gstat"` keeps the old interpolation (new argument of `delta_compute()` and `delta_downscale()`); the gstat path no longer fails on gaps in a single row or column. `FNN` added to Imports (already a dependency of gstat).
+- **Where:** branch `fast_idw` from `dev` `9ed16282`: `685de386` (change), `a47cba0a` (`2.2.0.9024`); worktree `~/git/pastclim_fast_idw` on manica01.
+- **Result:** a 5-minute delta matrix for Beyer 2020 with WorldClim 2.1 (640,342 gap cells) in 14-17 s instead of over 70 min (gstat, unfinished); full suite 0 failures (3 skips). Ties at the 7th neighbour affect 28% of those cells, so values differ slightly from gstat's there.
+- **Decisions:** speed up (Andrea); include ties rather than mimic gstat's arbitrary choice (Claude; Andrea: "the idw difference is fine").
+- **Not done:** dependencies not updated before the tests (terra 1.9-50, gstat 2.1-6 installed; another R job was running on manica01).
+- **Notes changed:** `handover.md`.
+
 ## 2026-12-11 (manica01): Beyer2020 v1.3.1 (uncut and cut) made and checked; vegetation to be rerun
 
 - **Asked (Andrea):** find "Beyer2020uncut" (not on manica01: only `data-raw/to_update/repackage_beyer2020 rewrite.R` makes it), run that script, and check its files against pastclim's.

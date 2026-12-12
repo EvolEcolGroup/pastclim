@@ -4,7 +4,14 @@
 \alias{idw_interp}
 \title{Interpolate x to match mask y}
 \usage{
-idw_interp(x, y, nmax = 7, set = list(idp = 0.5), ...)
+idw_interp(
+  x,
+  y,
+  nmax = 7,
+  set = list(idp = 0.5),
+  method = c("nn", "gstat"),
+  ...
+)
 }
 \arguments{
 \item{x}{the \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the variable of interest}
@@ -12,26 +19,49 @@ idw_interp(x, y, nmax = 7, set = list(idp = 0.5), ...)
 \item{y}{the \code{\link[terra:SpatRaster]{terra::SpatRaster}} the reference mask defining which
 cells should have values}
 
-\item{nmax}{the number of nearest observations that should be used for a
-kriging prediction or simulation, where nearest is defined in terms
-of the space of the spatial locations (see \code{\link[gstat:gstat]{gstat::gstat()}} for details)}
+\item{nmax}{the number of nearest cells with values used to interpolate
+each cell; with \code{method = "nn"}, cells at the same distance as the
+\code{nmax}-th nearest one are also used}
 
-\item{set}{named list with optional parameters to be passed to gstat
-(only set commands of gstat are allowed, and not all of them may be
-relevant; see the gstat manual for gstat stand-alone, URL and more details
-in the \code{\link[gstat:gstat]{gstat::gstat()}} help page)}
+\item{set}{named list of parameters for the interpolation: \code{idp}, the
+inverse distance power (2 if not given, as in gstat); with
+\code{method = "gstat"}, any set command of gstat (see the gstat manual for
+gstat stand-alone, URL and more details in the \code{\link[gstat:gstat]{gstat::gstat()}} help page)}
 
-\item{...}{further parameters to be passed to \code{\link[gstat:gstat]{gstat::gstat()}}}
+\item{method}{the interpolation method: \code{"nn"} (k-d tree, the default) or
+\code{"gstat"}}
+
+\item{...}{further parameters to be passed to \code{\link[gstat:gstat]{gstat::gstat()}} (only with
+\code{method = "gstat"})}
 }
 \value{
 a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the interpolated version of \emph{x}
 }
 \description{
 Fill in x to match cells available in y, using inverse distance weighted
-interpolation. Interpolation is fitted using \code{\link[gstat:gstat]{gstat::gstat()}};
-the default parameters for \code{\link[gstat:gstat]{gstat::gstat()}} are "nmax=7" and "idp=.5", but
-can be changed by providing arguments to this function (which will be passed
-to \code{\link[gstat:gstat]{gstat::gstat()}}). See \code{\link[gstat:gstat]{gstat::gstat()}} for details on the available
-parameters and their meaning.
+interpolation from the \code{nmax} nearest cells of x that have values.
+}
+\details{
+Each cell of \code{y} that has no value in \code{x} gets the weighted mean of the
+values of its nearest cells in \code{x}, with weights \code{1 / distance^idp}
+(Shepard 1968). Distances are Euclidean in the units of the coordinates
+(degrees for longitude/latitude rasters), as in \code{\link[gstat:gstat]{gstat::gstat()}}.
+
+With \code{method = "nn"} (the default), the nearest cells are found with a k-d
+tree (\code{\link[FNN:get.knnx]{FNN::get.knnx()}}), which takes seconds for hundreds of thousands of
+cells. On a regular grid, several cells are often at the same distance as
+the \code{nmax}-th nearest one: all of them are used, so that the result does not
+depend on the order in which tied cells are found.
+
+With \code{method = "gstat"}, the interpolation is fitted with \code{\link[gstat:gstat]{gstat::gstat()}},
+as in pastclim up to version 2.2.0. It uses exactly \code{nmax} cells, picking
+among tied cells arbitrarily, and is much slower for large rasters (hours
+for a gap of 640,000 cells at 5 arc-minutes). Further arguments (\code{...}) and
+the \code{set} commands of gstat other than \code{idp} are only used by this method.
+}
+\references{
+Shepard D. (1968) A two-dimensional interpolation function for
+irregularly-spaced data. Proceedings of the 1968 23rd ACM National
+Conference, 517-524. \doi{10.1145/800186.810616}
 }
 \keyword{internal}

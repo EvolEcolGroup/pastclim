@@ -11,6 +11,7 @@ delta_downscale(
   range_limits = NULL,
   nmax = 7,
   set = list(idp = 0.5),
+  method = c("nn", "gstat"),
   ...
 )
 }
@@ -28,16 +29,20 @@ as x. If left NULL, the original landmask of x is used.}
 are forced to be within (usually based on the observed values). Ignored if
 left to NULL.}
 
-\item{nmax}{the number of nearest observations that should be used for a
-kriging prediction or simulation, where nearest is defined in terms
-of the space of the spatial locations (see \code{\link[gstat:gstat]{gstat::gstat()}} for details)}
+\item{nmax}{the number of nearest cells with values used to interpolate
+each missing cell; with \code{method = "nn"}, cells at the same distance as the
+\code{nmax}-th nearest one are also used}
 
-\item{set}{named list with optional parameters to be passed to gstat
-(only set commands of gstat are allowed, and not all of them may be
-relevant; see the gstat manual for gstat stand-alone, URL and more details
-in the \code{\link[gstat:gstat]{gstat::gstat()}} help page)}
+\item{set}{named list of parameters for the interpolation: \code{idp}, the
+inverse distance power (2 if not given, as in gstat); with
+\code{method = "gstat"}, any set command of gstat (see the gstat manual for
+gstat stand-alone, URL and more details in the \code{\link[gstat:gstat]{gstat::gstat()}} help page)}
 
-\item{...}{further parameters to be passed to \code{\link[gstat:gstat]{gstat::gstat()}}}
+\item{method}{the interpolation method: \code{"nn"} (k-d tree, the default) or
+\code{"gstat"} (see details)}
+
+\item{...}{further parameters to be passed to \code{\link[gstat:gstat]{gstat::gstat()}} (only with
+\code{method = "gstat"})}
 }
 \value{
 a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the downscaled variable, where each
@@ -54,7 +59,18 @@ as an argument for this function.
 It is possible to also provide a high resolution landmask to this function.
 For cells which are not included in the original simulation (e.g. because
 the landmask was discretised at lower resolution), an inverse
-distance weighted algorithm (as implemented in \code{\link[gstat:gstat]{gstat::gstat()}}) is used
-to interpolate the missing values. See the manpage for \code{\link[gstat:gstat]{gstat::gstat()}}
-for more parameters that can change the behaviour of the iwd interpolation.
+distance weighted algorithm is used to interpolate the missing values.
+
+The inverse distance weighted interpolation gives each missing cell the
+weighted mean of its \code{nmax} nearest cells with values, with weights
+\code{1 / distance^idp}. With \code{method = "nn"} (the default), the nearest cells
+are found with a k-d tree (\code{\link[FNN:get.knnx]{FNN::get.knnx()}}), which takes seconds for
+hundreds of thousands of cells, and all the cells at the same distance as
+the \code{nmax}-th nearest one are used, so that the result does not depend on
+the order in which tied cells are found (on a regular grid, ties are
+common). With \code{method = "gstat"}, the interpolation is fitted with
+\code{\link[gstat:gstat]{gstat::gstat()}}, as in pastclim up to version 2.2.0: it picks among tied
+cells arbitrarily, and is much slower for large rasters (hours for a gap
+of 640,000 cells at 5 arc-minutes); see the manpage for \code{\link[gstat:gstat]{gstat::gstat()}}
+for more parameters that can change the behaviour of this interpolation.
 }

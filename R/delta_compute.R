@@ -17,10 +17,21 @@
 #' @param ref_time the time (BP) of the slice that is used to compute the delta
 #' @param obs the observations
 #' @param max_land a [`terra::SpatRaster`] with the maximum land extent
+#' @param nmax the number of nearest cells used to interpolate the delta
+#'  outside the observations (see the details of [delta_downscale()])
+#' @param set named list of parameters for the interpolation: `idp`, the
+#' inverse distance power (with `method = "gstat"`, any set command of gstat)
+#' @param method the interpolation method: `"nn"` (k-d tree, the default) or
+#'  `"gstat"` (see the details of [delta_downscale()])
+#' @param ... further parameters to be passed to [gstat::gstat()] (only with
+#'  `method = "gstat"`)
 #' @returns a [`terra::SpatRaster`] of the delta
 #' @export
 
-delta_compute <- function(x, ref_time, obs, max_land = NULL) {
+delta_compute <- function(x, ref_time, obs, max_land = NULL,
+                          nmax = 7, set = list(idp = .5),
+                          method = c("nn", "gstat"), ...) {
+  method <- match.arg(method)
   ref_index <- which(time_bp(x) == ref_time)
   if (length(ref_index) != 1) {
     stop("ref_time should be a time in x")
@@ -40,6 +51,8 @@ delta_compute <- function(x, ref_time, obs, max_land = NULL) {
     max_land <- max(x, na.rm = TRUE)
     max_land <- resample(max_land, obs)
   }
-  delta_interp <- idw_interp(delta, max_land)
+  delta_interp <- idw_interp(delta, max_land,
+    nmax = nmax, set = set, method = method, ...
+  )
   return(delta_interp)
 }
