@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-12 (manica01, from laptopX1gen14): download status checks (PR #117)
+
+- **Why:** NOAA answered the ETOPO 1-minute file with HTTP 503; `download_etopo()` saved the 412-byte error page as `etopo2022_1m_v1.nc` and called the download successful (`curl::multi_download()` reports success whatever the status), which stopped the Timmerman downscaling rerun.
+- **Done:** issue #116; branch `download_status`, PR #117 into `dev` (`19bb352e` fix and tests, `d54378cb` version `2.2.0.9025`): new internal `check_downloads()` for ETOPO, PaleoClim and CHELSA downloads (200, or 206/416 when resuming), which removes bad files but keeps a resumable partial one. The new tests fail without the fix.
+- **Open:** a transfer closed early without an error (NOAA sends no Content-Length) still passes; noted in the handover as a possible follow-up.
+- **Notes changed:** `summary.md`, `handover.md`.
+
 ## 2026-12-12 (manica01, from laptopX1gen14): PR #115 merged
 
 - **Done:** CodeRabbit's two comments fixed (`4c2de56e`: weights rescaled by the nearest distance, so large powers do not overflow; `daf7ec95`: the gstat path takes the predictions whatever the gstat `id`), each with a test; CI green; squash-merged into `dev` as `98301e41` (`2.2.0.9024`), with admin rights as for PRs #105–#112.

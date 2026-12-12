@@ -10,6 +10,7 @@ in `progress.md`; designs and reports are listed in `README.md`.
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9024`, `98301e41`, PRs #102–#112 and #115 merged) | `main` | yes | — |
 | `fast_idw` (local and origin; worktree `~/git/pastclim_fast_idw` on manica01) | k-d tree IDW in `idw_interp()` for `delta_compute()`/`delta_downscale()` (PR #115) | `dev` (`9ed16282`) | yes | yes (squash, `98301e41`): delete with Andrea's OK |
+| `download_status` (local and origin) | check the HTTP status of downloads, remove error pages (#116, PR #117, `2.2.0.9025`) | `dev` (`360fe90f`) | yes | no: waiting for review |
 | `server_down`, `ci_speedup` (local and origin) | PRs #111 and #112 | `dev` | yes | yes (squash): delete with Andrea's OK |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
@@ -23,7 +24,22 @@ of the commits of PRs #102 and #106 (listed on their pages on GitHub).
 
 The next steps of `summary.md`, in the same order and with the same labels.
 
-### 1. **P2** [decide] How to rerun the vegetation model for Beyer2020
+### 1. **P2** [review] Review and merge PR #117 (download status checks, #116)
+
+- **Branch:** `download_status` (pushed), from `dev` `360fe90f`.
+- **Context:** `curl::multi_download()` reports success whatever the HTTP
+  status, so `download_etopo()` saved NOAA's 503 page as the ETOPO file on
+  2026-12-12 (the Timmerman rerun stopped on it). New internal
+  `check_downloads()` (`R/url_is_valid.R`) for ETOPO, PaleoClim and CHELSA
+  downloads; tests fail without the fix; version `2.2.0.9025`.
+- **Not covered:** a transfer the server closes early without an error. NOAA
+  sends no Content-Length, so curl takes 204 Mb of the 469 Mb ETOPO file as
+  complete (seen on 2026-12-12). A follow-up could check that terra opens the
+  file in `download_etopo()`, or resume the download; the Timmerman pipeline
+  resumes it itself (`pastclim_downscale_timmerman23` `f29f720`).
+- **Done when:** CI is green and Andrea merges it.
+
+### 2. **P2** [decide] How to rerun the vegetation model for Beyer2020
 
 - **Read first:** `dev_notes/beyer2020_repackage.md` (sections on the water
   bodies, the 2021 vegetation and the open questions), and the maps in
@@ -40,7 +56,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
   to about 650).
 - **Done when:** the rerun's files exist, or there is a plan with a date.
 
-### 2. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 1)
+### 3. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 1)
 
 - **Branch:** create one from `dev` (e.g. `beyer2020_v1.3`).
 - **Read first:** `dev_notes/beyer2020_repackage.md` ("What has to change"),
@@ -62,7 +78,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
 - **Done when:** the new files pass the checks and the script changes are in
   a PR.
 
-### 3. **P3** [claude] Check the WorldClim url tests
+### 4. **P3** [claude] Check the WorldClim url tests
 
 - **Branch:** `dev`.
 - **Do:** `geodata.ucdavis.edu` answers again (HTTP 200 on 2026-12-11), so
@@ -72,7 +88,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
   (PR #111).
 - **Done when:** they pass, or a failure is reported.
 
-### 4. **P3** [cleanup] Remove leftovers and merged branches
+### 5. **P3** [cleanup] Remove leftovers and merged branches
 
 - **Do:** on laptopX1, remove the worktree
   `/media/andrea/annex/tmp/claude/pastclim/wt_cvp`, the scratch libraries
@@ -85,14 +101,14 @@ The next steps of `summary.md`, in the same order and with the same labels.
   in them, with Andrea's OK.
 - **Done when:** removed.
 
-### 5. **P3** [andrea] Revoke the Zenodo token
+### 6. **P3** [andrea] Revoke the Zenodo token
 
 - **Do:** revoke it at https://zenodo.org/account/settings/applications/
   and delete `~/.config/zenodo/token` on laptopX1, unless more uploads are
   planned (the new Beyer2020 files will need one).
 - **Done when:** revoked.
 
-### 6. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
+### 7. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
 
 - **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
   when Andrea explicitly asks).
