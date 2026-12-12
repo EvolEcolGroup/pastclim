@@ -30,8 +30,15 @@ download_paleoclim <- function(dataset, bio_var, filename = NULL) {
   download_res <- curl::multi_download(download_url, # nolint we create download_res just in case
     destfiles = paleoclim_path
   )
-  if (any(!download_res$success)) {
-    stop("something went wrong downloading the data; try again")
+  # check the http status too, as an error page of the server is saved as the
+  # file; check_downloads() removes a bad file
+  failed <- check_downloads(download_res)
+  if (any(failed)) {
+    stop(
+      "something went wrong downloading the data (HTTP status ",
+      paste(unique(download_res$status_code[failed]), collapse = ", "),
+      "); try again"
+    )
   }
 
   # create band description and time axis

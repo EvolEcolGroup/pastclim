@@ -12,10 +12,15 @@ set_data_path(
 ################################################################################
 
 test_that("download_paleoclim stops if the download fails", {
-  # this masks curl::multi_download to simulate a failed download
+  # this masks curl::multi_download to simulate a failed download (a network
+  # error, status 0), with the columns of the data frame it returns
   local_mocked_bindings(
     multi_download = function(urls, destfiles, ...) {
-      data.frame(success = c(FALSE, rep(TRUE, length(urls) - 1)))
+      data.frame(
+        success = c(FALSE, rep(TRUE, length(urls) - 1)),
+        status_code = c(0, rep(200, length(urls) - 1)),
+        destfile = destfiles
+      )
     },
     .package = "curl"
   )

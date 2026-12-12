@@ -34,3 +34,19 @@ test_that("bathy_to_spatraster aligns cell centres to bathy coordinates", {
   pts <- expand.grid(lon = lon, lat = lat)
   expect_equal(terra::extract(r, as.matrix(pts))[, 1], as.vector(b))
 })
+
+test_that("download_etopo does not keep an error page of the server (#116)", {
+  etopo_dir <- file.path(tempdir(), "etopo_error_page")
+  dir.create(etopo_dir, showWarnings = FALSE)
+  # the server answers with an error page, which curl saves as the file
+  local_mocked_bindings(
+    multi_download = function(urls, destfiles, ...) {
+      writeLines("<html>503 Service Unavailable</html>", destfiles)
+      data.frame(success = TRUE, status_code = 503, destfile = destfiles)
+    },
+    .package = "curl"
+  )
+  expect_warning(download_etopo(etopo_dir), "HTTP status 503")
+  expect_false(file.exists(file.path(etopo_dir, "etopo2022_1m_v1.nc")))
+  unlink(etopo_dir, recursive = TRUE)
+})

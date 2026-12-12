@@ -99,8 +99,16 @@ download_chelsa_trace21k <- function(dataset, bio_var, filename = NULL,
     download_res <- curl::multi_download(download_url,
       destfiles = chelsa_url, resume = TRUE
     )
-    if (any(!download_res$success)) {
-      stop("something went wrong downloading the data; try again")
+    # check the http status too, as an error page of the server is saved as
+    # (or appended to) the file; check_downloads() removes a bad file, and
+    # keeps a partial one that can be resumed
+    failed <- check_downloads(download_res, resume = TRUE)
+    if (any(failed)) {
+      stop(
+        "something went wrong downloading the data (HTTP status ",
+        paste(unique(download_res$status_code[failed]), collapse = ", "),
+        "); try again"
+      )
     }
   }
 
