@@ -27,3 +27,15 @@ download_chelsa(dataset, bio_var, filename)
 ## Value
 
 TRUE if the requested CHELSA variable was downloaded successfully
+
+## Details
+
+If a download fails, its bad file is removed (a partial file is kept, to
+be resumed), and it stops with an error that names the server, and says
+to try again later if the server may be down (see
+[`check_downloads()`](https://evolecolgroup.github.io/pastclim/dev/reference/check_downloads.md)).
+For a virtual dataset, nothing is downloaded, but the remote files must
+be reached: if any cannot, it stops with an error that names the server
+in the same way (see
+[`check_urls()`](https://evolecolgroup.github.io/pastclim/dev/reference/check_urls.md)),
+and no VRT is built.

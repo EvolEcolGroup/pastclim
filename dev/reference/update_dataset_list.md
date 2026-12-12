@@ -21,3 +21,8 @@ update_dataset_list(on_cran = FALSE)
 ## Value
 
 TRUE if the dataset was updated
+
+## Details
+
+If the server of the list (GitHub) does not respond, it stops with an
+error that names the server and says to try again later.

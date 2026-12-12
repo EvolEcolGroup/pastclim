@@ -29,6 +29,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_dataset_path.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_downloads.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_time_vars.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_urls.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_var_downloaded.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/check_var_in_nc.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/choose_land_mask_var.html</loc></url>
@@ -47,6 +48,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_etopo.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_etopo_subset.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_failure.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_or_explain.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_paleoclim.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/download_worldclim_future.html</loc></url>
@@ -109,6 +111,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/sample_region_slice.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/sample_rs_fixed.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/sample_rs_variable.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/server_is_down.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/set_data_path.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/slice_region_series.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/time_bp.html</loc></url>
@@ -116,8 +119,7 @@
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/time_bp_to_index.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/time_series_for_locations.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/update_dataset_list.html</loc></url>
-<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/url_is_valid.html</loc></url>
-<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/urls_are_valid.html</loc></url>
+<url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/url_status.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/validate_nc.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/var_labels.html</loc></url>
 <url><loc>https://evolecolgroup.github.io/pastclim/dev/reference/vrt_get_meta.html</loc></url>

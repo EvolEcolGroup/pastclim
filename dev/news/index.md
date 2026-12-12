@@ -2,6 +2,14 @@
 
 ## pastclim (development version)
 
+- failed downloads and reads of remote files
+  ([`download_dataset()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.md),
+  [`download_etopo()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_etopo.md),
+  [`update_dataset_list()`](https://evolecolgroup.github.io/pastclim/dev/reference/update_dataset_list.md),
+  virtual datasets) now name the server, and say to try again later if
+  it does not respond or answers with an error of its own (e.g. HTTP
+  503); a missing file (e.g. HTTP 404) gives its url instead
+- now needs `curl` 6.0.0 or later, and no longer needs `httr`
 - [`download_etopo()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_etopo.md)
   and
   [`download_dataset()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.md)

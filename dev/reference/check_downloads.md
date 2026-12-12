@@ -13,7 +13,11 @@ explains.
 ## Usage
 
 ``` r
-check_downloads(download_res, resume = FALSE)
+check_downloads(
+  download_res,
+  resume = FALSE,
+  on_failure = c("none", "error", "warning")
+)
 ```
 
 ## Arguments
@@ -26,6 +30,11 @@ check_downloads(download_res, resume = FALSE)
 - resume:
 
   whether the downloads were made with `resume = TRUE`
+
+- on_failure:
+
+  what to do if any download failed: nothing (`"none"`, the default), or
+  explain the failure with an `"error"` or a `"warning"`
 
 ## Value
 
@@ -40,3 +49,11 @@ curl then never writes to the file, which keeps what it held before
 (e.g. an earlier complete download); and a partial file that can still
 be resumed (`resume = TRUE`, the request did not complete, and the
 server did not answer with an error).
+
+With `on_failure = "error"` or `"warning"`, failed downloads are then
+explained with an error or a warning from
+[`download_failure()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_failure.md),
+which names the server, and says to try again later if the server may be
+down (it gave no answer, answered with an error of its own, e.g. HTTP
+503, or stopped answering during the transfer); an error of class
+`pastclim_server_down` in that case.
