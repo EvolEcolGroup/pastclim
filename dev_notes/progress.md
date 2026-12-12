@@ -2,6 +2,13 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-12 (manica01, from laptopX1gen14): PR #115 merged
+
+- **Done:** CodeRabbit's two comments fixed (`4c2de56e`: weights rescaled by the nearest distance, so large powers do not overflow; `daf7ec95`: the gstat path takes the predictions whatever the gstat `id`), each with a test; CI green; squash-merged into `dev` as `98301e41` (`2.2.0.9024`), with admin rights as for PRs #105–#112.
+- **Decisions:** merge once CI was green with no open CodeRabbit comment (Andrea).
+- **Used by:** `pastclim_downscale_Beyer` (5-minute Beyer 2020 file) and the rerun of `pastclim_downscale_armstrong` (installed from GitHub at `98301e41`).
+- **Notes changed:** `summary.md`, `handover.md`.
+
 ## 2026-12-11 (manica01, from laptopX1gen14): k-d tree IDW for delta downscaling (branch `fast_idw`)
 
 - **Asked (Andrea):** make the delta downscaling faster, as it is used a lot (it came up in `pastclim_downscale_Beyer`, which recreates `Beyer2020_bioclim_vars_5min.nc` for Zenodo).
