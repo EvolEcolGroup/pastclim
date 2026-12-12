@@ -66,19 +66,22 @@ urls_are_valid <- function(urls, timeout = 30) {
 
 #' Download a file, explaining failures to reach its server
 #'
-#' A wrapper around [curl::curl_download()]. If the server cannot be reached
+#' A wrapper around [curl::curl_download()]. If the server does not respond
 #' (it does not accept the connection within `curl`'s 10 seconds, or its name
-#' cannot be resolved), it stops with an error that says that the server may
-#' be down and to try again later; for the WorldClim server
-#' (`geodata.ucdavis.edu`), it adds WorldClim's own notice of the outage
-#' (`https://www.worldclim.org/noservice.txt`), as `geodata` does. Other
-#' errors (e.g. a file missing on the server) are raised unchanged.
+#' cannot be resolved), or answers with an error of its own (e.g. HTTP 503,
+#' "Service Unavailable"; see [server_is_down()]), it stops with the error of
+#' [download_failure()], which names the server and says that it may be down
+#' and to try again later; for the WorldClim server (`geodata.ucdavis.edu`),
+#' it adds WorldClim's own notice of the outage. Other errors (e.g. a file
+#' missing on the server, HTTP 404) are raised unchanged.
 #'
 #' `curl` has no limit on the total time of a download (it only gives up on a
 #' transfer slower than 1 byte per second for 10 minutes), so large files on
 #' slow connections do not time out, and R's `timeout` option (used by
 #' [utils::download.file()]) does not apply. Nothing is checked before the
-#' download, so downloads that work make no extra request.
+#' download, so downloads that work make no extra request. A download that
+#' fails leaves no file behind: [curl::curl_download()] writes to a temporary
+#' file, which it renames to `destfile` only when the download is complete.
 #'
 #' @param url the url of the file
 #' @param destfile the path of the downloaded file
@@ -90,35 +93,144 @@ download_or_explain <- function(url, destfile, quiet = FALSE) {
   tryCatch(
     curl::curl_download(url, destfile = destfile, quiet = quiet),
     error = function(e) {
-      # http errors come from a server that answered: raise them unchanged
-      if (!inherits(e, "curl_error") ||
-            inherits(e, "curl_error_http_returned_error")) {
+      # errors that do not come from curl (e.g. the file cannot be written):
+      # raise them unchanged
+      if (!inherits(e, "curl_error")) {
         stop(e)
       }
-      host <- curl::curl_parse_url(url)$host
-      notice <- NULL
-      # WorldClim announces its outages on a different server
-      if (identical(host, "geodata.ucdavis.edu")) {
-        notice <- tryCatch(
-          rawToChar(curl::curl_fetch_memory(
-            "https://www.worldclim.org/noservice.txt",
-            handle = curl::new_handle(connecttimeout = 5, timeout = 10)
-          )$content),
-          error = function(e2) NULL
-        )
+      if (inherits(e, "curl_error_http_returned_error")) {
+        # the server answered with an error: get its http status from the
+        # message of curl ("The requested URL returned error: 503")
+        status_code <- as.integer(regmatches(
+          conditionMessage(e),
+          regexec("returned error: ([0-9]{3})", conditionMessage(e))
+        )[[1]][2])
+        # an answer of a server that works (e.g. 404, the file is missing) is
+        # raised unchanged; an error of the server itself is explained
+        if (!server_is_down(status_code)) {
+          stop(e)
+        }
+        stop(download_failure(url, status_code = status_code))
       }
-      stop(
-        "the server ", host, " cannot be reached, so ", basename(url),
-        " cannot be downloaded:\n", conditionMessage(e), "\n",
-        if (!is.null(notice) && nzchar(trimws(notice))) {
-          paste0("WorldClim says: ", trimws(notice), "\n")
-        },
-        "The server may be down at the moment: try again later.",
-        call. = FALSE
-      )
+      # any other error of curl: the server did not answer
+      stop(download_failure(url, status_code = 0, error = conditionMessage(e)))
     }
   )
   invisible(destfile)
+}
+
+#' Whether the status of a request means that its server is down
+#'
+#' A server that gives no answer (status 0, as [curl::multi_download()]
+#' reports it), or answers with an error of its own (HTTP 5xx, e.g. 503,
+#' "Service Unavailable"), a timeout (408) or too many requests (429), may be
+#' down or overloaded, and a later request may work. Any other status (e.g.
+#' 404, "Not Found") is the answer of a server that works.
+#'
+#' @param status_code the http status of the requests (0 for no answer)
+#' @returns a logical vector, `TRUE` for the requests whose server may be down
+#'
+#' @keywords internal
+server_is_down <- function(status_code) {
+  status_code %in% c(0, 408, 429) | status_code %in% 500:599
+}
+
+#' Explain why files cannot be downloaded from their server
+#'
+#' Builds the condition (an error or a warning) for files that could not be
+#' downloaded (or read), from the results of their requests.
+#'
+#' If the server may be down (it gave no answer, or answered with an error of
+#' its own; see [server_is_down()]), the message names the server, gives the
+#' error of `curl` or the http status, and says to try again later; for the
+#' WorldClim server (`geodata.ucdavis.edu`), it adds WorldClim's own notice of
+#' the outage (`https://www.worldclim.org/noservice.txt`), as `geodata` does.
+#' The condition then has the class `pastclim_server_down`. Any other answer
+#' (e.g. HTTP 404, the file is not on the server) gives a message with the
+#' http status and the url, which does not suggest to try again.
+#'
+#' Only one failure is explained (one of a server that may be down, if there
+#' is one), with the number of the other files that failed. The condition
+#' has the field `host`, the server of that failure.
+#'
+#' @param url the urls of the files that failed
+#' @param status_code their http status (0 if the server gave no answer)
+#' @param error the error of `curl` for each url (`NA` if the server
+#'   answered)
+#' @param type the type of condition, `"error"` or `"warning"`
+#' @param action what could not be done with the files (e.g. `"downloaded"`)
+#' @returns a condition, to be raised with [stop()] or [warning()]
+#'
+#' @keywords internal
+download_failure <- function(url, status_code, error = NA_character_,
+                             type = c("error", "warning"),
+                             action = "downloaded") {
+  type <- match.arg(type)
+  # one error of curl per url (NA if the server answered)
+  if (is.null(error)) {
+    error <- NA_character_
+  }
+  error <- rep_len(error, length(url))
+  down <- server_is_down(status_code)
+  # explain a failure of a server that may be down, if there is one
+  first <- if (any(down)) which(down)[1] else 1L
+  parsed_url <- curl::curl_parse_url(url[first])
+  host <- parsed_url$host
+  # the name of the file (without the query of the url, e.g. "?download=1"),
+  # and the number of the other files that failed
+  files <- basename(parsed_url$path)
+  if (length(url) > 1) {
+    files <- paste0(
+      files, " (and ", length(url) - 1,
+      ngettext(length(url) - 1, " other file)", " other files)")
+    )
+  }
+  if (down[first]) {
+    # WorldClim announces its outages on a different server
+    notice <- NULL
+    if (identical(host, "geodata.ucdavis.edu")) {
+      notice <- tryCatch(
+        rawToChar(curl::curl_fetch_memory(
+          "https://www.worldclim.org/noservice.txt",
+          handle = curl::new_handle(connecttimeout = 5, timeout = 10)
+        )$content),
+        error = function(e2) NULL
+      )
+    }
+    msg <- paste0(
+      # no answer, with the error of curl, or an error of the server
+      if (status_code[first] == 0) {
+        paste0(
+          "the server ", host, " cannot be reached, so ", files,
+          " cannot be ", action, ":\n",
+          if (!is.na(error[first])) paste0(error[first], "\n")
+        )
+      } else {
+        paste0(
+          "the server ", host, " answered with an error (HTTP status ",
+          status_code[first], "), so ", files, " cannot be ", action, ".\n"
+        )
+      },
+      if (!is.null(notice) && nzchar(trimws(notice))) {
+        paste0("WorldClim says: ", trimws(notice), "\n")
+      },
+      "The server may be down at the moment: try again later."
+    )
+  } else {
+    # the server works, but the file is not available (e.g. it has moved)
+    msg <- paste0(
+      files, " cannot be ", action, ": the server ", host,
+      " answered with HTTP status ", status_code[first], " for ",
+      url[first],
+      if (status_code[first] %in% c(404, 410)) {
+        " (the file is not on the server: it may have moved)"
+      }
+    )
+  }
+  structure(
+    class = c(if (down[first]) "pastclim_server_down", type, "condition"),
+    list(message = msg, call = NULL, host = host)
+  )
 }
 
 #' Check the downloads of [curl::multi_download()], and remove bad files

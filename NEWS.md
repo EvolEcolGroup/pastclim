@@ -1,4 +1,5 @@
 # pastclim (development version)
+* `download_dataset()`: a server that answers with an error of its own (e.g. HTTP 503) now gives the same error as one that cannot be reached, which names the server and says to try again later
 * `download_etopo()` and `download_dataset()` (CHELSA, PaleoClim): fix error pages of the server (e.g. HTTP 503) saved as the data and reported as successful downloads; the bad file is now removed, with a warning or an error that gives the HTTP status (#116)
 * `region_series()` and `region_slice()` with `dataset = "custom"` open only the requested variables of the file, rather than all of them (one of the 24 variables of a file with 3001 time steps: 23 s rather than 277 s with terra 1.9-50, 0.3 s rather than 4 s with terra 1.9-65)
 * `delta_compute()` and `delta_downscale()` interpolate missing cells much faster, with a k-d tree (`FNN`) instead of `gstat` (5 s rather than over an hour for 640,000 cells at 5 arc-minutes); all cells tied with the `nmax`-th nearest are now used, so values differ slightly where gstat picked one of them; the new `method = "gstat"` gives the old interpolation

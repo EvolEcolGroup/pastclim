@@ -29,13 +29,16 @@ test_that("download_or_explain() explains servers that cannot be reached", {
     },
     .package = "curl"
   )
-  expect_error(
+  err <- expect_error(
     download_or_explain("https://example.org/a.zip", dest),
     paste0(
       "the server example.org cannot be reached, so a.zip.*",
       "Timeout was reached.*try again later"
-    )
+    ),
+    class = "pastclim_server_down"
   )
+  # the error names the server, so that tests can skip it
+  expect_identical(err$host, "example.org")
 
   # for WorldClim, its notice of the outage is added
   testthat::local_mocked_bindings(
@@ -76,6 +79,97 @@ test_that("download_or_explain() explains servers that cannot be reached", {
   expect_error(
     download_or_explain("https://example.org/a.zip", dest),
     "^The requested URL returned error: 404$"
+  )
+})
+
+test_that("download_or_explain() explains servers that answer with an error", {
+  dest <- tempfile()
+  # the server answers with an error of its own (503, Service Unavailable),
+  # which curl reports with this message
+  testthat::local_mocked_bindings(
+    curl_download = function(url, destfile, quiet = TRUE, ...) {
+      stop(curl_error(
+        "curl_error_http_returned_error",
+        paste0(
+          "HTTP response code said error [example.org]:\n",
+          "The requested URL returned error: 503"
+        )
+      ))
+    },
+    .package = "curl"
+  )
+  err <- expect_error(
+    download_or_explain("https://example.org/a.zip", dest),
+    paste0(
+      "the server example.org answered with an error \\(HTTP status 503\\), ",
+      "so a.zip cannot be downloaded.*try again later"
+    ),
+    class = "pastclim_server_down"
+  )
+  expect_identical(err$host, "example.org")
+  # no file is left behind
+  expect_false(file.exists(dest))
+})
+
+test_that("server_is_down() tells servers that are down from missing files", {
+  expect_identical(
+    server_is_down(c(0, 200, 302, 403, 404, 408, 429, 500, 502, 503, 504)),
+    c(TRUE, FALSE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)
+  )
+})
+
+test_that("download_failure() explains servers down and missing files", {
+  # a server that gives no answer, for two files
+  cnd <- download_failure(
+    c("https://example.org/a.zip", "https://example.org/b.zip"),
+    status_code = c(0, 0),
+    error = "Timeout was reached [example.org]"
+  )
+  expect_s3_class(
+    cnd, c("pastclim_server_down", "error", "condition"),
+    exact = TRUE
+  )
+  expect_identical(cnd$host, "example.org")
+  expect_match(
+    conditionMessage(cnd),
+    paste0(
+      "^the server example.org cannot be reached, so a.zip \\(and 1 other ",
+      "file\\) cannot be downloaded:\nTimeout was reached \\[example.org\\]\n",
+      "The server may be down at the moment: try again later.$"
+    )
+  )
+  # a missing file and an error of the server: the error of the server is
+  # explained, here as a warning
+  cnd <- download_failure(
+    c("https://example.org/a.zip", "https://other.org/b.zip"),
+    status_code = c(404, 503),
+    type = "warning"
+  )
+  expect_s3_class(
+    cnd, c("pastclim_server_down", "warning", "condition"),
+    exact = TRUE
+  )
+  expect_identical(cnd$host, "other.org")
+  expect_match(
+    conditionMessage(cnd),
+    paste0(
+      "^the server other.org answered with an error \\(HTTP status 503\\), ",
+      "so b.zip \\(and 1 other file\\) cannot be downloaded.\n",
+      "The server may be down at the moment: try again later.$"
+    )
+  )
+  # a missing file alone: the server works, so it is not down, and the url
+  # is given (the name of the file without the query)
+  url <- "https://example.org/records/1/files/a.nc?download=1"
+  cnd <- download_failure(url, status_code = 404)
+  expect_s3_class(cnd, c("error", "condition"), exact = TRUE)
+  expect_identical(
+    conditionMessage(cnd),
+    paste0(
+      "a.nc cannot be downloaded: the server example.org answered with ",
+      "HTTP status 404 for ", url,
+      " (the file is not on the server: it may have moved)"
+    )
   )
 })
 
