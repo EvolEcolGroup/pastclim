@@ -7,7 +7,7 @@ copied into the issue (`scripts/sync_issue.py`).
 
 ## pastclim: dramanica/claude_jobs#29
 
-Dataset URL fixes, October 2026 code review resolution, pure-R/`terra` performance optimizations, CHELSA 2.1 COG migration, regional custom netCDF caching (`make_custom_nc()`), a December 2026 speed review, and new Beyer2020 files (uncut and cut).
+Dataset URL fixes, October 2026 code review resolution, pure-R/`terra` performance optimizations, CHELSA 2.1 COG migration, regional custom netCDF caching (`make_custom_nc()`), a December 2026 speed review, new Beyer2020 files (uncut and cut), and a k-d tree IDW for delta downscaling (PR #115).
 
 **Status.** PRs #111 (clear errors for servers that are down) and #112 (lighter CI installs) are merged into `dev` (`dce77ee`, `2.2.0.9023`). The new Beyer2020 files (v1.3.1, uncut and cut) were made and checked on manica01: their climate is identical to pastclim's v1.2.2, but the 2020 vegetation has an artefact (biome "water bodies" with zero NPP on the exposed shelf) and the 2021 vegetation also raises tropical NPP/LAI by 20–29%, so Andrea wants the vegetation model rerun first. See `dev_notes/beyer2020_repackage.md` and `dev_notes/handover.md`.
 
@@ -16,6 +16,7 @@ The Beyer2020 work: `data-raw/to_update/repackage_beyer2020 rewrite.R` (May 2023
 `dev` has PRs #102–#112 merged (the speed review and its follow-up, `make_custom_nc()` with Michela Leonardi, the CodeRabbit fixes, `crop_vrt_parallel()` fixes, rebuilt CHELSA VRTs, servers that are down, CI speed-ups), and `0` open GitHub issues. Krapp2021's biome file v2.3.0 declares the sea as missing (NEWS).
 
 **Next steps**
+- [ ] **P1** [review] Review and merge PR #115 (`fast_idw`, `2.2.0.9024`): `delta_compute()`/`delta_downscale()` fill gaps with a k-d tree (17 s instead of over 70 min per 5-minute delta matrix); CI green; `pastclim_downscale_Beyer` (claude_jobs#31) needs it.
 - [ ] **P2** [decide] How should the vegetation model (BIOME4) be rerun for Beyer2020, on the full land mask including the exposed shelf? Options: ask Robert Beyer to rerun it, or for his set-up (recommended: he made both runs, and only he knows what the 2021 run changed in the tropics); run BIOME4 ourselves on the Beyer climate. Blocks the new Beyer2020 files.
 - [ ] **P3** [claude] After the rerun, fix `repackage_beyer2020 rewrite.R` (vegetation from the rerun, figshare urls with MD5 check, `bio_variables =`, topography), then regenerate the uncut and cut files on manica01 and check them with `dev_notes/beyer2020_repackage/compare_beyer2020.R`: done when they pass the checks of `beyer2020_repackage.md`.
 - [ ] **P3** [claude] Check the WorldClim url tests now that `geodata.ucdavis.edu` answers again (HTTP 200, 2026-12-11): done when they pass.
