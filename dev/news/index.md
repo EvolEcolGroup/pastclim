@@ -2,6 +2,13 @@
 
 ## pastclim (development version)
 
+- [`region_series()`](https://evolecolgroup.github.io/pastclim/dev/reference/region_series.md)
+  and
+  [`region_slice()`](https://evolecolgroup.github.io/pastclim/dev/reference/region_slice.md)
+  with `dataset = "custom"` open only the requested variables of the
+  file, rather than all of them (one of the 24 variables of a file with
+  3001 time steps: 23 s rather than 277 s with terra 1.9-50, 0.3 s
+  rather than 4 s with terra 1.9-65)
 - [`delta_compute()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_compute.md)
   and
   [`delta_downscale()`](https://evolecolgroup.github.io/pastclim/dev/reference/delta_downscale.md)
