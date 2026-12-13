@@ -2,6 +2,11 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-13 (manica01, from laptopX1gen14): merged branches removed
+
+- **Done (Andrea's OK):** removed the branches of PRs #115, #117, #118 and #119 (local and origin; each matched origin, and the PRs are merged) and their worktrees `pastclim_fast_idw`, `pastclim_custom_one_var` and `pastclim_graceful` on manica01, and this session's scratch in `~/project_temp/claude/pastclim/`. The other merged branches and the laptopX1 leftovers stay in the clean-up task.
+- **Notes changed:** `handover.md`, `summary.md`.
+
 ## 2026-12-12 (manica01, from laptopX1gen14): PR #119 merged (servers that do not respond)
 
 - **Done:** a subagent wrote PR #119 (branch `graceful_downloads`, rebuilt on `dev` after #117): `download_failure()` explains every failed download or read of remote files (class `pastclim_server_down`, field `host`), `url_status()`/`check_urls()` replace `urls_are_valid()`, and the live-server tests skip when a server does not respond. Review: real curl 503/404 messages and no file left after failures checked live; full suite with every server made unreachable (proxy `127.0.0.1:9`): 17 tests skipped, 0 failures. Review fixes: one NEWS item (`709713c2`), curl >= 6.0.0 for `curl_parse_url()` (`1e16d374`), `url_is_valid()` and httr removed (`59a01cc4`). CI green; squash-merged as `4e91f73c` (`2.2.0.9027`).

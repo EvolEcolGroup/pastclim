@@ -1,7 +1,8 @@
 # pastclim: handover
 
-Updated 2026-12-12 (manica01, from laptopX1gen14), after PR #115 was merged;
-`dev` is at `98301e41` (`2.2.0.9024`). For the next session: read this and `summary.md` first. History is
+Updated 2026-12-13 (manica01, from laptopX1gen14), after the branches and
+worktrees of PRs #115 and #117-#119 were removed; `dev` is at `4e91f73c`
+(`2.2.0.9027`). For the next session: read this and `summary.md` first. History is
 in `progress.md`; designs and reports are listed in `README.md`.
 
 ## Branches
@@ -9,10 +10,6 @@ in `progress.md`; designs and reports are listed in `README.md`.
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
 | `dev` | active development branch (`2.2.0.9027`, `4e91f73c`, PRs #102–#112, #115 and #117–#119 merged) | `main` | yes | — |
-| `fast_idw` (local and origin; worktree `~/git/pastclim_fast_idw` on manica01) | k-d tree IDW in `idw_interp()` for `delta_compute()`/`delta_downscale()` (PR #115) | `dev` (`9ed16282`) | yes | yes (squash, `98301e41`): delete with Andrea's OK |
-| `download_status` (local and origin) | check the HTTP status of downloads (#116, PR #117) | `dev` | yes | yes (squash, `2b1f9160`): delete with Andrea's OK |
-| `graceful_downloads` (local and origin; worktree `~/git/pastclim_graceful` on manica01) | servers that do not respond are explained, and their tests skip (PR #119) | `dev` | yes | yes (squash, `4e91f73c`): delete with Andrea's OK |
-| `custom_one_var` (local and origin; worktree `~/git/pastclim_custom_one_var` on manica01) | `region_series()` opens only the requested variables of a custom file (PR #118) | `dev` | yes | yes (squash, `cf2fdd00`): delete with Andrea's OK |
 | `server_down`, `ci_speedup` (local and origin) | PRs #111 and #112 | `dev` | yes | yes (squash): delete with Andrea's OK |
 | `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
 | `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
@@ -100,18 +97,18 @@ The next steps of `summary.md`, in the same order and with the same labels.
 
 ### 5. **P3** [cleanup] Remove leftovers and merged branches
 
+- **Done on 2026-12-13 (Andrea's OK):** the branches of PRs #115 and
+  #117-#119 (`fast_idw`, `download_status`, `custom_one_var`,
+  `graceful_downloads`, local and origin) and their worktrees on manica01,
+  and this session's scratch in `~/project_temp/claude/pastclim/` (its
+  `data/` and `scripts/` are older and were left).
 - **Do:** on laptopX1, remove the worktree
   `/media/andrea/annex/tmp/claude/pastclim/wt_cvp`, the scratch libraries
   `lib_cvp`, `lib_cr105` and `verify_cvp/` (if still there), and the local
   `crop_vrt_fixes`; delete `server_down` and `ci_speedup` (merged as PRs
-  #111 and #112) and `fast_idw` (PR #115, with its worktree
-  `~/git/pastclim_fast_idw` on manica01: `git worktree remove`), and
-  `hyde-zenodo`, `fix_hyde` and `hyde_fix` (local and
-  origin), `download_status` (PR #117), `custom_one_var` (PR #118, with
-  its worktree `~/git/pastclim_custom_one_var` on manica01) and
-  `graceful_downloads` (PR #119, with its worktree `~/git/pastclim_graceful`
-  on manica01) after checking with `git cherry dev <branch>` that nothing is left
-  in them, with Andrea's OK.
+  #111 and #112), and `hyde-zenodo`, `fix_hyde` and `hyde_fix` (local and
+  origin), after checking with `git cherry dev <branch>` that nothing is
+  left in them, with Andrea's OK.
 - **Done when:** removed.
 
 ### 6. **P3** [andrea] Revoke the Zenodo token
