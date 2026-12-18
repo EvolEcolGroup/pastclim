@@ -92,3 +92,21 @@ Andrea's OK.
   (v1.2.0, dataset list v2.3.3; TraCE21k stays v1.1.0, its host did not
   change). The `dataset_list` branch must get list v2.3.3 at the release.
 - `marmap` installed; HTML Tidy installed by Andrea.
+
+## Second run (2026-12-18, local branch `release_2.3.0`)
+
+`release_2.3.0` = this branch + PR #121 (examples) + version 2.3.0,
+grouped NEWS and the new `cran-comments.md`. With `marmap` and HTML Tidy
+installed:
+
+- R CMD check `--as-cran`: 0 errors, 0 warnings, 2 NOTEs, both false
+  positives: `https://stackoverflow.com/` (README) answers 403 to bots
+  (explained in cran-comments); "unable to verify current time" (R's time
+  server, `worldclockapi.com`, does not answer from here).
+- URL check: nothing to fix. Spelling: clean. Examples: all run with no
+  data path configured.
+- Reverse dependencies, checked against pastclim 2.3.0 (CRAN sources):
+  `crstools` 1.2.0 OK, `tidysdm` 1.0.4 OK.
+- CI found two more problems, fixed on their PRs: a lint (line length) of
+  the new TraCE21k link (`2140821f`), and the example of
+  `get_biome_classes()`, which needed a data path (#121, `e0848d2c`).
