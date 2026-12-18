@@ -84,3 +84,40 @@ region_series(
 a
 [`terra::SpatRasterDataset`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 object, with each variable as a sub-dataset.
+
+## Examples
+
+``` r
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+europe_series
+#> class       : SpatRasterDataset
+#> subdatasets : 2
+#> dimensions  : 42, 85 (nrow, ncol)
+#> nlyr        : 3, 3
+#> resolution  : 1, 1  (x, y)
+#> extent      : -15, 70, 33, 75  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> names       : bio01, bio12
+# crop to a polygon rather than to an extent
+region_series(
+  time_bp = c(-10000, 0),
+  bio_variables = "bio01",
+  dataset = "Example",
+  crop = region_outline$Africa
+)
+#> class       : SpatRasterDataset
+#> subdatasets : 1
+#> dimensions  : 73, 95 (nrow, ncol)
+#> nlyr        : 2
+#> resolution  : 1, 1  (x, y)
+#> extent      : -28, 67, -35, 38  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> names       : bio01
+```

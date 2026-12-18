@@ -47,3 +47,25 @@ a
 [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 of the land masks (with land as 1's and sea as NAs), where the layers
 are different times
+
+## Examples
+
+``` r
+# a high resolution relief map of western Europe, shipped with pastclim
+relief_rast <- terra::readRDS(
+  system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+)
+# land at the Last Glacial Maximum and today, given the sea level of
+# Spratt et al. (2016)
+make_land_mask(relief_rast = relief_rast, time_bp = c(-20000, 0))
+#> class       : SpatRaster
+#> size        : 90, 150, 2  (nrow, ncol, nlyr)
+#> resolution  : 0.1666667, 0.1666667  (x, y)
+#> extent      : -10, 15, 45, 60  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (EPSG:4326)
+#> source(s)   : memory
+#> names       : mask, mask
+#> min values  :    1,    1
+#> max values  :    1,    1
+#> time (years): -18050-00-00 to 1950-00-00 (2 steps)
+```

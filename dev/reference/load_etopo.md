@@ -36,3 +36,12 @@ load_etopo(path = NULL, resolution = 1, version = "1")
 a
 [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 of relief
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# load the global relief, after downloading it with download_etopo()
+relief_rast <- load_etopo()
+} # }
+```

@@ -17,3 +17,12 @@ get_downloaded_datasets(data_path = NULL)
 ## Value
 
 a list of variable names per dataset.
+
+## Examples
+
+``` r
+get_downloaded_datasets()
+#> $Example
+#> [1] "bio01" "bio10" "bio12" "biome"
+#> 
+```

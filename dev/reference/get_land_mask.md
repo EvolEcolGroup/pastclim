@@ -50,3 +50,21 @@ so `biome` must be downloaded. For `WorldClim`, `paleoclim`, and
 of any downloaded variable (preferring `bio01`, then other non-ratio
 climate variables if available), so at least one variable of the dataset
 must be downloaded.
+
+## Examples
+
+``` r
+get_land_mask(time_bp = c(-20000, 0), dataset = "Example")
+#> class       : SpatRaster
+#> size        : 150, 360, 2  (nrow, ncol, nlyr)
+#> resolution  : 1, 1  (x, y)
+#> extent      : -180, 180, -60, 90  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> color table : 1, 2
+#> varname     : land_mask (biome (from BIOME4))
+#> names       : land_mask_-20000, land_mask_0
+#> min values  :             land,        land
+#> max values  :             land,        land
+#> time (years): -18050-00-00 to 1950-00-00 (2 steps)
+```

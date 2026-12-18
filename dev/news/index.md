@@ -2,6 +2,7 @@
 
 ## pastclim (development version)
 
+- every exported function now has examples in its help page
 - CHELSA 2.1 files (present, future and virtual `*_vsi` datasets) are
   now read from `zhc-c.s3.cloud.switch.ch`, where CHELSA moved its
   `chelsa02` bucket; the old host refuses every request (HTTP 403); the

@@ -105,3 +105,47 @@ arbitrarily, and is much slower for large rasters (hours for a gap of
 640,000 cells at 5 arc-minutes); see the manpage for
 [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
 for more parameters that can change the behaviour of this interpolation.
+
+## Examples
+
+``` r
+# a coarse reconstruction (4 x 4 cells, two time steps) with a gap
+x <- terra::rast(
+  nrows = 4, ncols = 4, nlyrs = 2,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(x) <- cbind(1:16, 101:116)
+x[1] <- NA
+time_bp(x) <- c(-1000, 0)
+# high resolution observations for the present (8 x 8 cells)
+obs <- terra::rast(
+  nrows = 8, ncols = 8,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(obs) <- seq(100, 163)
+delta_rast <- delta_compute(x = x, ref_time = 0, obs = obs)
+# downscale both time steps to the resolution of the observations
+delta_downscale(x = x, delta_rast = delta_rast)
+#> class       : SpatRaster
+#> size        : 8, 8, 2  (nrow, ncol, nlyr)
+#> resolution  : 0.5, 0.5  (x, y)
+#> extent      : 0, 4, 0, 4  (xmin, xmax, ymin, ymax)
+#> coord. ref. : +proj=longlat +datum=WGS84 +no_defs
+#> source(s)   : memory
+#> names       : lyr.1, lyr.2
+#> min values  :     2,   102
+#> max values  :    63,   163
+#> time (years): 0950-00-00 to 1950-00-00 (2 steps)
+# bound the downscaled values to a range
+delta_downscale(x = x, delta_rast = delta_rast, range_limits = c(0, 150))
+#> class       : SpatRaster
+#> size        : 8, 8, 2  (nrow, ncol, nlyr)
+#> resolution  : 0.5, 0.5  (x, y)
+#> extent      : 0, 4, 0, 4  (xmin, xmax, ymin, ymax)
+#> coord. ref. : +proj=longlat +datum=WGS84 +no_defs
+#> source(s)   : memory
+#> names       : lyr.1, lyr.2
+#> min values  :     2,   102
+#> max values  :    63,   150
+#> time (years): 0950-00-00 to 1950-00-00 (2 steps)
+```

@@ -9,7 +9,7 @@ time points."><meta property="og:image" content="https://evolecolgroup.github.io
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,6 +92,23 @@ variable (preferring <code>bio01</code>, then other non-ratio climate variables 
 available), so at least one variable of the dataset must be downloaded.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">get_land_mask</span><span class="op">(</span>time_bp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">20000</span>, <span class="fl">0</span><span class="op">)</span>, dataset <span class="op">=</span> <span class="st">"Example"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> class       : SpatRaster</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> size        : 150, 360, 2  (nrow, ncol, nlyr)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> resolution  : 1, 1  (x, y)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> extent      : -180, 180, -60, 90  (xmin, xmax, ymin, ymax)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source(s)   : memory</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> color table : 1, 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> varname     : land_mask (biome (from BIOME4))</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> names       : land_mask_-20000, land_mask_0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> min values  :             land,        land</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> max values  :             land,        land</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> time (years): -18050-00-00 to 1950-00-00 (2 steps)</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

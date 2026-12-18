@@ -32,3 +32,21 @@ distance_from_sea(time_bp = NULL, time_ce = NULL, dataset)
 a
 [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 of distances from the coastline in km
+
+## Examples
+
+``` r
+distance_from_sea(time_bp = c(-20000, 0), dataset = "Example")
+#> class       : SpatRaster
+#> size        : 150, 360, 2  (nrow, ncol, nlyr)
+#> resolution  : 1, 1  (x, y)
+#> extent      : -180, 180, -60, 90  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> varnames    : distance_from_sea (biome (from BIOME4))
+#>               distance_from_sea (biome (from BIOME4))
+#> names       : distance_from_sea_-20000, distance_from_sea_0
+#> min values  :                14.529928,           14.529928
+#> max values  :              3005.047855,         2506.507092
+#> time (years): -18050-00-00 to 1950-00-00 (2 steps)
+```

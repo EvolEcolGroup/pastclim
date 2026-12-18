@@ -30,3 +30,12 @@ get_time_steps(dataset, path_to_nc = NULL)
 ## Value
 
 a vector of time steps (in time_bp, or time_ce)
+
+## Examples
+
+``` r
+get_time_bp_steps("Example")
+#> [1] -20000 -15000 -10000  -5000      0
+get_time_ce_steps("Example")
+#> [1] -18050 -13050  -8050  -3050   1950
+```

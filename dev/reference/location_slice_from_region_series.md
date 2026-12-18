@@ -100,3 +100,25 @@ location_slice_from_region_series(
 ## Value
 
 a data.frame with the climatic variables of interest.
+
+## Examples
+
+``` r
+locations <- data.frame(
+  name = c("Iho Eleru", "La Riera", "Chaiyaphum"),
+  longitude = c(5, -4, 101), latitude = c(7, 44, 16),
+  time_bp = c(-11200, -18738, -10227)
+)
+world_series <- region_series(
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example"
+)
+location_slice_from_region_series(
+  x = locations,
+  region_series = world_series
+)
+#>         name longitude latitude time_bp time_bp_slice     bio01     bio12
+#> 1  Iho Eleru         5        7  -11200        -10000 25.346703 2204.5950
+#> 2   La Riera        -4       44  -18738        -20000  5.741851 1149.5703
+#> 3 Chaiyaphum       101       16  -10227        -10000 26.007515  982.7109
+```

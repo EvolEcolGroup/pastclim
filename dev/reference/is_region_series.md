@@ -38,3 +38,19 @@ have the same number of layers. The more thorough test (obtained with
 identical time steps by comparing the result of
 [`terra::time()`](https://rspatial.github.io/terra/reference/time.html)
 applied to each variable.
+
+## Examples
+
+``` r
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+is_region_series(europe_series)
+#> [1] TRUE
+# also check that all variables have the same time steps
+is_region_series(europe_series, strict = TRUE)
+#> [1] TRUE
+```

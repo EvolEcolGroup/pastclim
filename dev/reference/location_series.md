@@ -120,3 +120,34 @@ location_series(
 ## Value
 
 a data.frame with the climatic variables of interest
+
+## Examples
+
+``` r
+locations <- data.frame(
+  name = c("Iho Eleru", "La Riera", "Chaiyaphum"),
+  longitude = c(5, -4, 101), latitude = c(7, 44, 16),
+  time_bp = c(-11200, -18738, -10227)
+)
+location_series(
+  x = locations[, c("name", "longitude", "latitude")],
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example"
+)
+#>           name longitude latitude time_bp     bio01     bio12
+#> 1    Iho Eleru         5        7  -20000 22.551332 1577.2377
+#> 2     La Riera        -4       44  -20000  5.741851 1149.5703
+#> 3   Chaiyaphum       101       16  -20000 23.594479  919.8392
+#> 1.1  Iho Eleru         5        7  -15000 23.270081 1850.7148
+#> 2.1   La Riera        -4       44  -15000  7.644277 1162.6812
+#> 3.1 Chaiyaphum       101       16  -15000 24.586771  828.4451
+#> 1.2  Iho Eleru         5        7  -10000 25.346703 2204.5950
+#> 2.2   La Riera        -4       44  -10000 10.406265 1043.7292
+#> 3.2 Chaiyaphum       101       16  -10000 26.007515  982.7109
+#> 1.3  Iho Eleru         5        7   -5000 25.650085 2109.7351
+#> 2.3   La Riera        -4       44   -5000 10.864470 1077.4290
+#> 3.3 Chaiyaphum       101       16   -5000 26.394289 1165.2275
+#> 1.4  Iho Eleru         5        7       0 26.770330 1840.8452
+#> 2.4   La Riera        -4       44       0 11.166667 1011.9533
+#> 3.4 Chaiyaphum       101       16       0 26.875454 1121.6537
+```

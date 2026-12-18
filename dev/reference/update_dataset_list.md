@@ -26,3 +26,12 @@ TRUE if the dataset was updated
 
 If the server of the list (GitHub) does not respond, it stops with an
 error that names the server and says to try again later.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# get the latest list of datasets from the pastclim repository
+update_dataset_list()
+} # }
+```

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,6 +65,23 @@ SpatRaster <code><a href="https://rspatial.github.io/terra/reference/SpatRaster-
 each variable as a layer.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># deprecated: use region_slice() instead</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="region_slice.html">region_slice</a></span><span class="op">(</span>time_bp <span class="op">=</span> <span class="op">-</span><span class="fl">10000</span>, bio_variables <span class="op">=</span> <span class="st">"bio01"</span>, dataset <span class="op">=</span> <span class="st">"Example"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> class       : SpatRaster</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> size        : 150, 360, 1  (nrow, ncol, nlyr)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions  : lon, lat, time (360, 150, 5)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> resolution  : 1, 1  (x, y)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> extent      : -180, 180, -60, 90  (xmin, xmax, ymin, ymax)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source      : example_climate_v1.3.0.nc</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> varname     : bio01 (annual mean temperature)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> name        : bio01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> unit        : degrees Celsius</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> time (years): -8050-00-00</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

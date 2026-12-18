@@ -48,3 +48,20 @@ time_bp(x) <- value
 ## Value
 
 a date in years BP (where negative numbers indicate a date in the past)
+
+## Examples
+
+``` r
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+time_bp(europe_series)
+#> [1] -20000 -10000      0
+bio01 <- europe_series$bio01
+time_bp(bio01) <- c(-21000, -11000, 0)
+time_bp(bio01)
+#> [1] -21000 -11000      0
+```

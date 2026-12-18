@@ -26,3 +26,10 @@ get_resolution(dataset, path_to_nc = NULL)
 ## Value
 
 a vector of resolution in the x and y axes
+
+## Examples
+
+``` r
+get_resolution("Example")
+#> [1] 1 1
+```

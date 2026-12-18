@@ -11,7 +11,7 @@ associated with each location)."><meta property="og:image" content="https://evol
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,6 +147,27 @@ datasets.</p></dd>
     <p>a data.frame with the climatic variables of interest.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">locations</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Iho Eleru"</span>, <span class="st">"La Riera"</span>, <span class="st">"Chaiyaphum"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  longitude <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="op">-</span><span class="fl">4</span>, <span class="fl">101</span><span class="op">)</span>, latitude <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">7</span>, <span class="fl">44</span>, <span class="fl">16</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  time_bp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">11200</span>, <span class="op">-</span><span class="fl">18738</span>, <span class="op">-</span><span class="fl">10227</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">world_series</span> <span class="op">&lt;-</span> <span class="fu"><a href="region_series.html">region_series</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  bio_variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio01"</span>, <span class="st">"bio12"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  dataset <span class="op">=</span> <span class="st">"Example"</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">location_slice_from_region_series</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  x <span class="op">=</span> <span class="va">locations</span>,</span></span>
+<span class="r-in"><span>  region_series <span class="op">=</span> <span class="va">world_series</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         name longitude latitude time_bp time_bp_slice     bio01     bio12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Iho Eleru         5        7  -11200        -10000 25.346703 2204.5950</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   La Riera        -4       44  -18738        -20000  5.741851 1149.5703</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Chaiyaphum       101       16  -10227        -10000 26.007515  982.7109</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

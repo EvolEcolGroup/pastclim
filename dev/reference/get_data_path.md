@@ -28,3 +28,10 @@ the path is retrieved from a file named "pastclim_data.txt", which is
 found in the directory returned by
 `tools::R_user_dir("pastclim","config")` (i.e. the default configuration
 directory for the package as set in R \>= 4.0).
+
+## Examples
+
+``` r
+get_data_path()
+#> [1] "/tmp/RtmpjrBYXV/pastclim_data"
+```
