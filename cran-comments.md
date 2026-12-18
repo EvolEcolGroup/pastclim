@@ -11,17 +11,12 @@ examples to the help pages of all exported functions.
 - local: Ubuntu 26.04, R 4.5.2 (R CMD check --as-cran)
 - GitHub Actions R-CMD-check: ubuntu-latest (r-devel, r-release,
   r-oldrel-1), windows-latest (r-release), macos-latest (r-release)
-- R-hub: linux, m1-san, macos-arm64, windows
+- R-hub: linux (r-devel), m1-san, macos-arm64, windows (r-devel)
 - win-builder: r-devel
-- mac-builder: r-release
 
 ## R CMD check results
 
 0 errors | 0 warnings | 0 notes
-
-The url check may report `https://stackoverflow.com/` (README.md) as 403
-Forbidden: the site blocks automated requests, and the link works in a
-browser.
 
 ## Reverse dependencies
 
