@@ -35,21 +35,37 @@ reconstructions. All the variables of interest need to be included
 in this file.}
 
 \item{ext}{an extent, coded as numeric vector (length=4;
-order= xmin, xmax, ymin, ymax) or a \link[terra:SpatExtent-class]{terra::SpatExtent} object. If NULL,
+order= xmin, xmax, ymin, ymax) or a \link[terra:SpatExtent]{terra::SpatExtent} object. If NULL,
 the full extent of the reconstruction is given.}
 
 \item{crop}{a polygon used to crop the reconstructions (e.g. the outline
-of a continental mass). A \code{\link[sf:st]{sf::sfg}} or a \link[terra:SpatVector-class]{terra::SpatVector} object
+of a continental mass). A \code{\link[sf:st]{sf::sfg}} or a \link[terra:SpatVector]{terra::SpatVector} object
 is used to define the polygon.}
 }
 \value{
 a
-SpatRaster \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} object, with
+SpatRaster \code{\link[terra:SpatRaster]{terra::SpatRaster}} object, with
 each variable as a layer.
 }
 \description{
 This function extracts a slice of one or more climate variables for a given
 dataset covering a region (or the whole world). The function returns a
-SpatRaster \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} object, with
+SpatRaster \code{\link[terra:SpatRaster]{terra::SpatRaster}} object, with
 each variable as a layer.
+}
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_slice <- region_slice(
+  time_bp = -10000,
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+europe_slice
+\dontshow{
+options(pastclim.data_path = old_path)
+}
 }

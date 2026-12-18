@@ -12,3 +12,7 @@ coverage:
         target: 10%
         threshold: 20%
         base: auto
+ignore:
+  - "R/download_paleoclim.R"
+  - "R/bathy_to_spatraster.R"
+  - "R/download_etopo_subset.R"

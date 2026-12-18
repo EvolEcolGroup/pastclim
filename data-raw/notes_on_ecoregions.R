@@ -1,10 +1,18 @@
-path <- "/media/andrea/Elements/resolve2017/"
+# path <- "/media/andrea/Elements/resolve2017/"
+path <- normalizePath("~/project_temp/resolve2017/")
 # create the path if it does not exist
 if (!dir.exists(path)) {
   dir.create(path)
 }
-# download the resolve dataset
-# download.file("https://storage.googleapis.com/teow2016/Ecoregions2017.zip", destfile = file.path(path, "Ecoregions2017.zip"))
+file_name <- "Ecoregions2017.zip"
+# check if the file exists
+if (!file.exists(file.path(path, file_name))) {
+  # if not, download it
+  download.file(
+    "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
+    destfile = file.path(path, file_name)
+  )
+}
 
 # read the zipped file
 ecoregions <- terra::vect(paste0("/vsizip/", file.path(path, "Ecoregions2017.zip")))

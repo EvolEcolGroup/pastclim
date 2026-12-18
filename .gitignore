@@ -8,3 +8,5 @@ inst/rawdata_script/temp_files
 inst/rawdata_script/temp_files/*
 docs
 revdep
+.positai
+.claude/settings.local.json

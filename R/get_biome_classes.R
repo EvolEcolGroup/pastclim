@@ -8,6 +8,15 @@
 #' will not work on custom datasets.
 #' @returns a data.frame with columns id and category.
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_biome_classes("Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_biome_classes <- function(dataset) {
@@ -34,7 +43,7 @@ get_biome_classes <- function(dataset) {
     biomes_string <- biomes_string[-length(biomes_string)]
     biomes_string <- substr(biomes_string, 4, nchar(biomes_string))
     biome_categories <- data.frame(
-      id = seq_len(length(biomes_string)),
+      id = seq_along(biomes_string),
       category = biomes_string
     )
   }

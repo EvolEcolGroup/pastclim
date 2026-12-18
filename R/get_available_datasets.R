@@ -9,6 +9,8 @@
 #' be obtained with [list_available_datasets].
 #'
 #' @returns a character vector of the available datasets
+#' @examples
+#' get_available_datasets()
 #' @export
 
 get_available_datasets <- function() {
@@ -24,7 +26,7 @@ get_available_datasets <- function() {
   message(paste(sort(all_datasets), collapse = ", "))
   message(
     'for present day reconstructions, use "WorldClim_2.1_RESm" or ',
-    '"CHELSA_2.4_RESm" where RES is an available resolution.'
+    '"CHELSA_2.1_RESm" where RES is an available resolution.'
   )
   message(
     'for future predictions, use "WorldClim_2.1_GCM_SSP_RESm" or ',

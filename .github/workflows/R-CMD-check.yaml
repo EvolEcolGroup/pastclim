@@ -5,8 +5,14 @@ on:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
+  schedule: # this will automatically run once a week
+    - cron: "0 0 * * 0"
 
 name: R-CMD-check
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   R-CMD-check:
@@ -27,6 +33,7 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      MAKEFLAGS: -j2
 
     steps:
       - uses: actions/checkout@v3
@@ -38,16 +45,17 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+          Ncpus: 4
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
           needs: check
 
-      - name: Get dev terra for dev pastclim
-        if: matrix.config.os == 'macos-latest' || ${{ github.base_ref == 'dev' }} || ${{ github.ref_name == 'dev' }}
-        run: install.packages('terra', repos='https://rspatial.r-universe.dev')
-        shell: Rscript {0}
+#      - name: Get dev terra for dev pastclim
+#        if: matrix.config.os == 'macos-latest' || ${{ github.base_ref == 'dev' }} || ${{ github.ref_name == 'dev' }}
+#        run: install.packages('terra', repos='https://rspatial.r-universe.dev')
+#        shell: Rscript {0}
 
       - uses: r-lib/actions/check-r-package@v2
         with:

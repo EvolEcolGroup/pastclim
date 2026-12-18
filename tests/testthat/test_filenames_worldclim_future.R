@@ -2,7 +2,7 @@
 # file
 set.seed(123)
 test_that("filenames_worldclim_future are correct", {
-  skip_if_offline()
+  skip_if_not_checking_urls()
   datasets <- c(
     "ACCESS-CM2", "BCC-CSM2-MR", "CMCC-ESM2", "EC-Earth3-Veg", "FIO-ESM-2-0",
     "GFDL-ESM4", "GISS-E2-1-G", "HadGEM3-GC31-LL", "INM-CM5-0", "IPSL-CM6A-LR",
@@ -28,12 +28,12 @@ test_that("filenames_worldclim_future are correct", {
   ]
   # nolint end
 
-  for (i in seq_len(length(target_datasets))) {
+  for (i in seq_along(target_datasets)) {
     bio_files <- filenames_worldclim_future(
       dataset = target_datasets[i],
       bio_var = sample(variables, 1)
     )
-    expect_true(url_is_valid(bio_files[sample(1:4, 1)]))
+    expect_true(url_is_valid_retry(bio_files[sample(1:4, 1)]))
   }
   # monthly variables
   variables <- c(
@@ -42,11 +42,11 @@ test_that("filenames_worldclim_future are correct", {
     paste0("precipitation_", sprintf("%02d", 1:12))
   )
 
-  for (i in seq_len(length(target_datasets))) {
+  for (i in seq_along(target_datasets)) {
     bio_files <- filenames_worldclim_future(
       dataset = target_datasets[i],
       bio_var = sample(variables, 1)
     )
-    expect_true(url_is_valid(bio_files[sample(1:4, 1)]))
+    expect_true(url_is_valid_retry(bio_files[sample(1:4, 1)]))
   }
 })

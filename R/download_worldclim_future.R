@@ -31,7 +31,8 @@ download_worldclim_future <- function(dataset, bio_var, filename = NULL) {
   if (grepl("bio", bio_var)) {
     band_vector <- paste0("bio", sprintf("%02d", 1:19))
   } else {
-    var_prefix <- substr(bio_var, nchar(bio_var) - 1, nchar(bio_var))
+    # remove the month (e.g. "precipitation_01" -> "precipitation_")
+    var_prefix <- substr(bio_var, 1, nchar(bio_var) - 2)
     band_vector <- paste0(var_prefix, sprintf("%02d", 1:12))
   }
 
@@ -43,16 +44,28 @@ download_worldclim_future <- function(dataset, bio_var, filename = NULL) {
 
   # and now download the files (so the url is actually a local file)
   worldclim_url <- file.path(worldclim_dir, basename(download_url))
-  download_res <- curl::multi_download(download_url,
-    destfiles = worldclim_url
+  # download sequentially: geodata.ucdavis.edu times out concurrent
+  # connections from curl::multi_download() across all resolutions
+  download_res <- data.frame(
+    url = character(length(download_url)),
+    success = logical(length(download_url))
   )
+  for (i in seq_along(download_url)) {
+    # (explaining the error if the server cannot be reached)
+    download_res$url[i] <- download_or_explain(download_url[i],
+      destfile = worldclim_url[i],
+      quiet = FALSE
+    )
+    download_res$success[i] <- file.exists(worldclim_url[i])
+  }
   if (any(!download_res$success)) {
+    print(download_res[!download_res$success, ])
     stop("something went wrong downloading the data; try again")
   }
 
 
   # create a vrt for each variable
-  for (i in seq_len(length(band_vector))) {
+  for (i in seq_along(band_vector)) {
     vrt_path <- file.path(get_data_path(), paste0(
       dataset, "_",
       band_vector[i], "_v",
@@ -124,7 +137,8 @@ download_worldclim_future <- function(dataset, bio_var, filename = NULL) {
       )
     }
   }
-  if (!file.exists(vrt_path)) {
+  missing_requested <- !is.null(filename) && !file.exists(filename)
+  if (!file.exists(vrt_path) || missing_requested) {
     stop(
       "something went wrong setting up this dataset",
       "\n the dataset will need downloading again"

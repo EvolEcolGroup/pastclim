@@ -17,6 +17,21 @@
 #' @returns a data.frame with the sampled cells and their respective values for
 #' the climate variables.
 
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' europe_slice <- region_slice(
+#'   time_bp = -10000,
+#'   bio_variables = c("bio01", "bio12"),
+#'   dataset = "Example",
+#'   ext = region_extent$Europe
+#' )
+#' sample_region_slice(europe_slice, size = 3)
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 sample_region_slice <- function(x, size, method = "random", replace = FALSE,

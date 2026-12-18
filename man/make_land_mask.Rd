@@ -4,18 +4,21 @@
 \alias{make_land_mask}
 \title{Create a land mask}
 \usage{
-make_land_mask(relief_rast, time_bp, sea_level = NULL)
+make_land_mask(relief_rast, time_bp, sea_level = "Spratt2016")
 }
 \arguments{
-\item{relief_rast}{a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} with relief}
+\item{relief_rast}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}} with relief}
 
 \item{time_bp}{the time of interest}
 
-\item{sea_level}{sea level at the time of interest (if left to NULL, this is
-computed using Spratt 2016)}
+\item{sea_level}{sea level at the time of interest. It can be set to
+"Spratt2016" (the default) or "Clark2025" to automatically compute the
+level from one of those two datasets, or to a numeric vector of sea levels
+with the same length as \code{time_bp}. \code{NULL} is treated as "Spratt2016" for
+backwards compatibility.}
 }
 \value{
-a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} of the land masks (with land as 1's and sea
+a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the land masks (with land as 1's and sea
 as NAs), where the layers are different times
 }
 \description{
@@ -32,4 +35,20 @@ means that some areas that are permanently covered by ice at the two poles
 will show up as sea. This means that, for any reconstruction including
 Greenland or Antarctica, the resulting land mask will need to be modified to
 include the appropriate ice sheets.
+}
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# a high resolution relief map of western Europe, shipped with pastclim
+relief_rast <- terra::readRDS(
+  system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+)
+# land at the Last Glacial Maximum and today, given the sea level of
+# Spratt et al. (2016)
+make_land_mask(relief_rast = relief_rast, time_bp = c(-20000, 0))
+\dontshow{
+options(pastclim.data_path = old_path)
+}
 }

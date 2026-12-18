@@ -1,0 +1,236 @@
+
+== annual v1.3.1 vs v1.2.2 
+only in Beyer2020_annual_vars_v1.3.1.nc :  
+only in Beyer2020_annual_vars_v1.2.2.nc : altitude rugosity 
+longitude identical: TRUE 
+latitude identical: TRUE 
+time identical: TRUE 
+
+== monthly v1.3.1 vs v1.2.2 
+only in Beyer2020_monthly_vars_v1.3.1.nc :  
+only in Beyer2020_monthly_vars_v1.2.2.nc :  
+longitude identical: TRUE 
+latitude identical: TRUE 
+time identical: TRUE 
+
+== cut v1.3.1 (first) vs pastclim v1.2.2 (second)
+                 comparison             variable same_units same_long_name type_first type_second n_cells_present n_na_only_first n_na_only_second n_differ max_abs_diff
+1   annual v1.3.1 vs v1.2.2                bio01       TRUE           TRUE      float       float         4118417            1695                0        0            0
+2   annual v1.3.1 vs v1.2.2                bio10       TRUE           TRUE      float       float         4118417            1695                0        0            0
+3   annual v1.3.1 vs v1.2.2                bio11       TRUE           TRUE      float       float         4118417            1695                0        0            0
+4   annual v1.3.1 vs v1.2.2                bio12       TRUE           TRUE      float       float         4118417            1695                0        0            0
+5   annual v1.3.1 vs v1.2.2                bio13       TRUE           TRUE      float       float         4118417            1695                0        0            0
+6   annual v1.3.1 vs v1.2.2                bio14       TRUE           TRUE      float       float         4118417            1695                0        0            0
+7   annual v1.3.1 vs v1.2.2                bio15       TRUE           TRUE      float       float         4118417            1695                0        0            0
+8   annual v1.3.1 vs v1.2.2                bio16       TRUE           TRUE      float       float         4118417            1695                0        0            0
+9   annual v1.3.1 vs v1.2.2                bio17       TRUE           TRUE      float       float         4118417            1695                0        0            0
+10  annual v1.3.1 vs v1.2.2                bio18       TRUE           TRUE      float       float         4118417            1695                0        0            0
+11  annual v1.3.1 vs v1.2.2                bio19       TRUE           TRUE      float       float         4118417            1695                0        0            0
+12  annual v1.3.1 vs v1.2.2                bio04       TRUE           TRUE      float       float         4118417            1695                0        0            0
+13  annual v1.3.1 vs v1.2.2                bio05       TRUE           TRUE      float       float         4118417            1695                0        0            0
+14  annual v1.3.1 vs v1.2.2                bio06       TRUE           TRUE      float       float         4118417            1695                0        0            0
+15  annual v1.3.1 vs v1.2.2                bio07       TRUE           TRUE      float       float         4118417            1695                0        0            0
+16  annual v1.3.1 vs v1.2.2                bio08       TRUE           TRUE      float       float         4118417            1695                0        0            0
+17  annual v1.3.1 vs v1.2.2                bio09       TRUE           TRUE      float       float         4118417            1695                0        0            0
+18  annual v1.3.1 vs v1.2.2                  lai       TRUE           TRUE      float       float         4118417            1695                0        0            0
+19  annual v1.3.1 vs v1.2.2                  npp       TRUE           TRUE      float       float         4118417            1695                0        0            0
+20  annual v1.3.1 vs v1.2.2                biome       TRUE           TRUE        int       float         5258253               0            26208   173381           28
+21 monthly v1.3.1 vs v1.2.2        cloudiness_01       TRUE           TRUE      float       float         4118417            1695                0        0            0
+22 monthly v1.3.1 vs v1.2.2     precipitation_01       TRUE           TRUE      float       float         4118417            1695                0        0            0
+23 monthly v1.3.1 vs v1.2.2 relative_humidity_01       TRUE           TRUE      float       float         4118417            1695                0        0            0
+24 monthly v1.3.1 vs v1.2.2       temperature_01       TRUE           TRUE      float       float         4118417            1695                0        0            0
+25 monthly v1.3.1 vs v1.2.2        wind_speed_01       TRUE           TRUE      float       float         4118417            1695                0        0            0
+26 monthly v1.3.1 vs v1.2.2            mo_npp_01       TRUE           TRUE      float       float         4118417            1695                0        0            0
+27 monthly v1.3.1 vs v1.2.2        cloudiness_02       TRUE           TRUE      float       float         4118417            1695                0        0            0
+28 monthly v1.3.1 vs v1.2.2     precipitation_02       TRUE           TRUE      float       float         4118417            1695                0        0            0
+29 monthly v1.3.1 vs v1.2.2 relative_humidity_02       TRUE           TRUE      float       float         4118417            1695                0        0            0
+30 monthly v1.3.1 vs v1.2.2       temperature_02       TRUE           TRUE      float       float         4118417            1695                0        0            0
+31 monthly v1.3.1 vs v1.2.2        wind_speed_02       TRUE           TRUE      float       float         4118417            1695                0        0            0
+32 monthly v1.3.1 vs v1.2.2            mo_npp_02       TRUE           TRUE      float       float         4118417            1695                0        0            0
+33 monthly v1.3.1 vs v1.2.2        cloudiness_03       TRUE           TRUE      float       float         4118417            1695                0        0            0
+34 monthly v1.3.1 vs v1.2.2     precipitation_03       TRUE           TRUE      float       float         4118417            1695                0        0            0
+35 monthly v1.3.1 vs v1.2.2 relative_humidity_03       TRUE           TRUE      float       float         4118417            1695                0        0            0
+36 monthly v1.3.1 vs v1.2.2       temperature_03       TRUE           TRUE      float       float         4118417            1695                0        0            0
+37 monthly v1.3.1 vs v1.2.2        wind_speed_03       TRUE           TRUE      float       float         4118417            1695                0        0            0
+38 monthly v1.3.1 vs v1.2.2            mo_npp_03       TRUE           TRUE      float       float         4118417            1695                0        0            0
+39 monthly v1.3.1 vs v1.2.2        cloudiness_04       TRUE           TRUE      float       float         4118417            1695                0        0            0
+40 monthly v1.3.1 vs v1.2.2     precipitation_04       TRUE           TRUE      float       float         4118417            1695                0        0            0
+41 monthly v1.3.1 vs v1.2.2 relative_humidity_04       TRUE           TRUE      float       float         4118417            1695                0        0            0
+42 monthly v1.3.1 vs v1.2.2       temperature_04       TRUE           TRUE      float       float         4118417            1695                0        0            0
+43 monthly v1.3.1 vs v1.2.2        wind_speed_04       TRUE           TRUE      float       float         4118417            1695                0        0            0
+44 monthly v1.3.1 vs v1.2.2            mo_npp_04       TRUE           TRUE      float       float         4118417            1695                0        0            0
+45 monthly v1.3.1 vs v1.2.2        cloudiness_05       TRUE           TRUE      float       float         4118417            1695                0        0            0
+46 monthly v1.3.1 vs v1.2.2     precipitation_05       TRUE           TRUE      float       float         4118417            1695                0        0            0
+47 monthly v1.3.1 vs v1.2.2 relative_humidity_05       TRUE           TRUE      float       float         4118417            1695                0        0            0
+48 monthly v1.3.1 vs v1.2.2       temperature_05       TRUE           TRUE      float       float         4118417            1695                0        0            0
+49 monthly v1.3.1 vs v1.2.2        wind_speed_05       TRUE           TRUE      float       float         4118417            1695                0        0            0
+50 monthly v1.3.1 vs v1.2.2            mo_npp_05       TRUE           TRUE      float       float         4118417            1695                0        0            0
+51 monthly v1.3.1 vs v1.2.2        cloudiness_06       TRUE           TRUE      float       float         4118417            1695                0        0            0
+52 monthly v1.3.1 vs v1.2.2     precipitation_06       TRUE           TRUE      float       float         4118417            1695                0        0            0
+53 monthly v1.3.1 vs v1.2.2 relative_humidity_06       TRUE           TRUE      float       float         4118417            1695                0        0            0
+54 monthly v1.3.1 vs v1.2.2       temperature_06       TRUE           TRUE      float       float         4118417            1695                0        0            0
+55 monthly v1.3.1 vs v1.2.2        wind_speed_06       TRUE           TRUE      float       float         4118417            1695                0        0            0
+56 monthly v1.3.1 vs v1.2.2            mo_npp_06       TRUE           TRUE      float       float         4118417            1695                0        0            0
+57 monthly v1.3.1 vs v1.2.2        cloudiness_07       TRUE           TRUE      float       float         4118417            1695                0        0            0
+58 monthly v1.3.1 vs v1.2.2     precipitation_07       TRUE           TRUE      float       float         4118417            1695                0        0            0
+59 monthly v1.3.1 vs v1.2.2 relative_humidity_07       TRUE           TRUE      float       float         4118417            1695                0        0            0
+60 monthly v1.3.1 vs v1.2.2       temperature_07       TRUE           TRUE      float       float         4118417            1695                0        0            0
+61 monthly v1.3.1 vs v1.2.2        wind_speed_07       TRUE           TRUE      float       float         4118417            1695                0        0            0
+62 monthly v1.3.1 vs v1.2.2            mo_npp_07       TRUE           TRUE      float       float         4118417            1695                0        0            0
+63 monthly v1.3.1 vs v1.2.2        cloudiness_08       TRUE           TRUE      float       float         4118417            1695                0        0            0
+64 monthly v1.3.1 vs v1.2.2     precipitation_08       TRUE           TRUE      float       float         4118417            1695                0        0            0
+65 monthly v1.3.1 vs v1.2.2 relative_humidity_08       TRUE           TRUE      float       float         4118417            1695                0        0            0
+66 monthly v1.3.1 vs v1.2.2       temperature_08       TRUE           TRUE      float       float         4118417            1695                0        0            0
+67 monthly v1.3.1 vs v1.2.2        wind_speed_08       TRUE           TRUE      float       float         4118417            1695                0        0            0
+68 monthly v1.3.1 vs v1.2.2            mo_npp_08       TRUE           TRUE      float       float         4118417            1695                0        0            0
+69 monthly v1.3.1 vs v1.2.2        cloudiness_09       TRUE           TRUE      float       float         4118417            1695                0        0            0
+70 monthly v1.3.1 vs v1.2.2     precipitation_09       TRUE           TRUE      float       float         4118417            1695                0        0            0
+71 monthly v1.3.1 vs v1.2.2 relative_humidity_09       TRUE           TRUE      float       float         4118417            1695                0        0            0
+72 monthly v1.3.1 vs v1.2.2       temperature_09       TRUE           TRUE      float       float         4118417            1695                0        0            0
+73 monthly v1.3.1 vs v1.2.2        wind_speed_09       TRUE           TRUE      float       float         4118417            1695                0        0            0
+74 monthly v1.3.1 vs v1.2.2            mo_npp_09       TRUE           TRUE      float       float         4118417            1695                0        0            0
+75 monthly v1.3.1 vs v1.2.2        cloudiness_10       TRUE           TRUE      float       float         4118417            1695                0        0            0
+76 monthly v1.3.1 vs v1.2.2     precipitation_10       TRUE           TRUE      float       float         4118417            1695                0        0            0
+77 monthly v1.3.1 vs v1.2.2 relative_humidity_10       TRUE           TRUE      float       float         4118417            1695                0        0            0
+78 monthly v1.3.1 vs v1.2.2       temperature_10       TRUE           TRUE      float       float         4118417            1695                0        0            0
+79 monthly v1.3.1 vs v1.2.2        wind_speed_10       TRUE           TRUE      float       float         4118417            1695                0        0            0
+80 monthly v1.3.1 vs v1.2.2            mo_npp_10       TRUE           TRUE      float       float         4118417            1695                0        0            0
+81 monthly v1.3.1 vs v1.2.2        cloudiness_11       TRUE           TRUE      float       float         4118417            1695                0        0            0
+82 monthly v1.3.1 vs v1.2.2     precipitation_11       TRUE           TRUE      float       float         4118417            1695                0        0            0
+83 monthly v1.3.1 vs v1.2.2 relative_humidity_11       TRUE           TRUE      float       float         4118417            1695                0        0            0
+84 monthly v1.3.1 vs v1.2.2       temperature_11       TRUE           TRUE      float       float         4118417            1695                0        0            0
+85 monthly v1.3.1 vs v1.2.2        wind_speed_11       TRUE           TRUE      float       float         4118417            1695                0        0            0
+86 monthly v1.3.1 vs v1.2.2            mo_npp_11       TRUE           TRUE      float       float         4118417            1695                0        0            0
+87 monthly v1.3.1 vs v1.2.2        cloudiness_12       TRUE           TRUE      float       float         4118417            1695                0        0            0
+88 monthly v1.3.1 vs v1.2.2     precipitation_12       TRUE           TRUE      float       float         4118417            1695                0        0            0
+89 monthly v1.3.1 vs v1.2.2 relative_humidity_12       TRUE           TRUE      float       float         4118417            1695                0        0            0
+90 monthly v1.3.1 vs v1.2.2       temperature_12       TRUE           TRUE      float       float         4118417            1695                0        0            0
+91 monthly v1.3.1 vs v1.2.2        wind_speed_12       TRUE           TRUE      float       float         4118417            1695                0        0            0
+92 monthly v1.3.1 vs v1.2.2            mo_npp_12       TRUE           TRUE      float       float         4118417            1695                0        0            0
+
+== uncut (first) vs cut (second), v1.3.1
+             comparison             variable n_cells_present n_na_only_first n_na_only_second n_differ max_abs_diff n_removed_ice n_removed_other
+1   uncut vs cut annual                bio01         4118417               0          1166044        0            0       1138396           27648
+2   uncut vs cut annual                bio10         4118417               0          1166044        0            0       1138396           27648
+3   uncut vs cut annual                bio11         4118417               0          1166044        0            0       1138396           27648
+4   uncut vs cut annual                bio12         4118417               0          1166044        0            0       1138396           27648
+5   uncut vs cut annual                bio13         4118417               0          1166044        0            0       1138396           27648
+6   uncut vs cut annual                bio14         4118417               0          1166044        0            0       1138396           27648
+7   uncut vs cut annual                bio15         4118417               0          1166044        0            0       1138396           27648
+8   uncut vs cut annual                bio16         4118417               0          1166044        0            0       1138396           27648
+9   uncut vs cut annual                bio17         4118417               0          1166044        0            0       1138396           27648
+10  uncut vs cut annual                bio18         4118417               0          1166044        0            0       1138396           27648
+11  uncut vs cut annual                bio19         4118417               0          1166044        0            0       1138396           27648
+12  uncut vs cut annual                bio04         4118417               0          1166044        0            0       1138396           27648
+13  uncut vs cut annual                bio05         4118417               0          1166044        0            0       1138396           27648
+14  uncut vs cut annual                bio06         4118417               0          1166044        0            0       1138396           27648
+15  uncut vs cut annual                bio07         4118417               0          1166044        0            0       1138396           27648
+16  uncut vs cut annual                bio08         4118417               0          1166044        0            0       1138396           27648
+17  uncut vs cut annual                bio09         4118417               0          1166044        0            0       1138396           27648
+18  uncut vs cut annual                  lai         4118417               0          1166044        0            0       1138396           27648
+19  uncut vs cut annual                  npp         4118417               0          1166044        0            0       1138396           27648
+20  uncut vs cut annual                biome         5284461               0                0        0            0             0               0
+21 uncut vs cut monthly        cloudiness_01         4118417               0          1166044        0            0       1138396           27648
+22 uncut vs cut monthly     precipitation_01         4118417               0          1166044        0            0       1138396           27648
+23 uncut vs cut monthly relative_humidity_01         4118417               0          1166044        0            0       1138396           27648
+24 uncut vs cut monthly       temperature_01         4118417               0          1166044        0            0       1138396           27648
+25 uncut vs cut monthly        wind_speed_01         4118417               0          1166044        0            0       1138396           27648
+26 uncut vs cut monthly            mo_npp_01         4118417               0          1166044        0            0       1138396           27648
+27 uncut vs cut monthly        cloudiness_02         4118417               0          1166044        0            0       1138396           27648
+28 uncut vs cut monthly     precipitation_02         4118417               0          1166044        0            0       1138396           27648
+29 uncut vs cut monthly relative_humidity_02         4118417               0          1166044        0            0       1138396           27648
+30 uncut vs cut monthly       temperature_02         4118417               0          1166044        0            0       1138396           27648
+31 uncut vs cut monthly        wind_speed_02         4118417               0          1166044        0            0       1138396           27648
+32 uncut vs cut monthly            mo_npp_02         4118417               0          1166044        0            0       1138396           27648
+33 uncut vs cut monthly        cloudiness_03         4118417               0          1166044        0            0       1138396           27648
+34 uncut vs cut monthly     precipitation_03         4118417               0          1166044        0            0       1138396           27648
+35 uncut vs cut monthly relative_humidity_03         4118417               0          1166044        0            0       1138396           27648
+36 uncut vs cut monthly       temperature_03         4118417               0          1166044        0            0       1138396           27648
+37 uncut vs cut monthly        wind_speed_03         4118417               0          1166044        0            0       1138396           27648
+38 uncut vs cut monthly            mo_npp_03         4118417               0          1166044        0            0       1138396           27648
+39 uncut vs cut monthly        cloudiness_04         4118417               0          1166044        0            0       1138396           27648
+40 uncut vs cut monthly     precipitation_04         4118417               0          1166044        0            0       1138396           27648
+41 uncut vs cut monthly relative_humidity_04         4118417               0          1166044        0            0       1138396           27648
+42 uncut vs cut monthly       temperature_04         4118417               0          1166044        0            0       1138396           27648
+43 uncut vs cut monthly        wind_speed_04         4118417               0          1166044        0            0       1138396           27648
+44 uncut vs cut monthly            mo_npp_04         4118417               0          1166044        0            0       1138396           27648
+45 uncut vs cut monthly        cloudiness_05         4118417               0          1166044        0            0       1138396           27648
+46 uncut vs cut monthly     precipitation_05         4118417               0          1166044        0            0       1138396           27648
+47 uncut vs cut monthly relative_humidity_05         4118417               0          1166044        0            0       1138396           27648
+48 uncut vs cut monthly       temperature_05         4118417               0          1166044        0            0       1138396           27648
+49 uncut vs cut monthly        wind_speed_05         4118417               0          1166044        0            0       1138396           27648
+50 uncut vs cut monthly            mo_npp_05         4118417               0          1166044        0            0       1138396           27648
+51 uncut vs cut monthly        cloudiness_06         4118417               0          1166044        0            0       1138396           27648
+52 uncut vs cut monthly     precipitation_06         4118417               0          1166044        0            0       1138396           27648
+53 uncut vs cut monthly relative_humidity_06         4118417               0          1166044        0            0       1138396           27648
+54 uncut vs cut monthly       temperature_06         4118417               0          1166044        0            0       1138396           27648
+55 uncut vs cut monthly        wind_speed_06         4118417               0          1166044        0            0       1138396           27648
+56 uncut vs cut monthly            mo_npp_06         4118417               0          1166044        0            0       1138396           27648
+57 uncut vs cut monthly        cloudiness_07         4118417               0          1166044        0            0       1138396           27648
+58 uncut vs cut monthly     precipitation_07         4118417               0          1166044        0            0       1138396           27648
+59 uncut vs cut monthly relative_humidity_07         4118417               0          1166044        0            0       1138396           27648
+60 uncut vs cut monthly       temperature_07         4118417               0          1166044        0            0       1138396           27648
+61 uncut vs cut monthly        wind_speed_07         4118417               0          1166044        0            0       1138396           27648
+62 uncut vs cut monthly            mo_npp_07         4118417               0          1166044        0            0       1138396           27648
+63 uncut vs cut monthly        cloudiness_08         4118417               0          1166044        0            0       1138396           27648
+64 uncut vs cut monthly     precipitation_08         4118417               0          1166044        0            0       1138396           27648
+65 uncut vs cut monthly relative_humidity_08         4118417               0          1166044        0            0       1138396           27648
+66 uncut vs cut monthly       temperature_08         4118417               0          1166044        0            0       1138396           27648
+67 uncut vs cut monthly        wind_speed_08         4118417               0          1166044        0            0       1138396           27648
+68 uncut vs cut monthly            mo_npp_08         4118417               0          1166044        0            0       1138396           27648
+69 uncut vs cut monthly        cloudiness_09         4118417               0          1166044        0            0       1138396           27648
+70 uncut vs cut monthly     precipitation_09         4118417               0          1166044        0            0       1138396           27648
+71 uncut vs cut monthly relative_humidity_09         4118417               0          1166044        0            0       1138396           27648
+72 uncut vs cut monthly       temperature_09         4118417               0          1166044        0            0       1138396           27648
+73 uncut vs cut monthly        wind_speed_09         4118417               0          1166044        0            0       1138396           27648
+74 uncut vs cut monthly            mo_npp_09         4118417               0          1166044        0            0       1138396           27648
+75 uncut vs cut monthly        cloudiness_10         4118417               0          1166044        0            0       1138396           27648
+76 uncut vs cut monthly     precipitation_10         4118417               0          1166044        0            0       1138396           27648
+77 uncut vs cut monthly relative_humidity_10         4118417               0          1166044        0            0       1138396           27648
+78 uncut vs cut monthly       temperature_10         4118417               0          1166044        0            0       1138396           27648
+79 uncut vs cut monthly        wind_speed_10         4118417               0          1166044        0            0       1138396           27648
+80 uncut vs cut monthly            mo_npp_10         4118417               0          1166044        0            0       1138396           27648
+81 uncut vs cut monthly        cloudiness_11         4118417               0          1166044        0            0       1138396           27648
+82 uncut vs cut monthly     precipitation_11         4118417               0          1166044        0            0       1138396           27648
+83 uncut vs cut monthly relative_humidity_11         4118417               0          1166044        0            0       1138396           27648
+84 uncut vs cut monthly       temperature_11         4118417               0          1166044        0            0       1138396           27648
+85 uncut vs cut monthly        wind_speed_11         4118417               0          1166044        0            0       1138396           27648
+86 uncut vs cut monthly            mo_npp_11         4118417               0          1166044        0            0       1138396           27648
+87 uncut vs cut monthly        cloudiness_12         4118417               0          1166044        0            0       1138396           27648
+88 uncut vs cut monthly     precipitation_12         4118417               0          1166044        0            0       1138396           27648
+89 uncut vs cut monthly relative_humidity_12         4118417               0          1166044        0            0       1138396           27648
+90 uncut vs cut monthly       temperature_12         4118417               0          1166044        0            0       1138396           27648
+91 uncut vs cut monthly        wind_speed_12         4118417               0          1166044        0            0       1138396           27648
+92 uncut vs cut monthly            mo_npp_12         4118417               0          1166044        0            0       1138396           27648
+
+== original vs uncut: dimensions
+latitude identical: TRUE 
+time (original - 120000) identical: FALSE 
+
+== original (first) vs uncut (second)
+                              comparison          variable n_cells_present n_na_only_first n_na_only_second n_differ max_abs_diff
+1               original vs uncut annual             biome         5284461               0                0   173382           28
+2               original vs uncut annual               npp         5284461               0                0        0            0
+3               original vs uncut annual               lai         5284461               0                0        0            0
+4               original vs uncut annual             bio01         5284461               0                0        0            0
+5               original vs uncut annual             bio04         5284461               0                0        0            0
+6               original vs uncut annual             bio05         5284461               0                0        0            0
+7               original vs uncut annual             bio06         5284461               0                0        0            0
+8               original vs uncut annual             bio07         5284461               0                0        0            0
+9               original vs uncut annual             bio08         5284461               0                0        0            0
+10              original vs uncut annual             bio09         5284461               0                0        0            0
+11              original vs uncut annual             bio10         5284461               0                0        0            0
+12              original vs uncut annual             bio11         5284461               0                0        0            0
+13              original vs uncut annual             bio12         5284461               0                0        0            0
+14              original vs uncut annual             bio13         5284461               0                0        0            0
+15              original vs uncut annual             bio14         5284461               0                0        0            0
+16              original vs uncut annual             bio16         5284461               0                0        0            0
+17              original vs uncut annual             bio17         5284461               0                0        0            0
+18              original vs uncut annual             bio18         5284461               0                0        0            0
+19              original vs uncut annual             bio19         5284461               0                0        0            0
+20 original vs uncut monthly (12 months)       temperature        63413532               0                0        0            0
+21 original vs uncut monthly (12 months)     precipitation        63413532               0                0        0            0
+22 original vs uncut monthly (12 months)        cloudiness        63413532               0                0        0            0
+23 original vs uncut monthly (12 months) relative_humidity        63413532               0                0        0            0
+24 original vs uncut monthly (12 months)        wind_speed        63413532               0                0        0            0
+25 original vs uncut monthly (12 months)            mo_npp        63413532               0                0        0            0

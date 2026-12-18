@@ -10,14 +10,24 @@
 #' this file.
 #' @returns a vector of resolution in the x and y axes
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_resolution("Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_resolution <- function(dataset, path_to_nc = NULL) {
   check_dataset_path(dataset = dataset, path_to_nc = path_to_nc)
 
   if (is.null(path_to_nc)) {
-    possible_files <- dataset_list_included$file_name[
-      dataset_list_included$dataset == dataset
+    dataset_list <- getOption("pastclim.dataset_list")
+    possible_files <- dataset_list$file_name[
+      dataset_list$dataset == dataset
     ]
     possible_files <- possible_files[
       possible_files %in% list.files(get_data_path())
@@ -29,6 +39,10 @@ get_resolution <- function(dataset, path_to_nc = NULL) {
     path_to_nc <- file.path(get_data_path(), possible_files[1])
   }
 
-  climate_nc <- terra::rast(path_to_nc, subds = 1)
+  if (is_vrt_file(path_to_nc)) {
+    climate_nc <- with_vsi_gdal_opts(terra::rast(path_to_nc, subds = 1))
+  } else {
+    climate_nc <- terra::rast(path_to_nc, subds = 1)
+  }
   return(terra::res(climate_nc))
 }

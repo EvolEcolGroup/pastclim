@@ -8,6 +8,13 @@
 #' @param path_to_nc path to the nc file of interest
 #' @returns TRUE if the file is valid.
 #'
+#' @examples
+#' # the file of the Example dataset, shipped with pastclim
+#' example_nc <- system.file(
+#'   "extdata/example_climate_v1.3.0.nc",
+#'   package = "pastclim"
+#' )
+#' validate_nc(example_nc)
 #' @export
 
 validate_nc <- function(path_to_nc) {

@@ -21,4 +21,12 @@ TRUE if the requested CHELSA variable was downloaded successfully
 This function downloads annual and monthly variables from the CHELSA v2.1
 dataset.
 }
+\details{
+If a download fails, its bad file is removed (a partial file is kept, to be
+resumed), and it stops with an error that names the server, and says to try
+again later if the server may be down (see \code{\link[=check_downloads]{check_downloads()}}). For a
+virtual dataset, nothing is downloaded, but the remote files must be
+reached: if any cannot, it stops with an error that names the server in the
+same way (see \code{\link[=check_urls]{check_urls()}}), and no VRT is built.
+}
 \keyword{internal}

@@ -16,13 +16,15 @@ palaeo-orography, mean annual temperature and precipitation was downscaled
 using the CHELSA V1.2 algorithm.
 }
 \details{
-More details on the dataset are available on its dedicated
-\href{https://chelsa-climate.org/chelsa-trace21k/}{website}.
+More details on the dataset are available on its dedicated website:
+\url{https://www.chelsa-climate.org/datasets/chelsa-trace21k-centennial}.
 
 An alternative to downloading very large files is to use virtual rasters.
-Simply append "_vis" to the name of the dataset of interest
+Simply append "_vsi" to the name of the dataset of interest
 (\emph{CHELSA_trace21k_1.0_0.5m_vsi}). This is the recommended approach, and it is
-currently the only available version of the dataset.
+currently the only available version of the dataset (source files are not
+Cloud-Optimized GeoTIFFs and do not provide built-in overviews; to create a
+coarser local copy for a region, use \code{\link[=make_custom_nc]{make_custom_nc()}} with \code{target_res}).
 
 IMPORTANT: If you use this dataset, make sure to cite the original
 publication:
@@ -31,4 +33,10 @@ Karger, D.N., Nobis, M.P., Normand, S., Graham, C.H., Zimmermann, N. (2023)
 CHELSA-TraCE21k – High resolution (1 km) downscaled transient temperature and
 precipitation data since the Last Glacial Maximum. Climate of the Past.
 \doi{10.5194/cp-2021-30}
+}
+\note{
+There is a missing time slice at -1300 years BP for
+\code{temperature_min_07} and \code{temperature_max_07} on the CHELSA server. That
+timestep is replaced with
+-1200 years BP in \code{pastclim} for those two variables.
 }

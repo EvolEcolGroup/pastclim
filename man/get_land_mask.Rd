@@ -23,9 +23,27 @@ values can be obtained with \code{\link[=list_available_datasets]{list_available
 will not work on custom datasets.}
 }
 \value{
-a binary \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} with the land mask as 1s
+a binary \code{\link[terra:SpatRaster]{terra::SpatRaster}} with the land mask as 1s
 }
 \description{
 Get the land mask for a dataset, either for the whole series or for specific
 time points.
+}
+\details{
+For \code{Example}, \code{Beyer2020}, and \code{Krapp2021}, the land mask is derived from
+the \code{biome} variable (excluding water and land ice, \code{biome == 28}), so
+\code{biome} must be downloaded. For \code{WorldClim}, \code{paleoclim}, and \code{Barreto2023}
+datasets, the land mask is derived from the non-\code{NA} cells of any downloaded
+variable (preferring \code{bio01}, then other non-ratio climate variables if
+available), so at least one variable of the dataset must be downloaded.
+}
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+get_land_mask(time_bp = c(-20000, 0), dataset = "Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
 }

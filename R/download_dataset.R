@@ -14,6 +14,20 @@
 #' @param monthly boolean to download monthly variables
 #' @returns TRUE if the dataset(s) was downloaded correctly.
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # the Example dataset is shipped with pastclim, so nothing is downloaded
+#' download_dataset("Example")
+#' \dontrun{
+#' # download annual mean temperature and precipitation from Beyer2020
+#' download_dataset("Beyer2020", bio_variables = c("bio01", "bio12"))
+#' }
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 download_dataset <- function(dataset, bio_variables = NULL, annual = TRUE,
@@ -50,13 +64,13 @@ download_dataset <- function(dataset, bio_variables = NULL, annual = TRUE,
 
   if (!all(bio_variables %in% available_variables)) {
     stop(
-      paste0(
-        bio_variables[!bio_variables %in% available_datasets],
-        " not available for ",
-        dataset,
-        "; available variables are ",
-        paste(available_variables, collapse = ", ")
-      )
+      paste(bio_variables[!bio_variables %in% available_variables],
+        collapse = ", "
+      ),
+      " not available for ",
+      dataset,
+      "; available variables are ",
+      paste(available_variables, collapse = ", ")
     )
   }
 
@@ -78,7 +92,8 @@ download_dataset <- function(dataset, bio_variables = NULL, annual = TRUE,
       if (!file.exists(file.path(get_data_path(), file_details$file_name))) {
         # if it is a standard file to download
         if (file_details$download_path != "") {
-          curl::curl_download(file_details$download_path,
+          # (explaining the error if the server cannot be reached)
+          download_or_explain(file_details$download_path,
             destfile = file.path(get_data_path(), file_details$file_name),
             quiet = FALSE
           )

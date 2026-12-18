@@ -24,3 +24,14 @@ a vector of time steps
 \description{
 Get the time steps available in a given dataset for a MIS.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# time steps of the Example dataset in Marine Isotope Stage 2
+get_mis_time_steps(mis = "2", dataset = "Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

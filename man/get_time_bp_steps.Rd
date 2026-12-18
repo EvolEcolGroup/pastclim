@@ -27,3 +27,14 @@ a vector of time steps (in time_bp, or time_ce)
 \description{
 Get the time steps (in time_bp or time_ce) available in a given dataset.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+get_time_bp_steps("Example")
+get_time_ce_steps("Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

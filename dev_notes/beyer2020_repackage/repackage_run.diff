@@ -1,0 +1,31 @@
+--- "/home/andrea/git/pastclim/data-raw/to_update/repackage_beyer2020 rewrite.R"	2026-05-15 16:24:46.506483810 +0100
++++ repackage_beyer2020_run.R	2026-12-11 20:14:55.647975813 +0000
+@@ -20,7 +20,7 @@
+ file_version <- "1.3.1"
+ # working directory where the final files will be stored
+ # wkdir <- "~/datadisk1/project_temp/repackage_beyer"
+-wkdir <- "~/project_temp/repackage_beyer"
++wkdir <- path.expand("~/project_temp/claude/pastclim/repackage_beyer")
+ 
+ 
+ # everything below here should work automatically
+@@ -231,8 +231,8 @@
+ 
+ # create an internal sea raster
+ library(pastclim)
+-mask_base <- region_slice(time_bp = 0, "biome", dataset = "custom", path_to_nc = uncut_ann_filename)
+-internal_seas <- terra::vect("~/git/pastclim/inst/extdata/internal_seas.RDS")
++mask_base <- region_slice(time_bp = 0, bio_variables = "biome", dataset = "custom", path_to_nc = uncut_ann_filename)
++internal_seas <- terra::vect(path.expand("~/git/pastclim/inst/extdata/internal_seas.RDS"))
+ internal_seas <- rasterize(internal_seas, mask_base)
+ internal_seas[internal_seas == 1] <- 0
+ internal_seas[is.nan(internal_seas)] <- 1
+#!/bin/bash
+cd /home/andrea/project_temp/claude/pastclim/repackage_beyer
+export PATH="$PATH:$HOME/miniconda3/envs/cdo/bin"
+export TMPDIR=/home/andrea/project_temp/claude/pastclim/rtmp
+echo "start $(date)"
+/usr/bin/Rscript /home/andrea/project_temp/claude/pastclim/scripts/repackage_beyer2020_run.R
+rc=$?
+echo "end $(date) exit $rc"
+echo $rc > /home/andrea/project_temp/claude/pastclim/scripts/DONE

@@ -9,9 +9,21 @@
 #' It is possible to also provide a high resolution landmask to this function.
 #' For cells which are not included in the original simulation (e.g. because
 #' the landmask was discretised at lower resolution), an inverse
-#' distance weighted algorithm (as implemented in [gstat::gstat()]) is used
-#' to interpolate the missing values. See the manpage for [gstat::gstat()]
-#' for more parameters that can change the behaviour of the iwd interpolation.
+#' distance weighted algorithm is used to interpolate the missing values.
+#'
+#' @details
+#' The inverse distance weighted interpolation gives each missing cell the
+#' weighted mean of its `nmax` nearest cells with values, with weights
+#' `1 / distance^idp`. With `method = "nn"` (the default), the nearest cells
+#' are found with a k-d tree ([FNN::get.knnx()]), which takes seconds for
+#' hundreds of thousands of cells, and all the cells at the same distance as
+#' the `nmax`-th nearest one are used, so that the result does not depend on
+#' the order in which tied cells are found (on a regular grid, ties are
+#' common). With `method = "gstat"`, the interpolation is fitted with
+#' [gstat::gstat()], as in pastclim up to version 2.2.0: it picks among tied
+#' cells arbitrarily, and is much slower for large rasters (hours for a gap
+#' of 640,000 cells at 5 arc-minutes); see the manpage for [gstat::gstat()]
+#' for more parameters that can change the behaviour of this interpolation.
 #'
 #' @param x a [`terra::SpatRaster`] for the variable of interest, with all
 #' time steps of interest
@@ -22,26 +34,53 @@
 #' @param range_limits range to which the downscaled reconstructions
 #' are forced to be within (usually based on the observed values). Ignored if
 #' left to NULL.
-#' @param nmax the number of nearest observations that should be used for a
-#'  kriging prediction or simulation, where nearest is defined in terms
-#'  of the space of the spatial locations (see [gstat::gstat()] for details)
-#' @param set named list with optional parameters to be passed to gstat
-#' (only set commands of gstat are allowed, and not all of them may be
-#' relevant; see the gstat manual for gstat stand-alone, URL and more details
-#' in the [gstat::gstat()] help page)
-#' @param ... further parameters to be passed to [gstat::gstat()]
+#' @param nmax the number of nearest cells with values used to interpolate
+#'  each missing cell; with `method = "nn"`, cells at the same distance as the
+#'  `nmax`-th nearest one are also used
+#' @param set named list of parameters for the interpolation: `idp`, the
+#' inverse distance power (2 if not given, as in gstat); with
+#' `method = "gstat"`, any set command of gstat (see the gstat manual for
+#' gstat stand-alone, URL and more details in the [gstat::gstat()] help page)
+#' @param method the interpolation method: `"nn"` (k-d tree, the default) or
+#'  `"gstat"` (see details)
+#' @param ... further parameters to be passed to [gstat::gstat()] (only with
+#'  `method = "gstat"`)
 #' @returns a [`terra::SpatRaster`] of the downscaled variable, where each
 #' layers is a time step.
+#' @examples
+#' # a coarse reconstruction (4 x 4 cells, two time steps) with a gap
+#' x <- terra::rast(
+#'   nrows = 4, ncols = 4, nlyrs = 2,
+#'   xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+#' )
+#' terra::values(x) <- cbind(1:16, 101:116)
+#' x[1] <- NA
+#' time_bp(x) <- c(-1000, 0)
+#' # high resolution observations for the present (8 x 8 cells)
+#' obs <- terra::rast(
+#'   nrows = 8, ncols = 8,
+#'   xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+#' )
+#' terra::values(obs) <- seq(100, 163)
+#' delta_rast <- delta_compute(x = x, ref_time = 0, obs = obs)
+#' # downscale both time steps to the resolution of the observations
+#' delta_downscale(x = x, delta_rast = delta_rast)
+#' # bound the downscaled values to a range
+#' delta_downscale(x = x, delta_rast = delta_rast, range_limits = c(0, 150))
 #' @export
 
 
 delta_downscale <- function(x, delta_rast, x_landmask_high = NULL,
                             range_limits = NULL,
-                            nmax = 7, set = list(idp = .5), ...) {
+                            nmax = 7, set = list(idp = .5),
+                            method = c("nn", "gstat"), ...) {
+  method <- match.arg(method)
   # sort out the extents
   # the extent of the delta rast wins as we sorted it out in delta_compute
   x <- resample(x, delta_rast)
-  x_landmask_high <- resample(x_landmask_high, delta_rast)
+  if (!is.null(x_landmask_high)) {
+    x_landmask_high <- resample(x_landmask_high, delta_rast)
+  }
 
   # check that extent and resolutions are compatible
   if (terra::ext(delta_rast) != terra::ext(x)) {
@@ -59,19 +98,8 @@ delta_downscale <- function(x, delta_rast, x_landmask_high = NULL,
     }
   }
 
-  # downscale x with bilinear if needed
-  disagg_fact <- round(terra::res(delta_rast) / terra::res(x))
-  if (!all(disagg_fact == 1)) {
-    x_high <- disagg(x,
-      fact = round(terra::res(x) / terra::res(delta_rast)),
-      method = "bilinear"
-    )
-  } else {
-    x_high <- x
-  }
-
-  # apply the delta_rast to x
-  x_high <- x_high + delta_rast
+  # apply the delta_rast to x (already resampled onto delta_rast's grid above)
+  x_high <- x + delta_rast
 
   ## Now loop over each layer of x_high, and run idw_gap to match the high
   ## resolution mask
@@ -80,15 +108,31 @@ delta_downscale <- function(x, delta_rast, x_landmask_high = NULL,
     # refine the landmask in x_high
     x_high <- mask(x_high, x_landmask_high)
     # fill in any gaps that resulted from this step with idw
-    for (i in seq_along(terra::nlyr(x_high))) {
+    for (i in seq_len(terra::nlyr(x_high))) {
       x_high[[i]] <- idw_interp(x_high[[i]], x_landmask_high[[i]],
-        nmax = nmax, set = set, ...
+        nmax = nmax, set = set, method = method, ...
       )
     }
   }
   if (!is.null(range_limits)) {
-    x_high[x_high < range_limits[1]] <- range_limits[1]
-    x_high[x_high > range_limits[2]] <- range_limits[2]
+    # set values outside the range to the nearest limit, in a single pass
+    # over the raster. As with the two replacements used before
+    # (x[x < lower] <- lower, then x[x > upper] <- upper), a missing limit
+    # (NA, or a single value given) leaves that side unbounded, and a lower
+    # limit above the upper one sets every value to the upper limit
+    lower_limit <- range_limits[1]
+    upper_limit <- range_limits[2]
+    if (is.na(lower_limit)) {
+      lower_limit <- -Inf
+    }
+    if (is.na(upper_limit)) {
+      upper_limit <- Inf
+    }
+    lower_limit <- min(lower_limit, upper_limit)
+    x_high <- terra::clamp(x_high,
+      lower = lower_limit,
+      upper = upper_limit, values = TRUE
+    )
   }
   return(x_high)
 }

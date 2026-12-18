@@ -17,7 +17,7 @@ Defaults to 1 arc-minute.}
 supported at the moment}
 }
 \value{
-a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} of relief
+a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of relief
 }
 \description{
 This function loads previously downloaded ETOPO 2022 global relief dataset,
@@ -25,4 +25,10 @@ at 0.5 or 1 arc-minute (i.e. 30 or 60 arc-seconds) resolution. The function
 assumes that the file name is \verb{etopo2022_\{resolution\}m_v1.nc} To save the
 file in the default path with an appropriate name and file format, simply use
 \code{\link[=download_etopo]{download_etopo()}}.
+}
+\examples{
+\dontrun{
+# load the global relief, after downloading it with download_etopo()
+relief_rast <- load_etopo()
+}
 }

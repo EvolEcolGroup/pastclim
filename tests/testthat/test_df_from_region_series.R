@@ -19,6 +19,15 @@ test_that("get df from region series", {
   )
   df_series <- df_from_region_series(x, xy = TRUE)
   expect_true(length(unique(df_series$time_bp)) == 4)
+  # rows are numbered from 1, rather than named after (mangled) cell numbers
+  expect_identical(rownames(df_series), as.character(seq_len(nrow(df_series))))
+  # the rows of the first time step match the data.frame of that slice
+  first_slice <- terra::as.data.frame(
+    slice_region_series(x, time_bp = -15000),
+    xy = TRUE
+  )
+  first_rows <- df_series[df_series$time_bp == -15000, names(first_slice)]
+  expect_equal(first_rows, first_slice, ignore_attr = TRUE)
 })
 
 ################################################################################

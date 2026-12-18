@@ -4,25 +4,46 @@
 \alias{delta_compute}
 \title{Compute a delta raster.}
 \usage{
-delta_compute(x, ref_time, obs, max_land = NULL)
+delta_compute(
+  x,
+  ref_time,
+  obs,
+  max_land = NULL,
+  nmax = 7,
+  set = list(idp = 0.5),
+  method = c("nn", "gstat"),
+  ...
+)
 }
 \arguments{
-\item{x}{a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} for the variable of interest, with all time
+\item{x}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}} for the variable of interest, with all time
 steps of interest}
 
 \item{ref_time}{the time (BP) of the slice that is used to compute the delta}
 
 \item{obs}{the observations}
 
-\item{max_land}{a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} with the maximum land extent}
+\item{max_land}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}} with the maximum land extent}
+
+\item{nmax}{the number of nearest cells used to interpolate the delta
+outside the observations (see the details of \code{\link[=delta_downscale]{delta_downscale()}})}
+
+\item{set}{named list of parameters for the interpolation: \code{idp}, the
+inverse distance power (with \code{method = "gstat"}, any set command of gstat)}
+
+\item{method}{the interpolation method: \code{"nn"} (k-d tree, the default) or
+\code{"gstat"} (see the details of \code{\link[=delta_downscale]{delta_downscale()}})}
+
+\item{...}{further parameters to be passed to \code{\link[gstat:gstat]{gstat::gstat()}} (only with
+\code{method = "gstat"})}
 }
 \value{
-a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} of the delta
+a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the delta
 }
 \description{
 This function generates a delta (difference) raster, computed as the
 difference between model estimates (\code{x}) and some observations
-(\code{high_res_obs}). \code{x} is a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} of the variable we want to
+(\code{high_res_obs}). \code{x} is a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the variable we want to
 downscale, and it can contain multiple time steps. \code{ref_time} sets the time
 slice for which the delta should be computed.
 }
@@ -32,4 +53,22 @@ bilinear algorithm. For areas that are present in some time slices, but not
 in the observations (e.g. due to sea level change), the delta map is extended
 to cover the maximum cumulative land mask (over all time steps) using inverse
 distance weighted interpolation.
+}
+\examples{
+# a coarse reconstruction (4 x 4 cells, two time steps) with a gap
+x <- terra::rast(
+  nrows = 4, ncols = 4, nlyrs = 2,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(x) <- cbind(1:16, 101:116)
+x[1] <- NA
+time_bp(x) <- c(-1000, 0)
+# high resolution observations for the present (8 x 8 cells)
+obs <- terra::rast(
+  nrows = 8, ncols = 8,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(obs) <- seq(100, 163)
+delta_rast <- delta_compute(x = x, ref_time = 0, obs = obs)
+delta_rast
 }

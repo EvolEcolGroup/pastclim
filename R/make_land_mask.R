@@ -16,46 +16,74 @@
 #'
 #' @param relief_rast a [`terra::SpatRaster`] with relief
 #' @param time_bp the time of interest
-#' @param sea_level sea level at the time of interest (if left to NULL, this is
-#'   computed using Spratt 2016)
+#' @param sea_level sea level at the time of interest. It can be set to
+#' "Spratt2016" (the default) or "Clark2025" to automatically compute the
+#' level from one of those two datasets, or to a numeric vector of sea levels
+#' with the same length as `time_bp`. `NULL` is treated as "Spratt2016" for
+#' backwards compatibility.
 #' @returns a [`terra::SpatRaster`] of the land masks (with land as 1's and sea
 #'   as NAs), where the layers are different times
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # a high resolution relief map of western Europe, shipped with pastclim
+#' relief_rast <- terra::readRDS(
+#'   system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+#' )
+#' # land at the Last Glacial Maximum and today, given the sea level of
+#' # Spratt et al. (2016)
+#' make_land_mask(relief_rast = relief_rast, time_bp = c(-20000, 0))
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
-make_land_mask <- function(relief_rast, time_bp, sea_level = NULL) {
+make_land_mask <- function(relief_rast, time_bp, sea_level = "Spratt2016") {
   if (is.null(sea_level)) {
-    sea_level <- get_sea_level(time_bp = time_bp)
-  } else { # check that we have as many sea level estimates as times
-    if (length(time_bp) != length(sea_level)) {
-      stop("time_bp and sea_level should have the same number of elements")
-    }
+    sea_level <- "Spratt2016"
   }
-  land_mask <- NULL
-  for (i in seq_along(time_bp)) {
-    # create binary relief map for areas above and below the relevant sea level
-    relief_bin <- relief_rast
-    relief_bin[relief_bin > sea_level[i]] <- NA
-    relief_bin[!is.na(relief_bin)] <- 1
+
+  # if sea_level is a character, check that it is either spratt or clark
+  if (is.character(sea_level)) {
+    if (!sea_level %in% c("Spratt2016", "Clark2025")) {
+      stop("sea_level should be either 'Spratt2016' or 'Clark2025'")
+    }
+    sea_level <- get_sea_level(time_bp = time_bp, dataset = sea_level)
+  }
+
+  # now sea level should be numeric and the same length as time_bp
+  if (!is.numeric(sea_level)) {
+    stop("sea_level should be numeric")
+  }
+
+  if (length(time_bp) != length(sea_level)) {
+    stop("time_bp and sea_level should have the same number of elements")
+  }
+  n_steps <- length(time_bp)
+  masks_list <- vector("list", n_steps)
+  for (i in seq_len(n_steps)) {
+    # single-pass binary relief map for cells at or below sea level
+    relief_bin <- terra::ifel(relief_rast <= sea_level[i], 1, NA)
     sea_patches <- patches(relief_bin, directions = 8)
-    # get mode of a vector (removing any NAs)
-    modal_vector <- function(x) {
-      x <- x[!is.na(x)]
-      ux <- unique(x)
-      ux[which.max(tabulate(match(x, ux)))]
-    }
-    patch_to_get <- modal_vector(values(sea_patches))
-    sea_patches[is.na(sea_patches)] <- -1
-    sea_patches[sea_patches != patch_to_get] <- -1
-    sea_patches[sea_patches > 0] <- NA
-    sea_patches <- -sea_patches
-    names(sea_patches) <- "mask"
-    if (is.null(land_mask)) {
-      land_mask <- sea_patches
+    # use C++ terra::freq() instead of pulling all values into R memory
+    patch_freq <- terra::freq(sea_patches)
+    if (nrow(patch_freq) == 0L) {
+      # no cells at or below sea level: entire grid is land
+      mask_i <- terra::init(relief_rast, 1)
     } else {
-      add(land_mask) <- sea_patches
+      patch_to_get <- patch_freq$value[which.max(patch_freq$count)]
+      # everything outside the main ocean patch (including NAs) is land (1)
+      mask_i <- terra::ifel(
+        is.na(sea_patches) | sea_patches != patch_to_get, 1, NA
+      )
     }
+    names(mask_i) <- "mask"
+    masks_list[[i]] <- mask_i
   }
+  land_mask <- terra::rast(masks_list)
   terra::time(land_mask, tstep = "years") <- (time_bp + 1950)
   return(land_mask)
 }

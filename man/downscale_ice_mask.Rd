@@ -12,10 +12,10 @@ downscale_ice_mask(
 )
 }
 \arguments{
-\item{ice_mask_low_res}{a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} of the low resolution ice
+\item{ice_mask_low_res}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the low resolution ice
 mask to downscale (e.g. as obtained with \code{\link[=get_ice_mask]{get_ice_mask()}})}
 
-\item{land_mask_high_res}{a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} of the land masks at
+\item{land_mask_high_res}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the land masks at
 different times (e.g. as obtained from \code{\link[=make_land_mask]{make_land_mask()}}). The ice mask
 will be cropped and matched for the resolution of this land mask.}
 
@@ -30,7 +30,7 @@ applying the Gaussian filter. This is to avoid edge effects. The default is
 c(5,5).}
 }
 \value{
-a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} of the ice mask (1's), with the rest of the
+a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the ice mask (1's), with the rest of the
 world (sea and land) as NA's
 }
 \description{
@@ -47,4 +47,26 @@ function initially crops the ice mask to an extent that is larger than
 \code{land_mask_high_res}, as defined by \code{expand_xy}. After applying the Gaussian
 filter, the resulting raster is then cropped to the exact size of
 \code{land_mask_high_res}.
+}
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# a high resolution relief map of western Europe, shipped with pastclim
+relief_rast <- terra::readRDS(
+  system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+)
+land_mask_high_res <- make_land_mask(
+  relief_rast = relief_rast,
+  time_bp = c(-20000, 0)
+)
+ice_mask_low_res <- get_ice_mask(time_bp = c(-20000, 0), dataset = "Example")
+downscale_ice_mask(
+  ice_mask_low_res = ice_mask_low_res,
+  land_mask_high_res = land_mask_high_res
+)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
 }

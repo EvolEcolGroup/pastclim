@@ -4,6 +4,11 @@
 #' arc-minute (i.e. 30 or 60 arc-seconds) resolution. This is a large file
 #' (>1Gb).
 #'
+#' If the download fails, the partial or bad file (e.g. an error page of the
+#' server) is removed, with a warning that names the server, and says to try
+#' again later if the server may be down (it gave no answer, or answered with
+#' an error of its own, e.g. HTTP 503).
+#'
 #' @param path	character. Path where to download the data to. If left NULL, the
 #'   data will be downloaded from the directory returned by [get_data_path()],
 #'   and automatically named `etopo2022_{resolution}s_v1.nc`
@@ -14,6 +19,11 @@
 #' @returns a dataframe produced by [curl::multi_download()] with information
 #'   about the download (including error codes)
 #'
+#' @examples
+#' \dontrun{
+#' # download the global relief at 1 arc-minute (a large file)
+#' download_etopo()
+#' }
 #' @export
 
 download_etopo <- function(path = NULL, resolution = 1, force = FALSE) {
@@ -44,15 +54,13 @@ download_etopo <- function(path = NULL, resolution = 1, force = FALSE) {
   res <- curl::multi_download(etopo_url,
     destfile = etopo_filename
   )
-  if (!res$success) {
-    warning("the download failed!")
-    # if a truncated file was left behind, remove it
-    if (file.exists(etopo_filename)) {
-      file.remove(etopo_filename)
-    }
-  } else {
+  # check the http status too, as an error page of the server (e.g. 503) is
+  # saved as the file; check_downloads() removes a truncated or bad file, and
+  # gives a warning that names the server (and says to try again later if it
+  # may be down)
+  if (!check_downloads(res, on_failure = "warning")) {
     message(
-      "the download was successul; access the relief ",
+      "the download was successful; access the relief ",
       "data with `load_etopo()`"
     )
   }

@@ -40,7 +40,8 @@ download_worldclim_present <- function(dataset, bio_var, filename) {
 
   # and now download the zip file (so the url is actually a local file)
   worldclim_url <- file.path(worldclim_dir, basename(download_url))
-  curl::curl_download(download_url,
+  # (explaining the error if the server cannot be reached)
+  download_or_explain(download_url,
     destfile = worldclim_url,
     quiet = FALSE
   )
@@ -54,7 +55,7 @@ download_worldclim_present <- function(dataset, bio_var, filename) {
       "^.*_([0-9]+)\\.tif$", "\\1",
       files_in_zip
     ))
-    if (!all(seq_len(length(band_vector) %in% files_in_zip_id))) {
+    if (!all(seq_along(band_vector) %in% files_in_zip_id)) {
       stop("some files are missing from the downloaded archive")
     }
   } else { # for altitude
@@ -64,7 +65,7 @@ download_worldclim_present <- function(dataset, bio_var, filename) {
   }
 
   # create a vrt for each variable
-  for (i in seq_len(length(band_vector))) {
+  for (i in seq_along(band_vector)) {
     # build the vsizip paths
     if (!grepl("altitude", bio_var)) {
       worldclim_vsizip <- paste0("/vsizip/", file.path(

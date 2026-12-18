@@ -21,4 +21,10 @@ TRUE if the requested paleoclim variable was downloaded successfully
 This function downloads annual and monthly variables from the Paleoclim V1.0
 dataset.
 }
+\details{
+If a download fails, the file it left (an error page of the server, or a
+truncated file) is removed, and it stops with an error that names the
+server, and says to try again later if the server may be down (see
+\code{\link[=check_downloads]{check_downloads()}}).
+}
 \keyword{internal}

@@ -11,7 +11,8 @@ region_series(
   dataset,
   path_to_nc = NULL,
   ext = NULL,
-  crop = NULL
+  crop = NULL,
+  n_cores = 1L
 )
 }
 \arguments{
@@ -37,22 +38,50 @@ reconstructions. All the variables of interest need to be included in
 this file.}
 
 \item{ext}{an extent, coded as numeric vector (length=4;
-order= xmin, xmax, ymin, ymax) or a \link[terra:SpatExtent-class]{terra::SpatExtent} object. If NULL,
+order= xmin, xmax, ymin, ymax) or a \link[terra:SpatExtent]{terra::SpatExtent} object. If NULL,
 the full extent of the reconstruction is given.}
 
 \item{crop}{a polygon used to crop the reconstructions (e.g. the outline
-of a continental mass). A \code{\link[sf:st]{sf::sfg}} or a \link[terra:SpatVector-class]{terra::SpatVector} object
-is used to define the polygon.}
+of a continental mass). An \code{\link[sf:sf]{sf::sf}}, \code{\link[sf:sfc]{sf::sfc}}, \code{\link[sf:st]{sf::sfg}}, or
+\link[terra:SpatVector]{terra::SpatVector} object is used to define the polygon.}
+
+\item{n_cores}{positive integer giving the number of parallel worker
+processes used when cropping multi-band virtual (\code{.vrt}) datasets such as
+CHELSA \verb{*_vsi} (default \code{1}, sequential). Ignored for non-VRT datasets or
+when neither \code{ext} nor \code{crop} is provided.}
 }
 \value{
 a
-\code{\link[terra:SpatRaster-class]{terra::SpatRasterDataset}} object, with
+\code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} object, with
 each variable as a sub-dataset.
 }
 \description{
 This function extracts a time series of one or more climate variables for
 a given
 dataset covering a region (or the whole world). The function returns a
-\code{\link[terra:SpatRaster-class]{terra::SpatRasterDataset}} object, with
+\code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} object, with
 each variable as a sub-dataset.
+}
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+europe_series
+# crop to a polygon rather than to an extent
+region_series(
+  time_bp = c(-10000, 0),
+  bio_variables = "bio01",
+  dataset = "Example",
+  crop = region_outline$Africa
+)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
 }

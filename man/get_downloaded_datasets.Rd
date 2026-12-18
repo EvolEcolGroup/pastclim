@@ -15,3 +15,13 @@ a list of variable names per dataset.
 \description{
 List the downloaded variable for each dataset.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+get_downloaded_datasets()
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

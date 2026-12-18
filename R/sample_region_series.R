@@ -22,6 +22,21 @@
 #' @returns a data.frame with the sampled cells and their respective values for
 #'   the climate variables.
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' europe_series <- region_series(
+#'   time_bp = c(-20000, -10000, 0),
+#'   bio_variables = c("bio01", "bio12"),
+#'   dataset = "Example",
+#'   ext = region_extent$Europe
+#' )
+#' sample_region_series(europe_series, size = 3)
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 sample_region_series <- function(x, size, method = "random",
@@ -90,9 +105,10 @@ sample_rs_fixed <- function(x, size, method = "random", replace = FALSE,
     if (this_var != names(x)[1]) {
       # extract values for this variable
       var_values <- terra::extract(x[this_var], sampled_cells$cell)
+      var_values <- var_values[, names(x[this_var]), drop = FALSE]
     } else {
       # reuse the values obtained from spatSample
-      var_values <- var_values[, -c(1:3)]
+      var_values <- var_values[, -c(1:3), drop = FALSE]
     }
     colnames(var_values) <- time_bp(x[1])
     var_values <- utils::stack(var_values)
@@ -130,7 +146,7 @@ sample_rs_variable <- function(x, size, method = "random", replace = FALSE,
   # create list to store samples for each time step
   sample_list <- list()
   t_steps <- time_bp(x[1])
-  for (i in seq_len(length(size))) {
+  for (i in seq_along(size)) {
     if (size[i] > 0) {
       x_step <- slice_region_series(x, t_steps[i])
       # spatSample samples additional points to make sure it has enough points

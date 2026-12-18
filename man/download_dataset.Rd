@@ -27,3 +27,18 @@ This function downloads palaeoclimate reconstructions. Files will be stored
 in the data path of \code{pastclim}, which can be inspected with
 \code{\link[=get_data_path]{get_data_path()}} and changed with \code{\link[=set_data_path]{set_data_path()}}
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# the Example dataset is shipped with pastclim, so nothing is downloaded
+download_dataset("Example")
+\dontrun{
+# download annual mean temperature and precipitation from Beyer2020
+download_dataset("Beyer2020", bio_variables = c("bio01", "bio12"))
+}
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

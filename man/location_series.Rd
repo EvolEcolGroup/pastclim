@@ -14,7 +14,8 @@ location_series(
   path_to_nc = NULL,
   nn_interpol = FALSE,
   buffer = FALSE,
-  directions = 8
+  directions = 8,
+  n_cores = 1L
 )
 }
 \arguments{
@@ -36,7 +37,11 @@ available time slices in years CE, use \code{\link[=get_time_ce_steps]{get_time_
 \item{coords}{a vector of length two giving the names of the "x" and "y"
 coordinates, as found in \code{data}. If left to NULL, the function will try to
 guess the columns based on standard names \code{c("x", "y")}, \code{c("X","Y")},
-\code{c("longitude", "latitude")}, or \code{c("lon", "lat")}}
+\code{c("longitude", "latitude")}, or \code{c("lon", "lat")}. Coordinates whose
+names contain "lon" and "lat" (e.g. \code{longitude} and \code{latitude}), with
+values within the ranges of longitude and latitude, are taken as
+geographic, and projected (with a warning) to the coordinate reference
+system of the climate data if it is projected.}
 
 \item{bio_variables}{vector of names of variables to be extracted.}
 
@@ -53,13 +58,16 @@ information (i.e. they are under water or ice). By default, interpolation
 is only performed from the first ring of nearest neighbours; if climate is
 not available, NA will be returned for that location. The number of
 neighbours can be changed with the argument \code{directions}. \code{nn_interpol}
-defaults to FALSE (this is DIFFERENT from \code{\link[=location_slice]{location_slice()}}.}
+defaults to FALSE (this is DIFFERENT from \code{\link[=location_slice]{location_slice()}}).}
 
 \item{buffer}{boolean determining whether the variable will be returned as
-the mean of a buffer around the focal cell. If set to TRUE, it overrides
-\code{nn_interpol} (which provides the same estimates as \code{buffer} but only for
-locations that are in cells with an NA). The buffer size is determined by
-the argument \code{directions}. \code{buffer} defaults to FALSE.}
+the mean (or modal category for \code{biome}) of a buffer that includes the
+focal cell and its neighbours, applied to all locations (including those
+with valid data in the focal cell). If set to TRUE, it overrides
+\code{nn_interpol} (which only interpolates from neighbours when the focal cell
+is NA, giving the same estimate as \code{buffer} for those NA cells). The
+neighbours included in the buffer are determined by the argument
+\code{directions}. \code{buffer} defaults to FALSE.}
 
 \item{directions}{character or matrix to indicate the directions in which
 cells are considered connected when using \code{nn_interpol} or \code{buffer}. The
@@ -68,6 +76,11 @@ and vertical neighbours; "bishop" to get the diagonal neighbours; "queen"
 or "8" to get the vertical, horizontal and diagonal neighbours; or "16" for
 knight and one-cell queen move neighbours. If directions is a matrix it
 should have odd dimensions and have logical (or 0, 1) values.}
+
+\item{n_cores}{positive integer giving the number of parallel worker
+processes used when extracting from multi-band virtual (\code{.vrt}) datasets
+such as CHELSA \verb{*_vsi} (default \code{1}, sequential). Ignored for non-VRT
+datasets.}
 }
 \value{
 a data.frame with the climatic variables of interest
@@ -78,4 +91,23 @@ Note that this function does not apply any interpolation (as opposed to
 \code{\link[=location_slice]{location_slice()}}). If you have a coastal location that just falls into the
 water for the reconstructions, you will have to amend the coordinates to put
 it more firmly on land.
+}
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+locations <- data.frame(
+  name = c("Iho Eleru", "La Riera", "Chaiyaphum"),
+  longitude = c(5, -4, 101), latitude = c(7, 44, 16),
+  time_bp = c(-11200, -18738, -10227)
+)
+location_series(
+  x = locations[, c("name", "longitude", "latitude")],
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example"
+)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
 }

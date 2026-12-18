@@ -2,7 +2,7 @@
 # file
 
 test_that("filenames_chelsa_future are correct", {
-  skip_if_offline()
+  skip_if_not_checking_urls()
   datasets <- c(
     "GFDL-ESM4", "IPSL-CM6A-LR", "MPI-ESM1-2-HR",
     "MRI-ESM2-0", "UKESM1-0-LL"
@@ -16,12 +16,12 @@ test_that("filenames_chelsa_future are correct", {
     "0.5m",
     sep = "_"
   )
-  for (i in seq_len(length(target_datasets))) {
+  for (i in seq_along(target_datasets)) {
     bio_files <- filenames_chelsa_future(
       dataset = target_datasets[i],
       bio_var = sample(variables, 1)
     )
-    expect_true(url_is_valid(bio_files[sample(1:3, 1)]))
+    expect_true(url_is_valid_retry(bio_files[sample(1:3, 1)]))
   }
   # monthly variables
   variables <- c(
@@ -29,17 +29,17 @@ test_that("filenames_chelsa_future are correct", {
     paste0("precipitation_", sprintf("%02d", 1:12))
   )
 
-  for (i in seq_len(length(target_datasets))) {
+  for (i in seq_along(target_datasets)) {
     bio_files <- filenames_chelsa_future(
       dataset = target_datasets[i],
       bio_var = sample(variables, 1)
     )
-    expect_true(url_is_valid(bio_files[sample(1:3, 1)]))
+    expect_true(url_is_valid_retry(bio_files[sample(1:3, 1)]))
   }
   # test npp for a given dataset
   bio_files <- filenames_chelsa_future(
     dataset = target_datasets[1],
     bio_var = "npp"
   )
-  expect_true(url_is_valid(bio_files[sample(1:3, 1)]))
+  expect_true(url_is_valid_retry(bio_files[sample(1:3, 1)]))
 })
