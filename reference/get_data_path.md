@@ -33,5 +33,5 @@ directory for the package as set in R \>= 4.0).
 
 ``` r
 get_data_path()
-#> [1] "/tmp/RtmpfR2LSR/pastclim_data"
+#> [1] "/tmp/RtmpcC4BNK/pastclim_data"
 ```
