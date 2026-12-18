@@ -1,5 +1,5 @@
 # pastclim (development version)
-* CHELSA 2.1 files (present, future and virtual `*_vsi` datasets) are now read from `zhc-c.s3.cloud.switch.ch`, where CHELSA moved its `chelsa02` bucket; the old host refuses every request (HTTP 403)
+* CHELSA 2.1 files (present, future and virtual `*_vsi` datasets) are now read from `zhc-c.s3.cloud.switch.ch`, where CHELSA moved its `chelsa02` bucket; the old host refuses every request (HTTP 403); the VRTs of virtual CHELSA 2.1 datasets are now named `_v1.2.0`, so those built by development versions (`_v1.1.0`) are rebuilt by `download_dataset()` and removed by `clean_data_path()` (restart R first)
 * failed downloads and reads of remote files (`download_dataset()`, `download_etopo()`, `update_dataset_list()`, virtual datasets) now name the server, and say to try again later if it does not respond or answers with an error of its own (e.g. HTTP 503); a missing file (e.g. HTTP 404) gives its url instead
 * now needs `curl` 6.0.0 or later, and no longer needs `httr`
 * `download_etopo()` and `download_dataset()` (CHELSA, PaleoClim): fix error pages of the server (e.g. HTTP 503) saved as the data and reported as successful downloads; the bad file is now removed, with a warning or an error that gives the HTTP status (#116)

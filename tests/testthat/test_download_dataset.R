@@ -48,7 +48,7 @@ test_that("download_dataset() rebuilds the VRTs of virtual CHELSA datasets", {
     download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01")
   ))
   # the VRT is rebuilt under its new name, pointing to the current server
-  new_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.1.0_vsi.vrt")
+  new_vrt <- file.path(get_data_path(), "CHELSA_2.1_0.5m_bio01_v1.2.0_vsi.vrt")
   expect_true(file.exists(new_vrt))
   expect_match(
     vrt_first_remote_source(new_vrt),
