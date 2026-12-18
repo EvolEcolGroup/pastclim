@@ -48,3 +48,17 @@ set_data_path(
 ## Value
 
 TRUE if the path was set correctly
+
+## Examples
+
+``` r
+# store the data in a temporary directory, without saving the choice
+set_data_path(
+  path_to_nc = tempfile("pastclim_data"),
+  ask = FALSE,
+  write_config = FALSE
+)
+#> [1] TRUE
+get_data_path()
+#> [1] "/tmp/RtmpfyndQS/pastclim_data1d5d6544c0ae"
+```

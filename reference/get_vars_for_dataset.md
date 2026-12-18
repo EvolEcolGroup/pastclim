@@ -47,3 +47,17 @@ get_vars_for_dataset(
 ## Value
 
 a vector of variable names
+
+## Examples
+
+``` r
+get_vars_for_dataset("Example")
+#> [1] "bio01" "bio10" "bio12" "biome"
+# with their long names and units
+get_vars_for_dataset("Example", details = TRUE)
+#>   variable                           long_name           units
+#> 1    bio01             annual mean temperature degrees Celsius
+#> 2    bio10 mean temperature of warmest quarter degrees Celsius
+#> 3    bio12                annual precipitation     mm per year
+#> 4    biome                 biome (from BIOME4)                
+```

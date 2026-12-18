@@ -93,3 +93,16 @@ Longmore (ed.). Atlas of elapid snakes of Australia. Australian Flora
 and Fauna Series 7. Australian Government Publishing Service, Canberra.
 
 and expanded following the ANUCLIM manual
+
+## Examples
+
+``` r
+# monthly precipitation (mm) and mean temperature (degrees Celsius)
+prec <- c(66, 51, 53, 53, 33, 34, 71, 58, 54, 104, 81, 83)
+tavg <- c(-0.2, 1.7, 2.9, 7.3, 12.6, 17.2, 20.5, 22.8, 17.4, 13.2, 8.8, 3.5)
+bioclim_vars(prec, tavg)
+#>         bio01    bio04 bio05 bio06 bio07 bio08    bio09    bio10    bio11 bio12
+#> [1,] 10.64167 778.7339  22.8  -0.2    23   8.5 12.36667 20.23333 1.466667   741
+#>      bio13 bio14    bio15 bio16 bio17 bio18 bio19
+#> [1,]   104    33 32.76635   268   120   183   170
+```

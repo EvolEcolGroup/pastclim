@@ -17,6 +17,7 @@ delta_downscale(
   range_limits = NULL,
   nmax = 7,
   set = list(idp = 0.5),
+  method = c("nn", "gstat"),
   ...
 )
 ```
@@ -50,25 +51,29 @@ delta_downscale(
 
 - nmax:
 
-  the number of nearest observations that should be used for a kriging
-  prediction or simulation, where nearest is defined in terms of the
-  space of the spatial locations (see
-  [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
-  for details)
+  the number of nearest cells with values used to interpolate each
+  missing cell; with `method = "nn"`, cells at the same distance as the
+  `nmax`-th nearest one are also used
 
 - set:
 
-  named list with optional parameters to be passed to gstat (only set
-  commands of gstat are allowed, and not all of them may be relevant;
-  see the gstat manual for gstat stand-alone, URL and more details in
-  the
+  named list of parameters for the interpolation: `idp`, the inverse
+  distance power (2 if not given, as in gstat); with `method = "gstat"`,
+  any set command of gstat (see the gstat manual for gstat stand-alone,
+  URL and more details in the
   [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
   help page)
+
+- method:
+
+  the interpolation method: `"nn"` (k-d tree, the default) or `"gstat"`
+  (see details)
 
 - ...:
 
   further parameters to be passed to
   [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
+  (only with `method = "gstat"`)
 
 ## Value
 
@@ -81,9 +86,66 @@ of the downscaled variable, where each layers is a time step.
 It is possible to also provide a high resolution landmask to this
 function. For cells which are not included in the original simulation
 (e.g. because the landmask was discretised at lower resolution), an
-inverse distance weighted algorithm (as implemented in
-[`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html))
-is used to interpolate the missing values. See the manpage for
+inverse distance weighted algorithm is used to interpolate the missing
+values.
+
+The inverse distance weighted interpolation gives each missing cell the
+weighted mean of its `nmax` nearest cells with values, with weights
+`1 / distance^idp`. With `method = "nn"` (the default), the nearest
+cells are found with a k-d tree
+([`FNN::get.knnx()`](https://rdrr.io/pkg/FNN/man/get.knn.html)), which
+takes seconds for hundreds of thousands of cells, and all the cells at
+the same distance as the `nmax`-th nearest one are used, so that the
+result does not depend on the order in which tied cells are found (on a
+regular grid, ties are common). With `method = "gstat"`, the
+interpolation is fitted with
+[`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html),
+as in pastclim up to version 2.2.0: it picks among tied cells
+arbitrarily, and is much slower for large rasters (hours for a gap of
+640,000 cells at 5 arc-minutes); see the manpage for
 [`gstat::gstat()`](https://r-spatial.github.io/gstat/reference/gstat.html)
-for more parameters that can change the behaviour of the iwd
-interpolation.
+for more parameters that can change the behaviour of this interpolation.
+
+## Examples
+
+``` r
+# a coarse reconstruction (4 x 4 cells, two time steps) with a gap
+x <- terra::rast(
+  nrows = 4, ncols = 4, nlyrs = 2,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(x) <- cbind(1:16, 101:116)
+x[1] <- NA
+time_bp(x) <- c(-1000, 0)
+# high resolution observations for the present (8 x 8 cells)
+obs <- terra::rast(
+  nrows = 8, ncols = 8,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(obs) <- seq(100, 163)
+delta_rast <- delta_compute(x = x, ref_time = 0, obs = obs)
+# downscale both time steps to the resolution of the observations
+delta_downscale(x = x, delta_rast = delta_rast)
+#> class       : SpatRaster
+#> size        : 8, 8, 2  (nrow, ncol, nlyr)
+#> resolution  : 0.5, 0.5  (x, y)
+#> extent      : 0, 4, 0, 4  (xmin, xmax, ymin, ymax)
+#> coord. ref. : +proj=longlat +datum=WGS84 +no_defs
+#> source(s)   : memory
+#> names       : lyr.1, lyr.2
+#> min values  :     2,   102
+#> max values  :    63,   163
+#> time (years): 0950-00-00 to 1950-00-00 (2 steps)
+# bound the downscaled values to a range
+delta_downscale(x = x, delta_rast = delta_rast, range_limits = c(0, 150))
+#> class       : SpatRaster
+#> size        : 8, 8, 2  (nrow, ncol, nlyr)
+#> resolution  : 0.5, 0.5  (x, y)
+#> extent      : 0, 4, 0, 4  (xmin, xmax, ymin, ymax)
+#> coord. ref. : +proj=longlat +datum=WGS84 +no_defs
+#> source(s)   : memory
+#> names       : lyr.1, lyr.2
+#> min values  :     2,   102
+#> max values  :    63,   150
+#> time (years): 0950-00-00 to 1950-00-00 (2 steps)
+```

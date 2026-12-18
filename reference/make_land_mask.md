@@ -18,7 +18,7 @@ the appropriate ice sheets.
 ## Usage
 
 ``` r
-make_land_mask(relief_rast, time_bp, sea_level = NULL)
+make_land_mask(relief_rast, time_bp, sea_level = "Spratt2016")
 ```
 
 ## Arguments
@@ -35,8 +35,11 @@ make_land_mask(relief_rast, time_bp, sea_level = NULL)
 
 - sea_level:
 
-  sea level at the time of interest (if left to NULL, this is computed
-  using Spratt 2016)
+  sea level at the time of interest. It can be set to "Spratt2016" (the
+  default) or "Clark2025" to automatically compute the level from one of
+  those two datasets, or to a numeric vector of sea levels with the same
+  length as `time_bp`. `NULL` is treated as "Spratt2016" for backwards
+  compatibility.
 
 ## Value
 
@@ -44,3 +47,25 @@ a
 [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 of the land masks (with land as 1's and sea as NAs), where the layers
 are different times
+
+## Examples
+
+``` r
+# a high resolution relief map of western Europe, shipped with pastclim
+relief_rast <- terra::readRDS(
+  system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+)
+# land at the Last Glacial Maximum and today, given the sea level of
+# Spratt et al. (2016)
+make_land_mask(relief_rast = relief_rast, time_bp = c(-20000, 0))
+#> class       : SpatRaster
+#> size        : 90, 150, 2  (nrow, ncol, nlyr)
+#> resolution  : 0.1666667, 0.1666667  (x, y)
+#> extent      : -10, 15, 45, 60  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (EPSG:4326)
+#> source(s)   : memory
+#> names       : mask, mask
+#> min values  :    1,    1
+#> max values  :    1,    1
+#> time (years): -18050-00-00 to 1950-00-00 (2 steps)
+```

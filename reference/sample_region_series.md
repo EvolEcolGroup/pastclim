@@ -58,3 +58,25 @@ in the
 [`terra::SpatRasterDataset`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 returned by
 [`region_series()`](https://evolecolgroup.github.io/pastclim/reference/region_series.md).
+
+## Examples
+
+``` r
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+sample_region_series(europe_series, size = 3)
+#>     cell    x    y time_bp     bio01    bio12
+#> 1   3331  0.5 35.5  -20000 11.791047 582.8362
+#> 2   1674 43.5 55.5  -20000 -5.790952 537.3225
+#> 3   2247 21.5 48.5  -20000  1.957781 808.6179
+#> 1.1 3331  0.5 35.5  -10000 16.458204 424.0868
+#> 2.1 1674 43.5 55.5  -10000  2.725993 557.5510
+#> 3.1 2247 21.5 48.5  -10000  7.568693 743.7355
+#> 1.2 3331  0.5 35.5       0 16.767389 373.9236
+#> 2.2 1674 43.5 55.5       0  3.806828 611.8975
+#> 3.2 2247 21.5 48.5       0  8.462095 703.2589
+```

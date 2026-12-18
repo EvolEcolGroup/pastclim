@@ -15,7 +15,8 @@ location_slice_from_region_series(
   region_series,
   nn_interpol = TRUE,
   buffer = FALSE,
-  directions = 8
+  directions = 8,
+  n_cores = 1L
 )
 ```
 
@@ -44,7 +45,11 @@ location_slice_from_region_series(
   a vector of length two giving the names of the "x" and "y"
   coordinates, as found in `data`. If left to NULL, the function will
   try to guess the columns based on standard names `c("x", "y")`,
-  `c("X","Y")`, `c("longitude", "latitude")`, or `c("lon", "lat")`
+  `c("X","Y")`, `c("longitude", "latitude")`, or `c("lon", "lat")`.
+  Coordinates whose names contain "lon" and "lat" (e.g. `longitude` and
+  `latitude`), with values within the ranges of longitude and latitude,
+  are taken as geographic, and projected (with a warning) to the
+  coordinate reference system of the climate data if it is projected.
 
 - region_series:
 
@@ -66,10 +71,13 @@ location_slice_from_region_series(
 - buffer:
 
   boolean determining whether the variable will be returned as the mean
-  of a buffer around the focal cell. If set to TRUE, it overrides
-  `nn_interpol` (which provides the same estimates as `buffer` but only
-  for locations that are in cells with an NA). The buffer size is
-  determined by the argument `directions`. `buffer` defaults to FALSE.
+  (or modal category for `biome`) of a buffer that includes the focal
+  cell and its neighbours, applied to all locations (including those
+  with valid data in the focal cell). If set to TRUE, it overrides
+  `nn_interpol` (which only interpolates from neighbours when the focal
+  cell is NA, giving the same estimate as `buffer` for those NA cells).
+  The neighbours included in the buffer are determined by the argument
+  `directions`. `buffer` defaults to FALSE.
 
 - directions:
 
@@ -82,6 +90,35 @@ location_slice_from_region_series(
   neighbours. If directions is a matrix it should have odd dimensions
   and have logical (or 0, 1) values.
 
+- n_cores:
+
+  positive integer giving the number of parallel worker processes used
+  when extracting from multi-band virtual (`.vrt`) datasets such as
+  CHELSA `*_vsi` (default `1`, sequential). Ignored for non-VRT
+  datasets.
+
 ## Value
 
 a data.frame with the climatic variables of interest.
+
+## Examples
+
+``` r
+locations <- data.frame(
+  name = c("Iho Eleru", "La Riera", "Chaiyaphum"),
+  longitude = c(5, -4, 101), latitude = c(7, 44, 16),
+  time_bp = c(-11200, -18738, -10227)
+)
+world_series <- region_series(
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example"
+)
+location_slice_from_region_series(
+  x = locations,
+  region_series = world_series
+)
+#>         name longitude latitude time_bp time_bp_slice     bio01     bio12
+#> 1  Iho Eleru         5        7  -11200        -10000 25.346703 2204.5950
+#> 2   La Riera        -4       44  -18738        -20000  5.741851 1149.5703
+#> 3 Chaiyaphum       101       16  -10227        -10000 26.007515  982.7109
+```

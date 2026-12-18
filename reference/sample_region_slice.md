@@ -53,3 +53,19 @@ You can also use
 [`terra::spatSample()`](https://rspatial.github.io/terra/reference/sample.html)
 directly on a slice (which is a standard
 [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)).
+
+## Examples
+
+``` r
+europe_slice <- region_slice(
+  time_bp = -10000,
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+sample_region_slice(europe_slice, size = 3)
+#>   cell    x    y      bio01    bio12
+#> 1 1590 44.5 56.5 2.65749836 508.3235
+#> 2 1665 34.5 55.5 2.85114002 716.4733
+#> 3 1952 66.5 52.5 0.09982626 239.8773
+```

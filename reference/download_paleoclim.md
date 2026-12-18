@@ -27,3 +27,10 @@ download_paleoclim(dataset, bio_var, filename = NULL)
 ## Value
 
 TRUE if the requested paleoclim variable was downloaded successfully
+
+## Details
+
+If a download fails, the file it left (an error page of the server, or a
+truncated file) is removed, and it stops with an error that names the
+server, and says to try again later if the server may be down (see
+[`check_downloads()`](https://evolecolgroup.github.io/pastclim/reference/check_downloads.md)).

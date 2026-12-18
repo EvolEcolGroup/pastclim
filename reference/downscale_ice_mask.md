@@ -63,3 +63,31 @@ this function initially crops the ice mask to an extent that is larger
 than `land_mask_high_res`, as defined by `expand_xy`. After applying the
 Gaussian filter, the resulting raster is then cropped to the exact size
 of `land_mask_high_res`.
+
+## Examples
+
+``` r
+# a high resolution relief map of western Europe, shipped with pastclim
+relief_rast <- terra::readRDS(
+  system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+)
+land_mask_high_res <- make_land_mask(
+  relief_rast = relief_rast,
+  time_bp = c(-20000, 0)
+)
+ice_mask_low_res <- get_ice_mask(time_bp = c(-20000, 0), dataset = "Example")
+downscale_ice_mask(
+  ice_mask_low_res = ice_mask_low_res,
+  land_mask_high_res = land_mask_high_res
+)
+#> class       : SpatRaster
+#> size        : 90, 150, 2  (nrow, ncol, nlyr)
+#> resolution  : 0.1666667, 0.1666667  (x, y)
+#> extent      : -10, 15, 45, 60  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> names       : ice_mask_-20000, ice_mask_0
+#> min values  :               1,        NaN
+#> max values  :               1,        NaN
+#> time (years): -18050-00-00 to 1950-00-00 (2 steps)
+```

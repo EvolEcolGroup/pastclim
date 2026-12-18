@@ -6,7 +6,7 @@ specific time points.
 ## Usage
 
 ``` r
-get_ice_mask(time_bp = NULL, dataset)
+get_ice_mask(time_bp = NULL, time_ce = NULL, dataset)
 ```
 
 ## Arguments
@@ -20,6 +20,13 @@ get_ice_mask(time_bp = NULL, dataset)
   to NULL to retrieve all time steps. To check which slices are
   available, you can use
   [`get_time_bp_steps()`](https://evolecolgroup.github.io/pastclim/reference/get_time_bp_steps.md).
+
+- time_ce:
+
+  time in years CE as an alternative to `time_bp`. Only one of `time_bp`
+  or `time_ce` should be used. For available time slices in years CE,
+  use
+  [`get_time_ce_steps()`](https://evolecolgroup.github.io/pastclim/reference/get_time_bp_steps.md).
 
 - dataset:
 
@@ -37,3 +44,21 @@ with the ice mask as 1s
 ## Details
 
 Note that not all datasets have ice information.
+
+## Examples
+
+``` r
+get_ice_mask(time_bp = c(-20000, 0), dataset = "Example")
+#> class       : SpatRaster
+#> size        : 150, 360, 2  (nrow, ncol, nlyr)
+#> resolution  : 1, 1  (x, y)
+#> extent      : -180, 180, -60, 90  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> color table : 1, 2
+#> varname     : ice_mask (biome (from BIOME4))
+#> names       : ice_mask_-20000, ice_mask_0
+#> min values  :             ice,        ice
+#> max values  :             ice,        ice
+#> time (years): -18050-00-00 to 1950-00-00 (2 steps)
+```

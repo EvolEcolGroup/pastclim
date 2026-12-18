@@ -31,3 +31,11 @@ get_mis_time_steps(mis, dataset, path_to_nc = NULL)
 ## Value
 
 a vector of time steps
+
+## Examples
+
+``` r
+# time steps of the Example dataset in Marine Isotope Stage 2
+get_mis_time_steps(mis = "2", dataset = "Example")
+#> [1] -20000 -15000
+```

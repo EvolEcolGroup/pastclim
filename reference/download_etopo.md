@@ -32,5 +32,21 @@ download_etopo(path = NULL, resolution = 1, force = FALSE)
 ## Value
 
 a dataframe produced by
-[`curl::multi_download()`](https://jeroen.r-universe.dev/curl/reference/multi_download.html)
+[`curl::multi_download()`](https://rdrr.io/pkg/curl/man/multi_download.html)
 with information about the download (including error codes)
+
+## Details
+
+If the download fails, the partial or bad file (e.g. an error page of
+the server) is removed, with a warning that names the server, and says
+to try again later if the server may be down (it gave no answer, or
+answered with an error of its own, e.g. HTTP 503).
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# download the global relief at 1 arc-minute (a large file)
+download_etopo()
+} # }
+```

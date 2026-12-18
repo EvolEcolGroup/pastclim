@@ -20,3 +20,15 @@ validate_nc(path_to_nc)
 ## Value
 
 TRUE if the file is valid.
+
+## Examples
+
+``` r
+# the file of the Example dataset, shipped with pastclim
+example_nc <- system.file(
+  "extdata/example_climate_v1.3.0.nc",
+  package = "pastclim"
+)
+validate_nc(example_nc)
+#> [1] TRUE
+```

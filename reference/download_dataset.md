@@ -38,3 +38,15 @@ download_dataset(dataset, bio_variables = NULL, annual = TRUE, monthly = FALSE)
 ## Value
 
 TRUE if the dataset(s) was downloaded correctly.
+
+## Examples
+
+``` r
+# the Example dataset is shipped with pastclim, so nothing is downloaded
+download_dataset("Example")
+#> [1] TRUE
+if (FALSE) { # \dontrun{
+# download annual mean temperature and precipitation from Beyer2020
+download_dataset("Beyer2020", bio_variables = c("bio01", "bio12"))
+} # }
+```

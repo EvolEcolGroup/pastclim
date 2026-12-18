@@ -71,3 +71,28 @@ region_slice(
 a SpatRaster
 [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
 object, with each variable as a layer.
+
+## Examples
+
+``` r
+europe_slice <- region_slice(
+  time_bp = -10000,
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+europe_slice
+#> class       : SpatRaster
+#> size        : 42, 85, 2  (nrow, ncol, nlyr)
+#> resolution  : 1, 1  (x, y)
+#> extent      : -15, 70, 33, 75  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> varnames    : bio01 (annual mean temperature)
+#>               bio12 (annual precipitation)
+#> names       :      bio01,       bio12
+#> min values  : -15.831006,    3.175586
+#> max values  :   21.88784, 2559.021973
+#> unit        : degrees Celsius, mm per year
+#> time (years): -8050-00-00
+```
