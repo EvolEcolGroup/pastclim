@@ -19,6 +19,11 @@
 #' @returns a dataframe produced by [curl::multi_download()] with information
 #'   about the download (including error codes)
 #'
+#' @examples
+#' \dontrun{
+#' # download the global relief at 1 arc-minute (a large file)
+#' download_etopo()
+#' }
 #' @export
 
 download_etopo <- function(path = NULL, resolution = 1, force = FALSE) {

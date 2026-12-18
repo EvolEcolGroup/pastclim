@@ -12,6 +12,15 @@
 #' @param silent boolean on whether a message is returned when data_path is
 #' not set (i.e. equal to NULL)
 #' @returns the data path
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_data_path()
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_data_path <- function(silent = FALSE) {

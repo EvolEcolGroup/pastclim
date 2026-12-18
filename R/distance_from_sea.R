@@ -12,6 +12,15 @@
 #' @returns a [`terra::SpatRaster`] of distances from the coastline in km
 #'
 #' @import terra
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' distance_from_sea(time_bp = c(-20000, 0), dataset = "Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 distance_from_sea <- function(time_bp = NULL, time_ce = NULL, dataset) {

@@ -6,6 +6,16 @@
 #'
 #' @param ask boolean on whether the user should be asked before deleting
 #' @returns TRUE if files are deleted successfully
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # remove obsolete files from the data path, without asking
+#' clean_data_path(ask = FALSE)
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 clean_data_path <- function(ask = TRUE) {

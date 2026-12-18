@@ -18,3 +18,6 @@ a data.frame with columns id and category.
 Get a full list of biomes and how their id as coded in the biome variable
 for a given dataset.
 }
+\examples{
+get_biome_classes("Example")
+}

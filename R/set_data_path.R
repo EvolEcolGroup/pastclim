@@ -20,6 +20,20 @@
 #'   on CRAN.
 #' @return TRUE if the path was set correctly
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' }
+#' # store the data in a temporary directory, without saving the choice
+#' set_data_path(
+#'   path_to_nc = file.path(tempdir(), "pastclim_data"),
+#'   ask = FALSE,
+#'   write_config = FALSE
+#' )
+#' get_data_path()
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 set_data_path <- function(path_to_nc = NULL, ask = TRUE, write_config = TRUE,

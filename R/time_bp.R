@@ -14,6 +14,24 @@
 #'   past)
 #' @rdname time_bp
 #' @import methods
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' europe_series <- region_series(
+#'   time_bp = c(-20000, -10000, 0),
+#'   bio_variables = c("bio01", "bio12"),
+#'   dataset = "Example",
+#'   ext = region_extent$Europe
+#' )
+#' time_bp(europe_series)
+#' bio01 <- europe_series$bio01
+#' time_bp(bio01) <- c(-21000, -11000, 0)
+#' time_bp(bio01)
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 setGeneric("time_bp", function(x) {

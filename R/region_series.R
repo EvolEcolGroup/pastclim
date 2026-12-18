@@ -37,6 +37,28 @@
 #' each variable as a sub-dataset.
 #'
 #' @import terra
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' europe_series <- region_series(
+#'   time_bp = c(-20000, -10000, 0),
+#'   bio_variables = c("bio01", "bio12"),
+#'   dataset = "Example",
+#'   ext = region_extent$Europe
+#' )
+#' europe_series
+#' # crop to a polygon rather than to an extent
+#' region_series(
+#'   time_bp = c(-10000, 0),
+#'   bio_variables = "bio01",
+#'   dataset = "Example",
+#'   crop = region_outline$Africa
+#' )
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 region_series <-

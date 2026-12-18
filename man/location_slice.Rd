@@ -87,3 +87,22 @@ This function extract local climate for a set of locations at the appropriate
 times (selecting the closest time slice available for the specific date
 associated with each location).
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+locations <- data.frame(
+  name = c("Iho Eleru", "La Riera", "Chaiyaphum"),
+  longitude = c(5, -4, 101), latitude = c(7, 44, 16),
+  time_bp = c(-11200, -18738, -10227)
+)
+location_slice(
+  x = locations,
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example"
+)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

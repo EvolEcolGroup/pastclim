@@ -9,6 +9,8 @@
 #' be obtained with [list_available_datasets].
 #'
 #' @returns a character vector of the available datasets
+#' @examples
+#' get_available_datasets()
 #' @export
 
 get_available_datasets <- function() {

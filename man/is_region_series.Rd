@@ -27,3 +27,21 @@ The standard test only checks that all sub-datasets (each of which is a
 same identical time steps by comparing the result of \code{\link[terra:time]{terra::time()}} applied
 to each variable.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+is_region_series(europe_series)
+# also check that all variables have the same time steps
+is_region_series(europe_series, strict = TRUE)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

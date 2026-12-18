@@ -6,6 +6,8 @@
 #' also be used on custom datasets by setting `dataset="custom"`
 #'
 #' @returns a character vector of the available datasets
+#' @examples
+#' list_available_datasets()
 #' @export
 
 list_available_datasets <- function() {

@@ -24,3 +24,19 @@ a data frame. This is just a wrapper around \code{\link[terra:as.data.frame]{ter
 \details{
 To extract a data frame from a region series, see \code{\link[=df_from_region_series]{df_from_region_series()}}.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_slice <- region_slice(
+  time_bp = -10000,
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+head(df_from_region_slice(europe_slice))
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

@@ -15,3 +15,17 @@ a data.frame with the climatic variables of interest
 \description{
 Deprecated version of \code{\link[=location_series]{location_series()}}
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# deprecated: use location_series() instead
+location_series(
+  x = data.frame(longitude = 5, latitude = 7),
+  bio_variables = "bio01", dataset = "Example"
+)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

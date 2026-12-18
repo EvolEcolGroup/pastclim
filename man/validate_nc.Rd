@@ -18,3 +18,14 @@ The key checks are: a) that the dimensions (longitude, latitude and time)
 have been set correctly. b) that all variables have the appropriate metadata
 (longname and units)
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+example_nc <- file.path(get_data_path(), "example_climate_v1.3.0.nc")
+validate_nc(example_nc)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

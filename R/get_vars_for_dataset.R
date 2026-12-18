@@ -16,6 +16,17 @@
 #' @param monthly boolean to show monthly variables
 #' @returns a vector of variable names
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_vars_for_dataset("Example")
+#' # with their long names and units
+#' get_vars_for_dataset("Example", details = TRUE)
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_vars_for_dataset <- function(dataset, path_to_nc = NULL, details = FALSE,

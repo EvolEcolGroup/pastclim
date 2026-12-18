@@ -36,3 +36,19 @@ will show up as sea. This means that, for any reconstruction including
 Greenland or Antarctica, the resulting land mask will need to be modified to
 include the appropriate ice sheets.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# a high resolution relief map of western Europe, shipped with pastclim
+relief_rast <- terra::readRDS(
+  system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+)
+# land at the Last Glacial Maximum and today, given the sea level of
+# Spratt et al. (2016)
+make_land_mask(relief_rast = relief_rast, time_bp = c(-20000, 0))
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

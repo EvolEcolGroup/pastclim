@@ -17,4 +17,15 @@ each variable as a layer.
 \description{
 Deprecated version of region_slice()]
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# deprecated: use region_slice() instead
+region_slice(time_bp = -10000, bio_variables = "bio01", dataset = "Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}
 \keyword{deprecated}

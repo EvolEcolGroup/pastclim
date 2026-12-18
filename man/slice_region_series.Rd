@@ -23,3 +23,19 @@ a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of the relevant slice.
 This function extracts a time slice from time series of one or more climate
 variables for a given dataset covering a region (or the whole world).
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+slice_region_series(europe_series, time_bp = -10000)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

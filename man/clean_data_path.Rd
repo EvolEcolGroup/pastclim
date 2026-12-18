@@ -17,3 +17,14 @@ This function deletes old reconstructions that have been superseded in the
 data_path. It assumes that the only files in data_path are part of \code{pastclim}
 (i.e. there are no custom datasets stored in that directory).
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# remove obsolete files from the data path, without asking
+clean_data_path(ask = FALSE)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

@@ -8,6 +8,8 @@
 #' will not work on custom datasets.
 #' @returns a data.frame with columns id and category.
 #'
+#' @examples
+#' get_biome_classes("Example")
 #' @export
 
 get_biome_classes <- function(dataset) {

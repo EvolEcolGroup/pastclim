@@ -70,3 +70,9 @@ Fauna Series 7. Australian Government Publishing Service, Canberra.
 
 and expanded following the ANUCLIM manual
 }
+\examples{
+# monthly precipitation (mm) and mean temperature (degrees Celsius)
+prec <- c(66, 51, 53, 53, 33, 34, 71, 58, 54, 104, 81, 83)
+tavg <- c(-0.2, 1.7, 2.9, 7.3, 12.6, 17.2, 20.5, 22.8, 17.4, 13.2, 8.8, 3.5)
+bioclim_vars(prec, tavg)
+}

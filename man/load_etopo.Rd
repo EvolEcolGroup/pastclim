@@ -26,3 +26,9 @@ assumes that the file name is \verb{etopo2022_\{resolution\}m_v1.nc} To save the
 file in the default path with an appropriate name and file format, simply use
 \code{\link[=download_etopo]{download_etopo()}}.
 }
+\examples{
+\dontrun{
+# load the global relief, after downloading it with download_etopo()
+relief_rast <- load_etopo()
+}
+}

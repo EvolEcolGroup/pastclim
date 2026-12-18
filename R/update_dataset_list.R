@@ -12,6 +12,11 @@
 #'
 #' @param on_cran boolean to make this function run on ci tests using tempdir
 #' @returns TRUE if the dataset was updated
+#' @examples
+#' \dontrun{
+#' # get the latest list of datasets from the pastclim repository
+#' update_dataset_list()
+#' }
 #' @export
 
 update_dataset_list <- function(on_cran = FALSE) {

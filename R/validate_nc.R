@@ -8,6 +8,16 @@
 #' @param path_to_nc path to the nc file of interest
 #' @returns TRUE if the file is valid.
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' example_nc <- file.path(get_data_path(), "example_climate_v1.3.0.nc")
+#' validate_nc(example_nc)
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 validate_nc <- function(path_to_nc) {

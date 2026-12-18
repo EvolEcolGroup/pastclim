@@ -32,3 +32,9 @@ server) is removed, with a warning that names the server, and says to try
 again later if the server may be down (it gave no answer, or answered with
 an error of its own, e.g. HTTP 503).
 }
+\examples{
+\dontrun{
+# download the global relief at 1 arc-minute (a large file)
+download_etopo()
+}
+}
