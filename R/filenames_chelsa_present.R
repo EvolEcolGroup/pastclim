@@ -11,7 +11,7 @@ filenames_chelsa_present <- function(dataset, bio_var) {
   var_index <- substr(bio_var, nchar(bio_var) - 1, nchar(bio_var))
 
   # chelsa02 hosts 512x512 tiled Cloud-Optimized GeoTIFFs (COGs)
-  chelsa_root <- "https://os.unil.cloud.switch.ch/chelsa02/chelsa/global/"
+  chelsa_root <- "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/"
   if (substr(bio_var, 1, 3) == "bio") {
     # bio01..bio19 keep zero-padding on chelsa02
     var_name <- paste0("bio", var_index)

@@ -17,7 +17,7 @@ filenames_chelsa_future <- function(dataset, bio_var) {
 
   time_steps <- c("2011-2040", "2041-2070", "2071-2100")
   # chelsa02 hosts 512x512 tiled Cloud-Optimized GeoTIFFs (COGs)
-  chelsa_root <- "https://os.unil.cloud.switch.ch/chelsa02/chelsa/global/"
+  chelsa_root <- "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/"
 
   if (substr(bio_var, 1, 3) == "bio" || grepl("npp", bio_var)) {
     var_name <- if (grepl("npp", bio_var)) "npp" else paste0("bio", var_index)

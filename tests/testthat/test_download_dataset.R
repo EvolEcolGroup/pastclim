@@ -52,7 +52,7 @@ test_that("download_dataset() rebuilds the VRTs of virtual CHELSA datasets", {
   expect_true(file.exists(new_vrt))
   expect_match(
     vrt_first_remote_source(new_vrt),
-    "^https://os.unil.cloud.switch.ch/chelsa02/"
+    "^https://zhc-c.s3.cloud.switch.ch/chelsa02/"
   )
   # and the old one is obsolete
   expect_true(clean_data_path(ask = FALSE))
@@ -116,7 +116,7 @@ test_that("download_dataset() explains failed downloads of CHELSA files", {
       writeLines("partial", destfiles)
       data.frame(
         success = FALSE, status_code = 200, url = urls,
-        error = "Timeout was reached [os.unil.cloud.switch.ch]",
+        error = "Timeout was reached [zhc-c.s3.cloud.switch.ch]",
         destfile = destfiles
       )
     },
@@ -125,7 +125,7 @@ test_that("download_dataset() explains failed downloads of CHELSA files", {
   expect_error(
     download_dataset("CHELSA_2.1_0.5m", bio_variables = "bio01"),
     paste0(
-      "the server os.unil.cloud.switch.ch stopped answering, so ",
+      "the server zhc-c.s3.cloud.switch.ch stopped answering, so ",
       "CHELSA_bio01_.*\\.tif cannot be downloaded:\nTimeout was reached",
       ".*try again later"
     ),
@@ -189,7 +189,7 @@ test_that("download_dataset() explains virtual datasets whose server is down", {
   expect_error(
     download_dataset("CHELSA_2.1_0.5m_vsi", bio_variables = "bio01"),
     paste0(
-      "the server os.unil.cloud.switch.ch answered with an error \\(HTTP ",
+      "the server zhc-c.s3.cloud.switch.ch answered with an error \\(HTTP ",
       "status 503\\), so CHELSA_bio01_.*\\.tif cannot be read.*try again later"
     ),
     class = "pastclim_server_down"
