@@ -338,7 +338,7 @@ NULL
 #' using the CHELSA V1.2 algorithm.
 #'
 #' More details on the dataset are available on its dedicated
-#' \href{https://chelsa-climate.org/chelsa-trace21k/}{website}.
+#' \href{https://www.chelsa-climate.org/datasets/chelsa-trace21k-centennial}{website}.
 #'
 #' An alternative to downloading very large files is to use virtual rasters.
 #' Simply append "_vsi" to the name of the dataset of interest
