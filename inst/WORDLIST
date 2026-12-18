@@ -5,6 +5,7 @@ Böhner
 CCSM
 CESM
 CHELSA
+CHELSA's
 CMCC
 CMD
 CMIP
@@ -24,8 +25,12 @@ Figshare
 GC
 GCM
 GCMs
+GDAL
+GDAL's
 GFDL
 GISS
+GeoTIFF
+GeoTIFFs
 Geosci
 Goldewijk
 Guassian
@@ -33,6 +38,7 @@ HR
 HadCM
 HadGEM
 Hijmans
+IFD
 INM
 IPSL
 Iho
@@ -49,6 +55,7 @@ MIROC
 MIS
 McVicar
 NA's
+NetCDF
 Nobis
 Normand
 OSF
@@ -59,10 +66,12 @@ PaleoClim
 Paleoclim
 Pereira
 Plio
+R's
 RES
 RESm
 Rangel
 Riera
+SRS
 SSP
 SSPs
 Sci
@@ -78,8 +87,10 @@ TracCE
 Tran
 UKESM
 VRT
+VRTs
 Vergopolan
 WorldClim
+WorldClim's
 Zenodo
 antimeridian
 arcsecs
@@ -94,6 +105,7 @@ com
 coords
 csv
 cv
+dataset's
 discretisation
 discretised
 doi
@@ -110,6 +122,7 @@ kyr
 lai
 landmask
 lat
+lon
 longname
 lubridate
 manpage
@@ -126,12 +139,16 @@ paleoclim
 paleoclimate
 params
 prec
+rd
 sd
 ssp
 subdatasets
 tempdir
+terra
+th
 unioned
 unioning
+urls
 var
 varname
 vrt

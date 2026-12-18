@@ -16,8 +16,8 @@ palaeo-orography, mean annual temperature and precipitation was downscaled
 using the CHELSA V1.2 algorithm.
 }
 \details{
-More details on the dataset are available on its dedicated
-\href{https://chelsa-climate.org/chelsa-trace21k/}{website}.
+More details on the dataset are available on its dedicated website:
+\url{https://www.chelsa-climate.org/datasets/chelsa-trace21k-centennial}.
 
 An alternative to downloading very large files is to use virtual rasters.
 Simply append "_vsi" to the name of the dataset of interest
