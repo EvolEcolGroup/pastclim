@@ -82,3 +82,13 @@ res <- devtools::check(".", remote = TRUE, manual = TRUE, error_on = "never")
 
 Then the remote checks (R-hub, win-builder, mac-builder), each with
 Andrea's OK.
+
+## Decisions (Andrea, 2026-12-18)
+
+- Release as `2.3.0`; group and summarise the NEWS items; update
+  `cran-comments.md` (release PR, after the fixes and the examples).
+- Write examples for the exported functions, in a separate PR.
+- Bump the VRT names of virtual CHELSA 2.1 datasets: done in `83da1fa9`
+  (v1.2.0, dataset list v2.3.3; TraCE21k stays v1.1.0, its host did not
+  change). The `dataset_list` branch must get list v2.3.3 at the release.
+- `marmap` installed; HTML Tidy installed by Andrea.
