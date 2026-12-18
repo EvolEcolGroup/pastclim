@@ -19,3 +19,6 @@ This function provides a user-friendly list, summarising the many datasets
 available from WorldClim. A comprehensive list of all available datasets can
 be obtained with \link{list_available_datasets}.
 }
+\examples{
+get_available_datasets()
+}

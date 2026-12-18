@@ -92,3 +92,22 @@ Note that this function does not apply any interpolation (as opposed to
 water for the reconstructions, you will have to amend the coordinates to put
 it more firmly on land.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+locations <- data.frame(
+  name = c("Iho Eleru", "La Riera", "Chaiyaphum"),
+  longitude = c(5, -4, 101), latitude = c(7, 44, 16),
+  time_bp = c(-11200, -18738, -10227)
+)
+location_series(
+  x = locations[, c("name", "longitude", "latitude")],
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example"
+)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

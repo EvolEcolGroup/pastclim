@@ -37,3 +37,19 @@ This function wraps \code{\link[terra:spatSample]{terra::spatSample()}} to appro
 \code{\link[terra:SpatRaster]{terra::SpatRaster}}s in the \code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} returned by
 \code{\link[=region_series]{region_series()}}.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+sample_region_series(europe_series, size = 3)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

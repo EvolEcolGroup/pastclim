@@ -10,6 +10,15 @@
 #' this file.
 #' @returns a vector of resolution in the x and y axes
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_resolution("Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_resolution <- function(dataset, path_to_nc = NULL) {

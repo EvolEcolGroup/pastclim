@@ -59,6 +59,24 @@
 #'   such as CHELSA `*_vsi` (default `1`, sequential). Ignored for non-VRT
 #'   datasets.
 #' @returns a data.frame with the climatic variables of interest
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' locations <- data.frame(
+#'   name = c("Iho Eleru", "La Riera", "Chaiyaphum"),
+#'   longitude = c(5, -4, 101), latitude = c(7, 44, 16),
+#'   time_bp = c(-11200, -18738, -10227)
+#' )
+#' location_series(
+#'   x = locations[, c("name", "longitude", "latitude")],
+#'   bio_variables = c("bio01", "bio12"),
+#'   dataset = "Example"
+#' )
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 location_series <-
@@ -158,6 +176,19 @@ location_series <-
 #' @param ... arguments to be passed to [location_series()]
 #' @returns a data.frame with the climatic variables of interest
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # deprecated: use location_series() instead
+#' location_series(
+#'   x = data.frame(longitude = 5, latitude = 7),
+#'   bio_variables = "bio01", dataset = "Example"
+#' )
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 time_series_for_locations <- function(...) {

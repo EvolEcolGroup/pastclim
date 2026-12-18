@@ -14,6 +14,11 @@
 #'   supported at the moment
 #' @returns a [`terra::SpatRaster`] of relief
 #'
+#' @examples
+#' \dontrun{
+#' # load the global relief, after downloading it with download_etopo()
+#' relief_rast <- load_etopo()
+#' }
 #' @export
 
 load_etopo <- function(path = NULL, resolution = 1, version = "1") {

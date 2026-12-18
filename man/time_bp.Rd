@@ -39,3 +39,22 @@ years from 0AD. This means that, when a summary of the \code{\link[terra:SpatRas
 is inspected, the times will appear as \code{time_bp}+1950. The same applies when
 the function \code{\link[terra:time]{terra::time()}} is used instead of \code{\link[=time_bp]{time_bp()}}.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_series <- region_series(
+  time_bp = c(-20000, -10000, 0),
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+time_bp(europe_series)
+bio01 <- europe_series$bio01
+time_bp(bio01) <- c(-21000, -11000, 0)
+time_bp(bio01)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

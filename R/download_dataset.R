@@ -14,6 +14,20 @@
 #' @param monthly boolean to download monthly variables
 #' @returns TRUE if the dataset(s) was downloaded correctly.
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # the Example dataset is shipped with pastclim, so nothing is downloaded
+#' download_dataset("Example")
+#' \dontrun{
+#' # download annual mean temperature and precipitation from Beyer2020
+#' download_dataset("Beyer2020", bio_variables = c("bio01", "bio12"))
+#' }
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 download_dataset <- function(dataset, bio_variables = NULL, annual = TRUE,

@@ -21,6 +21,15 @@
 #' @returns a binary [`terra::SpatRaster`] with the ice mask as 1s
 #'
 #' @import terra
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_ice_mask(time_bp = c(-20000, 0), dataset = "Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_ice_mask <- function(time_bp = NULL, time_ce = NULL, dataset) {

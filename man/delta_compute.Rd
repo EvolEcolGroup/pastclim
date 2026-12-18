@@ -54,3 +54,21 @@ in the observations (e.g. due to sea level change), the delta map is extended
 to cover the maximum cumulative land mask (over all time steps) using inverse
 distance weighted interpolation.
 }
+\examples{
+# a coarse reconstruction (4 x 4 cells, two time steps) with a gap
+x <- terra::rast(
+  nrows = 4, ncols = 4, nlyrs = 2,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(x) <- cbind(1:16, 101:116)
+x[1] <- NA
+time_bp(x) <- c(-1000, 0)
+# high resolution observations for the present (8 x 8 cells)
+obs <- terra::rast(
+  nrows = 8, ncols = 8,
+  xmin = 0, xmax = 4, ymin = 0, ymax = 4, crs = "lonlat"
+)
+terra::values(obs) <- seq(100, 163)
+delta_rast <- delta_compute(x = x, ref_time = 0, obs = obs)
+delta_rast
+}

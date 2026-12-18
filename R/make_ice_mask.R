@@ -29,6 +29,27 @@
 #' @returns a [`terra::SpatRaster`] of the ice mask (1's), with the rest of the
 #'   world (sea and land) as NA's
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # a high resolution relief map of western Europe, shipped with pastclim
+#' relief_rast <- terra::readRDS(
+#'   system.file("extdata/delta/relief_rast.RDS", package = "pastclim")
+#' )
+#' land_mask_high_res <- make_land_mask(
+#'   relief_rast = relief_rast,
+#'   time_bp = c(-20000, 0)
+#' )
+#' ice_mask_low_res <- get_ice_mask(time_bp = c(-20000, 0), dataset = "Example")
+#' downscale_ice_mask(
+#'   ice_mask_low_res = ice_mask_low_res,
+#'   land_mask_high_res = land_mask_high_res
+#' )
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 downscale_ice_mask <- function(ice_mask_low_res, land_mask_high_res,

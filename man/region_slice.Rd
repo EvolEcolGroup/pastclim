@@ -53,3 +53,19 @@ dataset covering a region (or the whole world). The function returns a
 SpatRaster \code{\link[terra:SpatRaster]{terra::SpatRaster}} object, with
 each variable as a layer.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_slice <- region_slice(
+  time_bp = -10000,
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+europe_slice
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

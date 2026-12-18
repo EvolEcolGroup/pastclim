@@ -21,3 +21,13 @@ a vector of resolution in the x and y axes
 \description{
 Get the resolution of a given dataset.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+get_resolution("Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

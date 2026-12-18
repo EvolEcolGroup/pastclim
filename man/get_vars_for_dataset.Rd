@@ -36,3 +36,15 @@ the spelling and use of capitals in names might differ from the original
 publications, as \code{pastclim} harmonises the names of variables across
 different reconstructions.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+get_vars_for_dataset("Example")
+# with their long names and units
+get_vars_for_dataset("Example", details = TRUE)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

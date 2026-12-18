@@ -8,6 +8,15 @@
 #' will not work on custom datasets.
 #' @returns a data.frame with columns id and category.
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_biome_classes("Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_biome_classes <- function(dataset) {

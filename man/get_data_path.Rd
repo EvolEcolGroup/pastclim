@@ -24,3 +24,13 @@ is found in the directory returned by
 \code{tools::R_user_dir("pastclim","config")} (i.e.
 the default configuration directory for the package as set in R >= 4.0).
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+get_data_path()
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

@@ -12,6 +12,16 @@
 #' this file.
 #' @returns a vector of time steps
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # time steps of the Example dataset in Marine Isotope Stage 2
+#' get_mis_time_steps(mis = "2", dataset = "Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_mis_time_steps <- function(mis, dataset, path_to_nc = NULL) {

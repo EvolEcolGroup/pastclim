@@ -5,6 +5,15 @@
 #' @param data_path leave it to NULL to use the default data_path
 #' @returns a list of variable names per dataset.
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' get_downloaded_datasets()
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 get_downloaded_datasets <- function(data_path = NULL) {

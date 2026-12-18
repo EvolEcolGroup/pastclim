@@ -12,6 +12,21 @@
 #' row, and the available variables are columns. Rows are numbered from 1 (use
 #' `xy = TRUE` to identify the cells by their coordinates).
 #'
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' europe_series <- region_series(
+#'   time_bp = c(-20000, -10000, 0),
+#'   bio_variables = c("bio01", "bio12"),
+#'   dataset = "Example",
+#'   ext = region_extent$Europe
+#' )
+#' head(df_from_region_series(europe_series))
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 df_from_region_series <- function(x, xy = TRUE) {

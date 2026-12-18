@@ -23,3 +23,13 @@ a \code{\link[terra:SpatRaster]{terra::SpatRaster}} of distances from the coastl
 Get the land mask for a dataset at a given time point, and compute distance
 from the sea for each land pixel.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+distance_from_sea(time_bp = c(-20000, 0), dataset = "Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

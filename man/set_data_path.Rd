@@ -40,3 +40,18 @@ found in the directory returned by \code{tools::R_user_dir("pastclim","config")}
 (i.e. the default configuration directory for the package as set in R >=
 4.0).
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+}
+# store the data in a temporary directory, without saving the choice
+set_data_path(
+  path_to_nc = tempfile("pastclim_data"),
+  ask = FALSE,
+  write_config = FALSE
+)
+get_data_path()
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

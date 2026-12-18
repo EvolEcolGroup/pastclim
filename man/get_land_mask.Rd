@@ -37,3 +37,13 @@ datasets, the land mask is derived from the non-\code{NA} cells of any downloade
 variable (preferring \code{bio01}, then other non-ratio climate variables if
 available), so at least one variable of the dataset must be downloaded.
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+get_land_mask(time_bp = c(-20000, 0), dataset = "Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}

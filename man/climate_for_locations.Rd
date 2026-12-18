@@ -15,4 +15,18 @@ a data.frame with the climatic variables of interest
 \description{
 Deprecated version of \code{\link[=location_slice]{location_slice()}}
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+# deprecated: use location_slice() instead
+location_slice(
+  x = data.frame(longitude = 5, latitude = 7, time_bp = -11200),
+  bio_variables = "bio01", dataset = "Example"
+)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}
 \keyword{deprecated}

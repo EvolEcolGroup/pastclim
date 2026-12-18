@@ -30,6 +30,21 @@
 #' each variable as a layer.
 #'
 #' @import terra
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' europe_slice <- region_slice(
+#'   time_bp = -10000,
+#'   bio_variables = c("bio01", "bio12"),
+#'   dataset = "Example",
+#'   ext = region_extent$Europe
+#' )
+#' europe_slice
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 region_slice <-
@@ -65,6 +80,16 @@ region_slice <-
 #' SpatRaster [`terra::SpatRaster`] object, with
 #' each variable as a layer.
 #' @keywords deprecated
+#' @examples
+#' \dontshow{
+#' old_path <- getOption("pastclim.data_path")
+#' set_data_path(on_CRAN = TRUE)
+#' }
+#' # deprecated: use region_slice() instead
+#' region_slice(time_bp = -10000, bio_variables = "bio01", dataset = "Example")
+#' \dontshow{
+#' options(pastclim.data_path = old_path)
+#' }
 #' @export
 
 climate_for_time_slice <- function(...) {

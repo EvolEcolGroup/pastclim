@@ -32,3 +32,19 @@ This function wraps \code{\link[terra:spatSample]{terra::spatSample()}} to appro
 by \code{\link[=region_slice]{region_slice()}}. You can also use \code{\link[terra:spatSample]{terra::spatSample()}} directly
 on a slice (which is a standard \code{\link[terra:SpatRaster]{terra::SpatRaster}}).
 }
+\examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
+europe_slice <- region_slice(
+  time_bp = -10000,
+  bio_variables = c("bio01", "bio12"),
+  dataset = "Example",
+  ext = region_extent$Europe
+)
+sample_region_slice(europe_slice, size = 3)
+\dontshow{
+options(pastclim.data_path = old_path)
+}
+}
