@@ -60,5 +60,5 @@ set_data_path(
 )
 #> [1] TRUE
 get_data_path()
-#> [1] "/tmp/RtmpfyndQS/pastclim_data1d5d6544c0ae"
+#> [1] "/tmp/RtmpfR2LSR/pastclim_data1d5724dbebb3"
 ```
