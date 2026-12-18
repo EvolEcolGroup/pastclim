@@ -19,5 +19,12 @@ Get a full list of biomes and how their id as coded in the biome variable
 for a given dataset.
 }
 \examples{
+\dontshow{
+old_path <- getOption("pastclim.data_path")
+set_data_path(on_CRAN = TRUE)
+}
 get_biome_classes("Example")
+\dontshow{
+options(pastclim.data_path = old_path)
+}
 }
