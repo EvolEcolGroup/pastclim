@@ -23,12 +23,13 @@ a number of command line tools as well as R libraries (e.g. `cdo`,
 Here we provide a simple example of how to format such a dataset in R.
 We will use a version of the Trace21k dataset, downscaled to 30 arcsecs
 using the CHELSEA algorithm(available from [this
-website](https://chelsa-climate.org/chelsa-trace21k/)). The data are
-stored as geoTIFF files, one file per time step per variable. First, we
-need to collate all the files for a given variable (we will use *bio01*
-as an example) within a single `netcdf` file. As the original files are
-large, we will illustrate here how do to that for only a few time steps
-which were aggregated to 3x3 degrees to keep files sizes small.
+website](https://www.chelsa-climate.org/datasets/chelsa-trace21k-centennial)).
+The data are stored as geoTIFF files, one file per time step per
+variable. First, we need to collate all the files for a given variable
+(we will use *bio01* as an example) within a single `netcdf` file. As
+the original files are large, we will illustrate here how do to that for
+only a few time steps which were aggregated to 3x3 degrees to keep files
+sizes small.
 
 We start by translating each geoTIFF into a `netcdf` file. The files
 have the prefix *CHELSA_TraCE21k_bio01\_-**xxx**\_V1.0.small.tif*, where
@@ -144,7 +145,7 @@ necessary steps:
     #> 1             annual mean temperature           ann. mean T       year
     #> 2 mean temperature of warmest quarter mean T of warmest qtr       year
     #>             units  units_exp dataset_list_v
-    #> 1 degrees Celsius *degree*C*          2.3.2
+    #> 1 degrees Celsius *degree*C*          2.3.3
     #> 2 degrees Celsius *degree*C*
 
 This includes the following fields:

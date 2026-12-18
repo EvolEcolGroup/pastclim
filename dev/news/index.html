@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pastclim</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9027</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.2.0.9028</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pastclim-development-version">pastclim (development version)<a class="anchor" aria-label="anchor" href="#pastclim-development-version"></a></h2>
-<ul><li>failed downloads and reads of remote files (<code><a href="../reference/download_dataset.html">download_dataset()</a></code>, <code><a href="../reference/download_etopo.html">download_etopo()</a></code>, <code><a href="../reference/update_dataset_list.html">update_dataset_list()</a></code>, virtual datasets) now name the server, and say to try again later if it does not respond or answers with an error of its own (e.g. HTTP 503); a missing file (e.g. HTTP 404) gives its url instead</li>
+<ul><li>CHELSA 2.1 files (present, future and virtual <code>*_vsi</code> datasets) are now read from <code>zhc-c.s3.cloud.switch.ch</code>, where CHELSA moved its <code>chelsa02</code> bucket; the old host refuses every request (HTTP 403); the VRTs of virtual CHELSA 2.1 datasets are now named <code>_v1.2.0</code>, so those built by development versions (<code>_v1.1.0</code>) are rebuilt by <code><a href="../reference/download_dataset.html">download_dataset()</a></code> and removed by <code><a href="../reference/clean_data_path.html">clean_data_path()</a></code> (restart R first)</li>
+<li>failed downloads and reads of remote files (<code><a href="../reference/download_dataset.html">download_dataset()</a></code>, <code><a href="../reference/download_etopo.html">download_etopo()</a></code>, <code><a href="../reference/update_dataset_list.html">update_dataset_list()</a></code>, virtual datasets) now name the server, and say to try again later if it does not respond or answers with an error of its own (e.g. HTTP 503); a missing file (e.g. HTTP 404) gives its url instead</li>
 <li>now needs <code>curl</code> 6.0.0 or later, and no longer needs <code>httr</code>
 </li>
 <li>

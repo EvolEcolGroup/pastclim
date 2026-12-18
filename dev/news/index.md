@@ -2,6 +2,15 @@
 
 ## pastclim (development version)
 
+- CHELSA 2.1 files (present, future and virtual `*_vsi` datasets) are
+  now read from `zhc-c.s3.cloud.switch.ch`, where CHELSA moved its
+  `chelsa02` bucket; the old host refuses every request (HTTP 403); the
+  VRTs of virtual CHELSA 2.1 datasets are now named `_v1.2.0`, so those
+  built by development versions (`_v1.1.0`) are rebuilt by
+  [`download_dataset()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.md)
+  and removed by
+  [`clean_data_path()`](https://evolecolgroup.github.io/pastclim/dev/reference/clean_data_path.md)
+  (restart R first)
 - failed downloads and reads of remote files
   ([`download_dataset()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_dataset.md),
   [`download_etopo()`](https://evolecolgroup.github.io/pastclim/dev/reference/download_etopo.md),
