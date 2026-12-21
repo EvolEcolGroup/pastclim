@@ -2,6 +2,12 @@
 
 <!-- Add new entries at the top of progress.md, under its title. Never rewrite old entries. -->
 
+## 2026-12-21 (laptopX1gen14): 2.3.0 released, main merged into dev, dev bumped to 2.3.0.9000
+
+- **Done (Andrea's request):** after PRs #120–#125 released 2.3.0 on `main` (`42b67b0d`), published GitHub release `v2.3.0` on `main`, fast-forwarded `dev` to `main`, bumped `dev` to `2.3.0.9000` (with `# pastclim (development version)` in `NEWS.md`), removed local `CRAN-SUBMISSION`, and deleted `cran_submission` (local and origin).
+- **Still open for release follow-up:** `dataset_list` branch is still at v1.2.2 and can now be updated to v2.3.3 (`cran_checks_2026-12-18.md`).
+- **Notes changed:** `handover.md`, `summary.md`, `claude_jobs#29`.
+
 ## 2026-12-13 (manica01, from laptopX1gen14): merged branches removed
 
 - **Done (Andrea's OK):** removed the branches of PRs #115, #117, #118 and #119 (local and origin; each matched origin, and the PRs are merged) and their worktrees `pastclim_fast_idw`, `pastclim_custom_one_var` and `pastclim_graceful` on manica01, and this session's scratch in `~/project_temp/claude/pastclim/`. The other merged branches and the laptopX1 leftovers stay in the clean-up task.

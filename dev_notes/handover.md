@@ -1,18 +1,17 @@
 # pastclim: handover
 
-Updated 2026-12-13 (manica01, from laptopX1gen14), after the branches and
-worktrees of PRs #115 and #117-#119 were removed; `dev` is at `4e91f73c`
-(`2.2.0.9027`). For the next session: read this and `summary.md` first. History is
-in `progress.md`; designs and reports are listed in `README.md`.
+Updated 2026-12-21 (laptopX1gen14), after the 2.3.0 release (`main` at
+`42b67b0d`, GitHub release `v2.3.0`) and dev bump (`2.3.0.9000`). For the
+next session: read this and `summary.md` first. History is in `progress.md`;
+designs and reports are listed in `README.md`.
 
 ## Branches
 
 | branch | purpose | base | pushed | merged |
 |---|---|---|---|---|
-| `dev` | active development branch (`2.2.0.9027`, `4e91f73c`, PRs #102–#112, #115 and #117–#119 merged) | `main` | yes | — |
-| `server_down`, `ci_speedup` (local and origin) | PRs #111 and #112 | `dev` | yes | yes (squash): delete with Andrea's OK |
-| `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2, older than CRAN's 1.3.9) — **keep**; leave alone until a release (Andrea, 2026-12-06) | — | yes | — |
-| `hyde-zenodo`, `fix_hyde` (local and origin), `hyde_fix` (origin) | old HYDE fixes; `git cherry dev hyde-zenodo` shows its commit is already in `dev` (PR #94) | — | yes | equivalent |
+| `main` | released `v2.3.0` (`42b67b0d`, PR #125) | — | yes | — |
+| `dev` | active development branch (`2.3.0.9000`, fast-forwarded to `main` then bumped) | `main` | yes | — |
+| `dataset_list` | hosts `dataset_list_included.csv` for `update_dataset_list()` (still at list v1.2.2; now ready to update to v2.3.3 after the 2.3.0 release) | — | yes | — |
 
 Older branches not listed here (`barreto_zenodo`, `codereview`,
 `extract_benchmark`, `chelsa_links`, `region_slice`, `revert-56-master`) were
@@ -40,7 +39,16 @@ The next steps of `summary.md`, in the same order and with the same labels.
   to about 650).
 - **Done when:** the rerun's files exist, or there is a plan with a date.
 
-### 2. **P3** [claude] Follow-ups of the download errors (#116, PR #119)
+### 2. **P2** [claude] Update the `dataset_list` branch to list v2.3.3
+
+- **Context:** `dataset_list` was intentionally left at v1.2.2 until the
+  2.3.0 release (`cran_checks_2026-12-18.md`), so 2.2.0 users did not get
+  new VRT names with broken URLs. Now that 2.3.0 is released, update
+  `dataset_list` to serve list v2.3.3 (with the v1.2.0 virtual CHELSA VRT
+  names).
+- **Done when:** `dataset_list` branch serves v2.3.3 and `update_dataset_list()` works with it.
+
+### 3. **P3** [claude] Follow-ups of the download errors (#116, PR #119)
 
 - **Context:** three cases are still not explained well (2026-12-12):
   - NOAA closed an ETOPO transfer after 204 Mb of 469 Mb with HTTP 200 and
@@ -63,7 +71,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
 - **Done when:** a truncated file is never kept, and each case gives the
   right error.
 
-### 3. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 1)
+### 4. **P3** [claude] Fix the repackage script and regenerate the Beyer2020 files (after task 1)
 
 - **Branch:** create one from `dev` (e.g. `beyer2020_v1.3`).
 - **Read first:** `dev_notes/beyer2020_repackage.md` ("What has to change"),
@@ -85,7 +93,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
 - **Done when:** the new files pass the checks and the script changes are in
   a PR.
 
-### 4. **P3** [claude] Check the WorldClim url tests
+### 5. **P3** [claude] Check the WorldClim url tests
 
 - **Branch:** `dev`.
 - **Do:** `geodata.ucdavis.edu` answers again (HTTP 200 on 2026-12-11), so
@@ -95,7 +103,7 @@ The next steps of `summary.md`, in the same order and with the same labels.
   (PR #111).
 - **Done when:** they pass, or a failure is reported.
 
-### 5. **P3** [cleanup] Remove leftovers and merged branches
+### 6. **P3** [cleanup] Remove leftovers and merged branches
 
 - **Done on 2026-12-13 (Andrea's OK):** the branches of PRs #115 and
   #117-#119 (`fast_idw`, `download_status`, `custom_one_var`,
@@ -111,24 +119,12 @@ The next steps of `summary.md`, in the same order and with the same labels.
   left in them, with Andrea's OK.
 - **Done when:** removed.
 
-### 6. **P3** [andrea] Revoke the Zenodo token
+### 7. **P3** [andrea] Revoke the Zenodo token
 
 - **Do:** revoke it at https://zenodo.org/account/settings/applications/
   and delete `~/.config/zenodo/token` on laptopX1, unless more uploads are
   planned (the new Beyer2020 files will need one).
 - **Done when:** revoked.
-
-### 7. **P3** [decide] Prepare the next CRAN release (2.3.0) from `dev`?
-
-- **Branch:** `dev` → `main` via release PR (load `submit-to-cran` skill only
-  when Andrea explicitly asks).
-- **Do:** now that PRs #110 and #111 are merged (CRAN users' CHELSA `_vsi`
-  VRTs are broken until the release); run the `submit-to-cran` checklist
-  (R CMD check `--as-cran`, spelling, URLs, win/mac-builder, R-hub). Then
-  update the `dataset_list` branch too (left alone until the release,
-  Andrea, 2026-12-06: CRAN 2.2.0 code given the new names would rebuild VRTs
-  with the dead urls).
-- **Done when:** Package passes all CRAN pre-submission checks.
 
 ## Desktop queue
 
