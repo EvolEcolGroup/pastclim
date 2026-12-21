@@ -17,7 +17,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/EvolEcolGroup/pastclim/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/EvolEcolGroup/pastclim/blob/v2.3.0/inst/CITATION)
 
 Leonardi M, Hallet EY, Beyer R, Krapp M, Manica A (2023). “pastclim 1.2:
 an R package to easily access and use paleoclimatic reconstructions.”

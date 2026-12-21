@@ -2,6 +2,8 @@
 
 ## pastclim 2.3.0
 
+CRAN release: 2026-12-20
+
 ### Action needed after updating
 
 - Restart R after updating pastclim, so that the new dataset list is
